@@ -110,6 +110,7 @@ form{overflow-y:auto;min-height:0;overscroll-behavior:contain}
 .views .v3sel{flex-direction:row;align-items:center;gap:6px;font-size:14px;color:var(--ink)}
 .views .v3sel select{min-height:38px;width:auto;padding:0 8px;font-size:16px}
 .bar .acts{display:flex;gap:8px;flex-wrap:wrap}
+#autoFit{margin:0 0 8px;width:100%;flex:none;background:var(--red);border-color:var(--red);color:#fff;min-height:44px}
 #warn{margin:10px 0 0;padding:0;list-style:none}
 #warn li{border-left:6px solid var(--red);padding:6px 10px;margin-bottom:6px;background:var(--soft);font-size:14px}
 #warn li.over{font-weight:700;color:var(--red)}
@@ -235,6 +236,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-21 b</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -253,6 +255,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     <label class="v3sel">벽 마감<select id="r3splash"><option value="tile">화이트 타일</option><option value="marble">대리석</option><option value="none">벽 그대로</option></select></label>
   </div>
   <div class="tools"><span id="lTool">도면 클릭으로 넣기</span><div class="seg" id="toolSeg" role="group" aria-labelledby="lTool"><button type="button" data-tool="sink">싱크장</button><button type="button" data-tool="cook">쿡탑</button><button type="button" data-tool="corner">멍장</button></div><button type="button" class="btn" id="zoomBtn" aria-pressed="false">도면 크게</button></div>
+  <button type="button" class="btn" id="autoFit" hidden>넘어간 만큼 장 사이즈 자동 배분</button>
   <div id="paper"></div>
   <div id="three"></div>
   <p class="hint" id="hint3" hidden>마우스로 끌면 돌아가고, 휠(손가락 두 개)로 확대·축소, 오른쪽 버튼으로 끌면 옮겨져요. 치수나 모듈을 바꾸면 바로 반영돼요.</p>
@@ -3388,6 +3391,8 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   const NUMS = ['W','Wu','side','sideUpper','cornerDoor','blindDoor','upperCornerDoor','upperH','molding','leg','gap','sinkW','cookAt','sideCookAt','sinkAt','sideSinkAt','leftFin','rightFin','sideFin','leftFinU','rightFinU','sideFinU','offMain','offSide'];
   const SELS = ['leftEnd','rightEnd','corner','cornerIn','cornerDoors','blindDoors','upperCornerIn','upperCornerDoors','sideEnd','hood','cooktopS','cooktopL'];
   const MODS = ['lowerMods','upperMods','sideMods','sideUpperMods'];
+  const RUNKEY = { upper: 'upperMods', lower: 'lowerMods', side: 'sideMods', uside: 'sideUpperMods' };
+  const RUNNM = { upper: '상부', lower: '하부', side: '측면 하부', uside: '측면 상부' };
   const D = G.DEFAULTS;
   const start = () => ({
     layout: '일자', upperLayout: '일자', W: '2700', Wu: '', leftEnd: '벽', rightEnd: '오픈', cooktopS: 'L', cooktopL: 'main', corner: 'R', cornerIn: 'main',
@@ -3470,7 +3475,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     if (!list.length) { overSeen = ''; sizeAsk = false; pending = null; $('toast').classList.remove('show'); return; }
     if (key === overSeen && !sizeAsk) return;
     overTimer = setTimeout(() => {
-      const runs = sizeAsk ? overRuns() : {};
+      const runs = overRuns();             // 직접 고친 장 구성이 넘어갔으면 언제든 자동 배분을 물음
       sizeAsk = false;
       showToast(list, Object.keys(runs).length ? runs : null);
       overSeen = key;
@@ -3491,15 +3496,26 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     state[RUNKEY[run]] = modStr(list);
     return `${RUNNM[run]} 문짝장을 ${over.toLocaleString('en-US')}mm 줄였어요`;
   }
-  $('toastAuto').addEventListener('click', () => {
-    const runs = askRuns || {};
-    $('toast').classList.remove('show');
+  let fitAt = 0;
+  function autoFit(e) {
+    if (e && e.type === 'pointerup') e.preventDefault();
+    if (Date.now() - fitAt < 800) return;   // 손가락(pointerup)과 click이 둘 다 와도 한 번만
+    fitAt = Date.now();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    const runs = overRuns();               // 누른 때의 넘어간 길이로 다시 셈
+    $('toast').classList.remove('show'); pending = null;
+    if (!Object.keys(runs).length) { render(); return; }
     const done = Object.entries(runs).map(([run, over]) => shrinkRun(run, over));
     overSeen = ''; toForm(); render();
     $('msg').textContent = done.join('. ') + '.';
-  });
-  $('toastOk').addEventListener('click', () => $('toast').classList.remove('show'));
-  $('f').addEventListener('focusout', () => setTimeout(() => { if (pending && !typing()) showToast(...pending); }, 350));
+  }
+  // 아이폰에서 알림 버튼 click이 안 오는 경우가 있어 손가락을 뗄 때(pointerup)도 받음
+  for (const id of ['toastAuto', 'autoFit']) { $(id).addEventListener('click', autoFit); $(id).addEventListener('pointerup', autoFit); }
+  const hideToast = () => { $('toast').classList.remove('show'); pending = null; };
+  $('toastOk').addEventListener('click', hideToast); $('toastOk').addEventListener('pointerup', hideToast);
+  const flush = () => setTimeout(() => { if (pending && !typing()) showToast(...pending); }, 350);
+  $('f').addEventListener('focusout', flush);
+  if (window.visualViewport) visualViewport.addEventListener('resize', flush);   // 자판이 닫힐 때
   let model = null, lastSvg = '', v3 = false, viewer = null, loading3 = null;
   function render() {
     try {
@@ -3511,6 +3527,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       const w = $('warn'); w.textContent = '';
       for (const t of model.warn) { const li = document.createElement('li'); li.textContent = t; if ((model.over || []).includes(t)) li.className = 'over'; w.append(li); }
       overAlert(model.over || []);
+      $('autoFit').hidden = !Object.keys(overRuns()).length;
       const manual = MODS.some((k) => String(state[k] || '').trim());
       $('modState').textContent = manual ? '지금은 도면에서 고친 장 구성으로 그려요. 길이를 바꿔도 장은 그대로예요.' : '지금은 길이에 맞춰 자동으로 나눠요.';
       $('clearMods').style.display = manual ? '' : 'none';
@@ -3639,8 +3656,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   });
   // ── 도면에서 정면 상부·하부 장을 바로 고치기: 장 폭 글자 누르기, 왼쪽 + / − ──
   // 고치면 모듈 칸(직접 입력)으로 바뀌어요. 총 사이즈와 안 맞으면 주의·알림이 떠요
-  const RUNKEY = { upper: 'upperMods', lower: 'lowerMods', side: 'sideMods', uside: 'sideUpperMods' };
-  const RUNNM = { upper: '상부', lower: '하부', side: '측면 하부', uside: '측면 상부' };
   const TNM = { drawer: '서랍장', sink: '싱크장', dw: '식세기', hood: '후드장', corner: '멍장', open: '오픈장' };
   function editList(run) {           // 지금 도면을 모듈 칸으로 옮긴 뒤 그 런의 모듈 목록
     $('pull').click();
@@ -3869,6 +3884,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=8b3ebf29e1');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=ce74b30ab4');</script>
 </body>
 </html>
