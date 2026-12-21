@@ -169,7 +169,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       <label>하부 오른쪽 마감재(mm)<input id="rightFin" inputmode="numeric"></label>
       <label>상부 왼쪽 마감재(mm)<input id="leftFinU" inputmode="numeric" placeholder="비우면 하부와 같음"></label>
       <label>상부 오른쪽 마감재(mm)<input id="rightFinU" inputmode="numeric" placeholder="비우면 하부와 같음"></label>
-      <p class="hint full" style="grid-column:1/-1;margin:-2px 0 4px">마감재를 비우면 벽은 몰딩 50, 오픈은 EP 20이에요. 도면에서 장을 고치면 총 사이즈에서 장 합(띄움 포함)을 뺀 나머지를 비워 둔 마감재에 넣어요(양쪽이면 반씩, 한쪽은 5 단위). 0이면 마감재 없이 그려요. 상부 마감재를 비우면 하부와 같게 그려요.</p>
+      <p class="hint full" style="grid-column:1/-1;margin:-2px 0 4px">마감재를 비우면 벽은 몰딩 50, 오픈은 EP 20이에요. 도면에서 장을 고치면 총 사이즈에서 장 합(띄움 포함)을 뺀 나머지를 비워 둔 벽 쪽 몰딩에 넣어요(양쪽 벽이면 반씩, 한쪽은 5 단위). 오픈 쪽 EP는 20 그대로예요. 0이면 마감재 없이 그려요. 상부 마감재를 비우면 하부와 같게 그려요.</p>
       <label class="gone stOnly">쿡탑 끝<select id="cooktopS"><option value="L">왼쪽</option><option value="R">오른쪽</option></select></label>
       <label class="gone">쿡탑 위치(mm)<input id="cookAt" inputmode="numeric" placeholder="비우면 끝에"></label>
       <label class="gone">싱크장 위치(mm)<input id="sinkAt" inputmode="numeric" placeholder="비우면 자동"></label>
@@ -2039,10 +2039,10 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const w = fin === '' || fin == null || !Number.isFinite(Number(fin)) ? (wall ? 50 : 20) : Math.max(0, Number(fin));
     return { w, t: 'end', label: w ? `${wall ? '몰딩' : 'EP'}${w}` : '', wall, fixed: !(fin === '' || fin == null || !Number.isFinite(Number(fin))) };
   };
-  /** 장을 직접 고친 런: 총 사이즈 - 장 합(띄움·코너 자리 포함)의 나머지를 폭을 정하지 않은 끝 마감재에 넣음.
-   *  두 끝이면 반씩(한쪽은 5 단위, 다른 쪽은 나머지). 장 합이 넘어가거나 기본 마감재(몰딩50·EP20)로 딱 맞으면 그대로 */
+  /** 장을 직접 고친 런: 총 사이즈 - 장 합(띄움·코너 자리·오픈 EP 포함)의 나머지를 폭을 정하지 않은 벽 쪽 몰딩에 넣음.
+   *  오픈 쪽 EP는 20 고정. 벽이 두 끝이면 반씩(한쪽은 5 단위, 다른 쪽은 나머지). 장 합이 넘어가거나 기본 몰딩으로 딱 맞으면 그대로 */
   function fitEnds(run, total, warn, name) {
-    const free = run.filter((m) => m && m.t === 'end' && !m.fixed);
+    const free = run.filter((m) => m && m.t === 'end' && !m.fixed && m.wall);
     if (!free.length) return;
     const R = total - sum(run.filter((m) => m && !free.includes(m)));
     if (R < 0 || R === sum(free)) return;   // 넘어가거나 기본 마감재 그대로 딱 맞으면 그대로
@@ -3765,6 +3765,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=c7257155ba');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=56f960bffe');</script>
 </body>
 </html>
