@@ -113,11 +113,21 @@ form{overflow-y:auto;min-height:0;overscroll-behavior:contain}
 #warn{margin:10px 0 0;padding:0;list-style:none}
 #warn li{border-left:6px solid var(--red);padding:6px 10px;margin-bottom:6px;background:var(--soft);font-size:14px}
 #warn li.over{font-weight:700;color:var(--red)}
-#toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-140%);transition:transform .25s;z-index:50;max-width:min(560px,calc(100vw - 24px));
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top, 0px) + 14px);transform:translate(-50%,-140%);transition:transform .25s;z-index:50;max-width:min(560px,calc(100vw - 24px));
   background:#b3261e;color:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:12px 14px 12px 16px;display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45}
 #toast.show{transform:translate(-50%,0)}
 #toast b{display:block;margin-bottom:2px}
-#toast button{flex:none;background:#fff;color:#b3261e;border:0;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer;font-size:14px}
+#toast button{flex:none;background:#fff;color:#b3261e;border:0;border-radius:6px;padding:6px 12px;min-height:36px;font-weight:700;cursor:pointer;font-size:14px}
+#toast .tb{display:flex;gap:8px;flex:none;align-items:flex-start}
+#toast #toastAuto{background:#fff;color:#b3261e}
+#toast #toastOk.sec{background:transparent;color:#fff;border:1.5px solid #fff}
+#toastQ{display:block;margin-top:6px;font-weight:700}
+/* 휴대폰: 알림은 화면 아래, 버튼은 크게(위쪽은 상태 표시줄에 가려 눌리지 않음) */
+@media (max-width:600px){
+  #toast{top:auto;bottom:calc(env(safe-area-inset-bottom, 0px) + 12px);transform:translate(-50%,160%);flex-direction:column;align-items:stretch;width:calc(100vw - 24px);box-sizing:border-box}
+  #toast.show{transform:translate(-50%,0)}
+  #toast .tb button{flex:1;min-height:48px;font-size:16px}
+}
 #msg{font-size:14px;min-height:1.4em;margin:8px 0 0}
 .mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(0,1fr));gap:4px}
 
@@ -141,7 +151,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
 </head>
 <body>
 <div id="szPop" role="dialog" aria-label="장 폭 고치기"><span id="szName"></span><span id="szPlain" class="szp"><input id="szIn" type="number" inputmode="numeric" min="100" step="10"><span>mm</span></span><span id="szCorner" class="szp"><span id="szBl"></span><span>+ 도어</span><input id="szDoor" type="number" inputmode="numeric" min="150" step="10"><span class="dseg" id="szDoors"><button type="button" data-d="1">원도어</button><button type="button" data-d="2">투도어</button></span></span><button type="button" id="szOk">적용</button><button type="button" id="szDel">이 장 빼기</button></div>
-<div id="toast" role="alert" aria-live="assertive"><div><b>⚠ 장 사이즈가 총 사이즈를 넘어갔어요</b><span id="toastMsg"></span></div><button type="button" id="toastOk">확인</button></div>
+<div id="toast" role="alert" aria-live="assertive"><div><b>⚠ 장 사이즈가 총 사이즈를 넘어갔어요</b><span id="toastMsg"></span><span id="toastQ" hidden>장 사이즈를 자동으로 배분할까요?</span></div><div class="tb"><button type="button" id="toastAuto" hidden>자동 배분</button><button type="button" id="toastOk">확인</button></div></div>
 <header>
   <h1>씽크대 도면 생성기<small>주방 / 600용 · 치수만 넣으면 엑셀 도면이 나와요</small></h1>
   <div class="quick">
@@ -3425,18 +3435,61 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     return o;
   }
   // 장 사이즈 합이 총 사이즈를 넘어가면 화면 위에 알림. 입력이 잠깐 멈춘 뒤에 띄우고, 같은 내용은 '확인' 뒤 다시 띄우지 않음
-  let overTimer = null, overSeen = '';
+  // 총 사이즈 칸을 줄여서 직접 고친 장 구성이 넘어가면 "자동으로 배분할까요?"로 물음
+  let overTimer = null, overSeen = '', sizeAsk = false, askRuns = null;
+  const SIZE_IDS = ['W', 'Wu', 'side', 'sideUpper'];
+  function overRuns() {                 // 넘어간 런(직접 고친 것만)과 넘어간 길이
+    const p = model.plan, o = model.o, sm = (r) => (r || []).reduce((a, m) => a + m.w, 0), out = {};
+    const chk = (run, v) => { if (v > 0 && String(state[RUNKEY[run]] || '').trim()) out[run] = v; };
+    chk('lower', sm(p.lowerRun) - o.W);
+    chk('upper', sm(p.upperRun) - p.Wu);
+    if (p.sideRun) chk('side', (p.sideStart ?? 600) + sm(p.sideRun) - o.side);
+    if (p.sideUpperRun) chk('uside', (p.sideUpperStart ?? 320) + sm(p.sideUpperRun) - o.sideUpper);
+    return out;
+  }
+  function showToast(list, ask) {
+    askRuns = ask;
+    $('toastMsg').textContent = list.join(' ');
+    $('toastQ').hidden = !ask;
+    $('toastAuto').hidden = !ask;
+    $('toastOk').textContent = ask ? '그대로 둘게요' : '확인';
+    $('toastOk').classList.toggle('sec', !!ask);
+    $('toast').classList.add('show');
+  }
   function overAlert(list) {
     clearTimeout(overTimer);
     const key = list.join('\n');
-    if (!list.length) { overSeen = ''; $('toast').classList.remove('show'); return; }
-    if (key === overSeen) return;
+    if (!list.length) { overSeen = ''; sizeAsk = false; $('toast').classList.remove('show'); return; }
+    if (key === overSeen && !sizeAsk) return;
     overTimer = setTimeout(() => {
-      $('toastMsg').textContent = list.join(' ');
-      $('toast').classList.add('show');
+      const runs = sizeAsk ? overRuns() : {};
+      sizeAsk = false;
+      showToast(list, Object.keys(runs).length ? runs : null);
       overSeen = key;
     }, 700);
   }
+  // 자동 배분: 서랍·싱크·식세기·후드·멍장은 그대로 두고 문짝장을 10mm씩 고르게(큰 장부터) 줄임(최소 150).
+  // 문짝장으로 다 못 줄이면 그 런은 자동 배치로 되돌림
+  function shrinkRun(run, over) {
+    const list = G.parseMods(state[RUNKEY[run]]);
+    const idx = list.map((m, i) => (m.t === 'door1' || m.t === 'door2' || m.t === 'open' ? i : -1)).filter((i) => i >= 0);
+    let rem = over;
+    while (rem > 0) {
+      const ds = idx.filter((i) => list[i].w > 150).sort((a, b) => list[b].w - list[a].w);
+      if (!ds.length) break;
+      for (const i of ds) { if (rem <= 0) break; const d = Math.min(10, rem, list[i].w - 150); list[i].w -= d; rem -= d; }
+    }
+    if (rem > 0) { state[RUNKEY[run]] = ''; return `${RUNNM[run]}는 문짝장만으로 줄일 수 없어서 자동 배치로 다시 나눴어요`; }
+    state[RUNKEY[run]] = modStr(list);
+    return `${RUNNM[run]} 문짝장을 ${over.toLocaleString('en-US')}mm 줄였어요`;
+  }
+  $('toastAuto').addEventListener('click', () => {
+    const runs = askRuns || {};
+    $('toast').classList.remove('show');
+    const done = Object.entries(runs).map(([run, over]) => shrinkRun(run, over));
+    overSeen = ''; toForm(); render();
+    $('msg').textContent = done.join('. ') + '.';
+  });
   $('toastOk').addEventListener('click', () => $('toast').classList.remove('show'));
   let model = null, lastSvg = '', v3 = false, viewer = null, loading3 = null;
   function render() {
@@ -3457,7 +3510,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   }
   const modStr = (run) => run.filter((m) => m.t !== 'end' && m.t !== 'cspace' && m.t !== 'gap').map((m) => (m.w0 ?? m.w) + ({ drawer: '서랍', sink: '싱크', dw: '식세기', open: '오픈', hood: '후드', corner: (m.label || '멍') + (m.sink ? '싱크' : '') + (m.doors ? (m.doors === 2 ? '투도어' : '원도어') : ''), door1: '', door2: '' }[m.t] ?? '') + (m.t === 'door1' || m.t === 'door2' ? (m.label || '') : '')).join(', ');
 
-  $('f').addEventListener('input', () => { fromForm(); render(); });
+  $('f').addEventListener('input', (e) => { if (SIZE_IDS.includes(e.target.id)) sizeAsk = true; fromForm(); render(); });
   $('f').addEventListener('change', (e) => {
     fromForm();
     if (e.target.id === 'cooktopS') state.cookAt = '';
@@ -3807,6 +3860,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=2b00df4369');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=b9f25379a5');</script>
 </body>
 </html>
