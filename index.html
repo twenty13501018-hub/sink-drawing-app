@@ -132,9 +132,11 @@ form{overflow-y:auto;min-height:0;overscroll-behavior:contain}
 #msg{font-size:14px;min-height:1.4em;margin:8px 0 0}
 .mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(0,1fr));gap:4px}
 
-.lsOnly,.ulOnly,.cOnly{display:none}
+.lsOnly,.ulOnly,.cOnly,.uOnly,.u2Up{display:none}
 .gone{display:none!important}  /* 도면에서 바로 정하는 값: 칸은 숨기고 값만 둠 */
-form.isL .lsOnly,form.isUL .ulOnly,form.isL .cOnly,form.isUL .cOnly{display:flex}
+form.isL .lsOnly,form.isUL .ulOnly,form.isL .cOnly,form.isUL .cOnly,form.isU .uOnly,form.isU.isUL .u2Up{display:flex}
+form.isU .nU{display:none!important}
+.seg button.uOnly{display:none}form.isU .seg button.uOnly{display:inline-block}   /* ㄷ자: 정면 하부 양 끝이 코너라 끝 처리 칸 없음 */
 form.isL .stOnly,form.isUL .stOnly2{display:none}
 label>span.lsOnly,label>span.ulOnly,label>span.stOnly,label>span.stOnly2{display:none}
 form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) label>span.stOnly2,form.isUL label>span.ulOnly{display:inline}
@@ -165,26 +167,28 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
 <form id="f" autocomplete="off">
   <fieldset>
     <legend>형태</legend>
-    <div class="segRow"><span id="lLow">하부</span><div class="seg" id="layoutSeg" role="group" aria-labelledby="lLow"><button type="button" data-v="일자">일자형</button><button type="button" data-v="ㄱ자">ㄱ자형</button></div></div>
-    <div class="segRow"><span id="lUp">상부<br>(벽장)</span><div class="seg" id="upperSeg" role="group" aria-labelledby="lUp"><button type="button" data-v="일자">일자형</button><button type="button" data-v="ㄱ자">ㄱ자형</button></div></div>
+    <div class="segRow"><span id="lLow">하부</span><div class="seg" id="layoutSeg" role="group" aria-labelledby="lLow"><button type="button" data-v="일자">일자형</button><button type="button" data-v="ㄱ자">ㄱ자형</button><button type="button" data-v="ㄷ자">ㄷ자형</button></div></div>
+    <div class="segRow"><span id="lUp">상부<br>(벽장)</span><div class="seg" id="upperSeg" role="group" aria-labelledby="lUp"><button type="button" data-v="일자">일자형</button><button type="button" data-v="ㄱ자">ㄱ자형</button><button type="button" data-v="ㄷ자" class="uOnly">ㄷ자형</button></div></div>
     <p class="hint">하부를 바꾸면 상부(벽장)도 같이 바뀌어요. 하부는 ㄱ자인데 벽장은 일자면, 하부를 ㄱ자로 누른 뒤 상부(벽장)에서 일자를 눌러 주세요.</p>
     <div class="row" style="margin-top:10px">
-      <label><span class="stOnly">하부 총폭(mm)</span><span class="lsOnly">하부 메인 길이(mm)</span><input id="W" inputmode="numeric"></label>
-      <label class="lsOnly">하부 측면 길이(mm)<input id="side" inputmode="numeric"></label>
-      <label><span class="stOnly2">상부 총폭(비우면 같음)</span><span class="ulOnly">상부 메인 길이(mm)</span><input id="Wu" inputmode="numeric"></label>
-      <label class="ulOnly">상부 측면 길이(mm)<input id="sideUpper" inputmode="numeric"></label>
-      <p class="hint lsOnly ulOnly" style="grid-column:1/-1;margin:-2px 0 4px">ㄱ자 길이는 메인·측면 모두 코너 벽 모서리부터 끝까지 재요.</p>
-      <label>왼쪽 끝<select id="leftEnd"><option>벽</option><option>오픈</option></select></label>
-      <label>오른쪽 끝<select id="rightEnd"><option>벽</option><option>오픈</option></select></label>
-      <label>하부 왼쪽 마감재(mm)<input id="leftFin" inputmode="numeric"></label>
-      <label>하부 오른쪽 마감재(mm)<input id="rightFin" inputmode="numeric"></label>
+      <label><span class="stOnly">하부 총폭(mm)</span><span class="lsOnly" data-u="정면 하부 길이(mm)">하부 메인 길이(mm)</span><input id="W" inputmode="numeric"></label>
+      <label class="uOnly">왼쪽 측면 하부 길이(mm)<input id="side2" inputmode="numeric"></label>
+      <label class="lsOnly"><span data-u="오른쪽 측면 하부 길이(mm)">하부 측면 길이(mm)</span><input id="side" inputmode="numeric"></label>
+      <label><span class="stOnly2">상부 총폭(비우면 같음)</span><span class="ulOnly" data-u="정면 상부 길이(mm)">상부 메인 길이(mm)</span><input id="Wu" inputmode="numeric"></label>
+      <label class="u2Up">왼쪽 측면 상부 길이(mm)<input id="side2Upper" inputmode="numeric" placeholder="비우면 하부와 같음"></label>
+      <label class="ulOnly"><span data-u="오른쪽 측면 상부 길이(mm)">상부 측면 길이(mm)</span><input id="sideUpper" inputmode="numeric"></label>
+      <p class="hint lsOnly ulOnly" style="grid-column:1/-1;margin:-2px 0 4px" data-u="ㄷ자 길이: 정면은 왼쪽 벽부터 오른쪽 벽까지, 왼쪽·오른쪽 측면은 뒷벽 모서리부터 끝까지 재요. 상부를 ㄱ자로 고르면 싱크 멍장 코너 쪽 측면에만 상부장이 들어가요.">ㄱ자 길이는 메인·측면 모두 코너 벽 모서리부터 끝까지 재요.</p>
+      <label class="nU">왼쪽 끝<select id="leftEnd"><option>벽</option><option>오픈</option></select></label>
+      <label class="nU">오른쪽 끝<select id="rightEnd"><option>벽</option><option>오픈</option></select></label>
+      <label class="nU">하부 왼쪽 마감재(mm)<input id="leftFin" inputmode="numeric"></label>
+      <label class="nU">하부 오른쪽 마감재(mm)<input id="rightFin" inputmode="numeric"></label>
       <label>상부 왼쪽 마감재(mm)<input id="leftFinU" inputmode="numeric" placeholder="비우면 하부와 같음"></label>
       <label>상부 오른쪽 마감재(mm)<input id="rightFinU" inputmode="numeric" placeholder="비우면 하부와 같음"></label>
       <p class="hint full" style="grid-column:1/-1;margin:-2px 0 4px">마감재를 비우면 벽은 몰딩 50, 오픈은 EP 20이에요. 도면에서 장을 고치면 총 사이즈에서 장 합(띄움 포함)을 뺀 나머지를 비워 둔 벽 쪽 몰딩에 넣어요(양쪽 벽이면 반씩, 한쪽은 5 단위). 오픈 쪽 EP는 20 고정이에요(더 넓게 적으면 넘는 만큼 옆 문짝장에 더해요), 양쪽 다 오픈이면 나머지를 오픈 끝 옆장에 더해요. 0이면 마감재 없이 그려요. 상부 마감재를 비우면 하부와 같게 그려요.</p>
       <label class="gone stOnly">쿡탑 끝<select id="cooktopS"><option value="L">왼쪽</option><option value="R">오른쪽</option></select></label>
       <label class="gone">쿡탑 위치(mm)<input id="cookAt" inputmode="numeric" placeholder="비우면 끝에"></label>
       <label class="gone">싱크장 위치(mm)<input id="sinkAt" inputmode="numeric" placeholder="비우면 자동"></label>
-      <label class="cOnly">코너 방향<select id="corner"><option value="L">왼쪽</option><option value="R">오른쪽</option></select></label>
+      <label class="cOnly"><span data-u="싱크 멍장 코너">코너 방향</span><select id="corner"><option value="L">왼쪽</option><option value="R">오른쪽</option></select></label>
       <label class="gone lsOnly">코너장(멍) 위치<select id="cornerIn"><option value="main">정면 하부</option><option value="side">측면 하부</option></select></label>
       <label class="gone lsOnly">멍장(싱크 넣음) 도어<select id="cornerDoors"><option value="2">투도어</option><option value="1">원도어</option></select></label>
       <label class="gone lsOnly">도어 폭(mm)<input id="cornerDoor" inputmode="numeric"></label>
@@ -195,15 +199,23 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       <label class="gone ulOnly">상부 멍장 도어<select id="upperCornerDoors"><option value="1">원도어</option><option value="2">투도어</option></select></label>
       <label class="gone ulOnly">도어 폭(mm)<input id="upperCornerDoor" inputmode="numeric"></label>
       <p class="gone hint ulOnly" style="grid-column:1/-1;margin:-2px 0 4px">상부 멍장 폭 = 막힌 320 + 도어 폭이에요. 예: 원도어 380 → 700. 위치는 멍장 버튼을 고르고 정면 상부나 측면 상부를 눌러 정해요.</p>
-      <label class="gone lsOnly">쿡탑 위치<select id="cooktopL"><option value="main">메인(정면)</option><option value="side">측면</option></select></label>
-      <label class="cOnly">측면 끝<select id="sideEnd"><option>오픈</option><option>벽</option></select></label>
-      <label class="cOnly">측면 마감재(mm)<input id="sideFin" inputmode="numeric"></label>
-      <label class="ulOnly">측면 상부 마감재(mm)<input id="sideFinU" inputmode="numeric" placeholder="비우면 측면과 같음"></label>
+      <label class="gone lsOnly">쿡탑 위치<select id="cooktopL"><option value="main">메인(정면)</option><option value="side">측면</option><option value="side2">왼쪽 측면</option></select></label>
+      <label class="gone uOnly">왼쪽 코너장(멍) 위치<select id="cornerIn2"><option value="main">정면 하부</option><option value="side">왼쪽 측면 하부</option></select></label>
+      <label class="gone uOnly">왼쪽 상부 멍장 위치<select id="upperCornerIn2"><option value="main">정면 상부</option><option value="side">왼쪽 측면 상부</option></select></label>
+      <label class="uOnly">왼쪽 측면 끝<select id="side2End"><option>오픈</option><option>벽</option></select></label>
+      <label class="uOnly">왼쪽 측면 마감재(mm)<input id="side2Fin" inputmode="numeric"></label>
+      <label class="u2Up">왼쪽 측면 상부 마감재(mm)<input id="side2FinU" inputmode="numeric" placeholder="비우면 측면과 같음"></label>
+      <label class="cOnly"><span data-u="오른쪽 측면 끝">측면 끝</span><select id="sideEnd"><option>오픈</option><option>벽</option></select></label>
+      <label class="cOnly"><span data-u="오른쪽 측면 마감재(mm)">측면 마감재(mm)</span><input id="sideFin" inputmode="numeric"></label>
+      <label class="ulOnly"><span data-u="오른쪽 측면 상부 마감재(mm)">측면 상부 마감재(mm)</span><input id="sideFinU" inputmode="numeric" placeholder="비우면 측면과 같음"></label>
       <label class="lsOnly">정면 하부 띄움(mm)<input id="offMain" inputmode="numeric" placeholder="없으면 비움"></label>
-      <label class="lsOnly">측면 하부 띄움(mm)<input id="offSide" inputmode="numeric" placeholder="없으면 비움"></label>
-      <p class="hint lsOnly" style="grid-column:1/-1;margin:-2px 0 4px">띄움: 대리석이 650 깊이면 하부장을 벽에서 50 띄워요. 정면 하부를 띄우면 측면 하부가, 측면 하부를 띄우면 정면 하부(코너 쪽)가 그만큼 짧아져요.</p>
+      <label class="uOnly">왼쪽 측면 하부 띄움(mm)<input id="offSide2" inputmode="numeric" placeholder="없으면 비움"></label>
+      <label class="lsOnly"><span data-u="오른쪽 측면 하부 띄움(mm)">측면 하부 띄움(mm)</span><input id="offSide" inputmode="numeric" placeholder="없으면 비움"></label>
+      <p class="hint lsOnly" style="grid-column:1/-1;margin:-2px 0 4px" data-u="띄움: 대리석이 650 깊이면 하부장을 벽에서 50 띄워요. 정면 하부를 띄우면 양쪽 측면 하부가, 왼쪽(오른쪽) 측면 하부를 띄우면 정면 하부 왼쪽(오른쪽) 끝이 그만큼 짧아져요.">띄움: 대리석이 650 깊이면 하부장을 벽에서 50 띄워요. 정면 하부를 띄우면 측면 하부가, 측면 하부를 띄우면 정면 하부(코너 쪽)가 그만큼 짧아져요.</p>
       <label class="gone lsOnly">측면 쿡탑 위치(mm)<input id="sideCookAt" inputmode="numeric" placeholder="비우면 코너 옆"></label>
       <label class="gone lsOnly">측면 싱크장 위치(mm)<input id="sideSinkAt" inputmode="numeric" placeholder="비우면 안 씀"></label>
+      <label class="gone uOnly">왼쪽 측면 쿡탑 위치(mm)<input id="side2CookAt" inputmode="numeric"></label>
+      <label class="gone uOnly">왼쪽 측면 싱크장 위치(mm)<input id="side2SinkAt" inputmode="numeric"></label>
     </div>
   </fieldset>
   <fieldset>
@@ -227,6 +239,8 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       <label class="full">상부(왼쪽→오른쪽)<textarea id="upperMods" rows="1"></textarea></label>
       <label class="full lsOnly">측면 하부(코너→바깥)<textarea id="sideMods" rows="1"></textarea></label>
       <label class="full ulOnly">측면 상부(코너→바깥)<textarea id="sideUpperMods" rows="1"></textarea></label>
+      <label class="full uOnly">왼쪽 측면 하부(코너→바깥)<textarea id="side2Mods" rows="1"></textarea></label>
+      <label class="full uOnly">왼쪽 측면 상부(코너→바깥)<textarea id="side2UpperMods" rows="1"></textarea></label>
     </div>
     <button type="button" class="link gone" id="pull">지금 자동 구성을 칸에 채워 넣기</button>
     <button type="button" class="link" id="clearMods">고친 장 구성을 지우고 자동 배치로 되돌리기</button>
@@ -236,7 +250,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-21 d</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-21 e</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -1672,7 +1686,8 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       const P = photo();
       const GAP = P ? 7 : 3;                                        // 문 사이 틈(사진풍은 멀리서도 보이게 조금 넓게)
       const o = model.o, plan = model.plan;
-      const isL = o.layout === 'ㄱ자';
+      const isU = o.layout === 'ㄷ자';
+      const isL = o.layout === 'ㄱ자' || isU;   // 측면 런이 있음(ㄷ자는 오른쪽 side, 왼쪽 side2)
       const K = plan.K;
       const W = o.W, Wu = plan.Wu;
       const legH = o.leg, upperH = o.upperH;
@@ -1686,14 +1701,19 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       const STEEL = { m: plain(0xb8bcc0, { metalness: 0.85, roughness: 0.28, envMapIntensity: 1 }) };
       const BASIN = { m: plain(0x7d8388, { metalness: 0.8, roughness: 0.35, envMapIntensity: 1 }) };
       const GLASS = { m: plain(0x161618, { roughness: 0.08, envMapIntensity: 1.2 }) };
-      const sideLen = isL ? o.side : 0;
+      const sideLen = isL ? Math.max(o.side, isU ? o.side2 : 0) : 0;
+      // 측면 런이 놓이는 쪽: ㄷ자는 side 오른쪽·side2 왼쪽, ㄱ자는 코너 쪽
+      const sideX = (run) => (isU ? (/^side2/.test(run) ? 'L' : 'R') : K);
+      // 멍장의 막힌 쪽이 런의 앞(a)인지: 측면 런은 늘 앞(벽 모서리 쪽), 정면은 코너 쪽
+      const blindAtA = (runName, m) => /^side/.test(runName) || (runName === 'main' && (isU ? m.label === '좌멍' : K === 'L'));
+      const blindAtB = (runName, m) => runName === 'main' && (isU ? m.label === '우멍' : K === 'R');
       let seed = 1;
 
       // 박스: 런 좌표(a~b: 런 방향, d0~d1: 벽에서 앞쪽, y0~y1) → 월드
       const map = (run, a, b, d0, d1) => {
         if (run === 'main') return [a, b, d0, d1];
-        const zs = run === 'side' ? (plan.sideStart ?? LD) : (plan.sideUpperStart ?? SIDE_UPPER_OVERLAP);   // 측면 하부 시작: 코너장이 측면이면 0
-        if (K === 'L') return [d0, d1, zs + a, zs + b];
+        const zs = { side: plan.sideStart ?? LD, side2: plan.side2Start ?? LD, sideUpper: plan.sideUpperStart ?? SIDE_UPPER_OVERLAP, side2Upper: plan.side2UpperStart ?? SIDE_UPPER_OVERLAP }[run];   // 측면 하부 시작: 코너장이 측면이면 0
+        if (sideX(run) === 'L') return [d0, d1, zs + a, zs + b];
         return [W - d1, W - d0, zs + a, zs + b];
       };
       function scaleUV(g, w, h, d, tw, th) {
@@ -1722,7 +1742,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       const wpt = (run, a, d, y) => { const [x, , z] = map(run, a, a + 1, d, d + 1); return new THREE.Vector3(x, y, z); };
 
       // 바닥·벽·천장
-      const roomD = Math.max(1400, sideLen + 500, (o.sideUpper || 0) + 500);
+      const roomD = Math.max(1400, sideLen + 500, (o.sideUpper || 0) + 500, (o.side2Upper || 0) + 500);
       const floorG = new THREE.PlaneGeometry(W + 4000, roomD + 3000);
       const floorM = P ? new THREE.MeshStandardMaterial({ map: tex('floor', () => drawFloor(5)), roughness: 0.7, envMap: envTex, envMapIntensity: 0.35 }) : plain(0xbdb3a5);
       if (P) { const uv = floorG.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (W + 4000) / 1200, uv.getY(i) * (roomD + 3000) / 1200); }
@@ -1734,9 +1754,9 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       const wall = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, CEIL), wallMat); m.rotation.y = ry; m.position.set(x, CEIL / 2, z); m.receiveShadow = P; group.add(m); };
       wall(W + 4000, W / 2, -1, 0);
       // K: 코너 쪽(하부나 상부가 ㄱ자일 때). 코너 쪽은 옆벽이 있음
-      const leftWall = K === 'L' || (K !== 'L' && plan.lowerRun[0].wall);
-      const rightWall = K === 'R' || (K !== 'R' && plan.lowerRun[plan.lowerRun.length - 1].wall);
-      const sideWallD = K ? Math.max(sideLen, o.sideUpper || 0) + 1200 : 2400;
+      const leftWall = isU || K === 'L' || (K !== 'L' && plan.lowerRun[0].wall);
+      const rightWall = isU || K === 'R' || (K !== 'R' && plan.lowerRun[plan.lowerRun.length - 1].wall);
+      const sideWallD = K ? Math.max(sideLen, o.sideUpper || 0, o.side2Upper || 0) + (isU ? 200 : 1200) : 2400;   // ㄷ자는 양쪽 벽이 앞을 가리지 않게 짧게
       if (leftWall) wall(sideWallD, -1, sideWallD / 2, Math.PI / 2);
       if (rightWall) wall(sideWallD, W + 1, sideWallD / 2, -Math.PI / 2);
       if (P) {
@@ -1755,6 +1775,10 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
         if (isL) {
           const sl = plan.sideRun.reduce((s, m) => s + m.w, 0);
           box('side', -(plan.sideStart ?? LD), sl, 0, 3, TOP, plan.sideUpperRun ? upperBot : TOP + 550, splashM);
+        }
+        if (isU) {
+          const sl = plan.side2Run.reduce((s, m) => s + m.w, 0);
+          box('side2', -(plan.side2Start ?? LD), sl, 0, 3, TOP, plan.side2UpperRun ? upperBot : TOP + 550, splashM);
         }
       }
 
@@ -1799,8 +1823,8 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
           } else {
             const n = m.t === 'door1' ? 1 : m.t === 'corner' ? (m.doors || (m.w - 600 <= 500 ? 1 : 2)) : 2;
             // 코너장(멍): 가려지는 600은 막힌 판. 정면이면 코너 쪽 끝, 측면이면 런 시작(벽 모서리) 쪽
-            const da = m.t === 'corner' && ((runName === 'main' && isL && K === 'L') || runName === 'side') ? a + 600 - 20 : a;
-            const db = m.t === 'corner' && runName === 'main' && isL && K === 'R' ? b - 600 + 20 : b;
+            const da = m.t === 'corner' && isL && blindAtA(runName, m) ? a + 600 - 20 : a;
+            const db = m.t === 'corner' && isL && blindAtB(runName, m) ? b - 600 + 20 : b;
             if (m.t === 'corner') box(runName, da === a ? db : a, da === a ? b : da, front, LD, y0 + GAP / 2, y1 - GAP / 2, LOW); // 멍(막힌 판)
             leaves(runName, da, db, y0, y1, n, front, LOW);
             cchannel(runName, da, db, y1 - GAP / 2, front);
@@ -1810,10 +1834,12 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       }
       lowerRun('main', plan.lowerRun);
       if (isL) lowerRun('side', plan.sideRun);
+      if (isU) lowerRun('side2', plan.side2Run);
 
       // 상판
       box('main', 0, W, 0, CT_D, TOP - CT, TOP, TOPM);
       if (isL) box('side', CT_D - LD, plan.sideRun.reduce((s, m) => s + m.w, 0), 0, CT_D, TOP - CT, TOP, TOPM);
+      if (isU) box('side2', CT_D - LD, plan.side2Run.reduce((s, m) => s + m.w, 0), 0, CT_D, TOP - CT, TOP, TOPM);
 
       // 싱크볼·수전, 쿡탑
       let cookDone = false;
@@ -1822,7 +1848,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
         for (const m of run) {
           const b = a + m.w;
           if (m.t === 'sink' || m.sink) {
-            const c = m.t === 'corner' ? (K === 'L' || runName === 'side' ? a + 600 + (m.w - 600) / 2 : a + (m.w - 600) / 2) : (a + b) / 2;
+            const c = m.t === 'corner' ? (blindAtA(runName, m) ? a + 600 + (m.w - 600) / 2 : a + (m.w - 600) / 2) : (a + b) / 2;
             const bw = Math.min(m.w - 120, 820), bd = 430;
             box(runName, c - bw / 2, c + bw / 2, 95, 95 + bd, TOP - 2, TOP + 0.6, STEEL, { edges: true });
             box(runName, c - bw / 2 + 14, c + bw / 2 - 14, 109, 81 + bd, TOP - 3, TOP + 1.2, BASIN, { edges: false });
@@ -1833,7 +1859,8 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
             const baseC = new THREE.Mesh(new THREE.CylinderGeometry(24, 26, 40, 24), STEEL.m);
             baseC.position.copy(wpt(runName, c, 55, TOP + 20)); baseC.castShadow = P; group.add(baseC);
           }
-          if (!cookDone && m.t === 'drawer' && (!isL || (runName === 'main' ? plan.cookMain : !plan.cookMain))) {
+          const cookHere = isU ? (plan.cook || 'main') === { main: 'main', side: 'R', side2: 'L' }[runName] : (runName === 'main' ? plan.cookMain : !plan.cookMain);
+          if (!cookDone && m.t === 'drawer' && (!isL || cookHere)) {
             cookDone = true;
             const c = (a + b) / 2;
             box(runName, c - 290, c + 290, 70, 580, TOP, TOP + 6, GLASS, { edges: true });
@@ -1848,6 +1875,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       };
       fixtures('main', plan.lowerRun);
       if (isL) fixtures('side', plan.sideRun);
+      if (isU) fixtures('side2', plan.side2Run);
 
       // ── 상부 런 ──
       function upperRun(runName, run, offset) {
@@ -1877,7 +1905,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
           } else if (m.t === 'corner') {
             const blind = SIDE_UPPER_OVERLAP - 20;
             // 막힌 쪽: 정면 상부는 코너(K) 쪽 끝, 측면 상부는 벽 모서리 쪽(런 시작)
-            const da = (K === 'L' && runName === 'main') || runName === 'sideUpper' ? a + blind : a, db = K === 'R' && runName === 'main' ? b - blind : b;
+            const da = blindAtA(runName, m) ? a + blind : a, db = blindAtB(runName, m) ? b - blind : b;
             box(runName, da === a ? db : a, da === a ? b : da, front, UD, upperBot + GAP / 2, upperTop - GAP / 2, UP);
             leaves(runName, da, db, upperBot, upperTop, m.doors || 1, front, UP);
           } else if (m.t !== 'open') leaves(runName, a, b, upperBot, upperTop, m.t === 'door1' ? 1 : 2, front, UP);
@@ -1886,8 +1914,9 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       }
       upperRun('main', plan.upperRun, plan.alignRight ? W - Wu : 0);
       if (plan.sideUpperRun) upperRun('sideUpper', plan.sideUpperRun, 0);
+      if (plan.side2UpperRun) upperRun('side2Upper', plan.side2UpperRun, 0);
 
-      bounds = { w: W, d: Math.max(CT_D, sideLen, plan.sideUpperRun ? o.sideUpper : 0), K: K || null };
+      bounds = { w: W, d: Math.max(CT_D, sideLen, plan.sideUpperRun ? o.sideUpper : 0, plan.side2UpperRun ? o.side2Upper : 0), K: isU ? 'U' : K || null };
       // 햇빛: 앞쪽 위에서 비스듬히(그림자가 벽과 바닥에 부드럽게)
       const span = Math.max(W, bounds.d, 2400);
       sun.target.position.set(W / 2, 600, bounds.d / 2);
@@ -1900,10 +1929,11 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     function view(name) {
       const { w, d, K } = bounds;
       const cx = w / 2, cz = d / 2, span = Math.max(w, d, 2400);
-      const side = K === 'R' ? -1 : 1;         // ㄱ자는 옆 런 정면이 보이는 쪽에서
+      const side = K === 'R' ? -1 : K === 'U' ? 0 : 1;   // ㄱ자는 옆 런 정면이 보이는 쪽에서, ㄷ자는 가운데에서
       controls.target.set(cx, 1200, K ? cz : Math.min(cz, 500));
       if (name === 'front') camera.position.set(cx, 1450, d + span * 1.3 + 300);
       else if (name === 'top') camera.position.set(cx, span * 1.5 + 1800, d + span * 0.75 + 300);
+      else if (K === 'U') camera.position.set(cx, 2700, d + span * 1.0 + 300);   // ㄷ자: 가운데 위에서 양쪽 측면 문짝이 보이게
       else if (K) camera.position.set(cx + side * span * 0.6, 1650, d + span * 1.1 + 700);
       else camera.position.set(cx + span * 0.35, 1550, span * 1.3 + 900);
       camera.updateProjectionMatrix();
@@ -1949,18 +1979,31 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   const DEFAULTS = {
     title: '씽크대(600용)',
     no: '1',
-    layout: '일자',          // 하부 형태 '일자' | 'ㄱ자'
-    upperLayout: '',         // 상부 형태 '일자' | 'ㄱ자' ('' = 하부와 같게)
+    layout: '일자',          // 하부 형태 '일자' | 'ㄱ자' | 'ㄷ자'
+    upperLayout: '',         // 상부 형태 '일자' | 'ㄱ자' | 'ㄷ자'(하부 ㄷ자일 때만) ('' = 하부와 같게)
     W: 2700,                 // 하부 총폭(mm)
     Wu: 0,                   // 상부 총폭(0 = 하부와 같음)
     leftEnd: '벽',           // '벽'(몰딩50) | '오픈'(EP20)
     rightEnd: '오픈',
-    cooktop: 'L',            // 일자: 'L' | 'R'   ㄱ자: 'main' | 'side'
+    cooktop: 'L',            // 일자: 'L' | 'R'   ㄱ자: 'main' | 'side'   ㄷ자: 'main' | 'side'(오른쪽 측면) | 'side2'(왼쪽 측면)
     cookAt: 0,               // 쿡탑 중심 위치(mm, 하부 왼쪽 끝에서). 0 = cooktop 값대로 끝에
     sideCookAt: 0,           // ㄱ자 측면 쿡탑 중심(mm, 바깥 벽 모서리에서). 0 = 코너 바로 옆
     sinkAt: 0,               // 싱크장 중심 위치(mm, 하부 왼쪽 끝에서). 0 = 자동(일자: 쿡탑 옆, ㄱ자: 멍장 안)
     sideSinkAt: 0,           // ㄱ자 측면 싱크장 중심(mm, 바깥 벽 모서리에서). 0 = 안 씀
-    corner: 'R',             // ㄱ자(하부나 상부): 코너 방향 'L' | 'R'
+    // ㄷ자: side* 는 오른쪽 측면, side2* 는 왼쪽 측면(길이는 그쪽 뒷벽 모서리부터)
+    side2: 1700,             // ㄷ자 왼쪽 측면 하부 길이
+    side2End: '오픈',        // ㄷ자 왼쪽 측면 끝 처리
+    side2Fin: '',            // ㄷ자 왼쪽 측면 끝 마감재 폭
+    side2FinU: '',           // ㄷ자 왼쪽 측면 상부 끝 마감재 폭
+    side2Upper: 0,           // ㄷ자 왼쪽 측면 상부 길이(0 = 하부와 같게)
+    cornerIn2: 'main',       // ㄷ자 왼쪽 코너 멍장: 'main'(정면 하부) | 'side'(왼쪽 측면 하부)
+    upperCornerIn2: 'main',  // ㄷ자 왼쪽 상부 멍장
+    offSide2: 0,             // ㄷ자 왼쪽 측면 하부를 옆벽에서 띄운 길이(정면 하부 왼쪽이 줄어듦)
+    side2CookAt: 0,          // ㄷ자 왼쪽 측면 쿡탑 중심(mm, 뒷벽 모서리에서)
+    side2SinkAt: 0,          // ㄷ자 왼쪽 측면 싱크장 중심
+    side2Mods: '',
+    side2UpperMods: '',
+    corner: 'R',             // ㄱ자(하부나 상부): 코너 방향 'L' | 'R'   ㄷ자: 싱크 넣은 멍장이 있는 코너
     cornerIn: 'main',        // ㄱ자 하부 코너장(멍)이 들어가는 런: 'main'(정면 하부) | 'side'(측면 하부)
     side: 1700,              // ㄱ자: 측면 하부 길이(벽 모서리부터, mm)
     sideEnd: '오픈',         // ㄱ자: 측면 끝 처리
@@ -2024,13 +2067,33 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const o = Object.assign({}, DEFAULTS, input || {});
     o.info = Object.assign({}, DEFAULTS.info, (input && input.info) || {});
     if (!(input && input.info && input.info.후드) && o.hood) o.info.후드 = o.hood;
-    for (const k of ['W', 'Wu', 'side', 'sideUpper', 'cornerW', 'cornerDoor', 'blindDoor', 'upperCornerDoor', 'upperH', 'molding', 'leg', 'gap', 'offMain', 'offSide', 'sinkW', 'cookAt', 'sideCookAt', 'sinkAt', 'sideSinkAt'])
+    for (const k of ['W', 'Wu', 'side', 'sideUpper', 'cornerW', 'cornerDoor', 'blindDoor', 'upperCornerDoor', 'upperH', 'molding', 'leg', 'gap', 'offMain', 'offSide', 'sinkW', 'cookAt', 'sideCookAt', 'sinkAt', 'sideSinkAt',
+      'side2', 'side2Upper', 'offSide2', 'side2CookAt', 'side2SinkAt'])
       o[k] = num(o[k], DEFAULTS[k]);
-    // 상부 형태: 비우면 하부와 같게. 상부 ㄱ자면 측면 상부 길이(없으면 측면 길이), 일자면 측면 상부 없음
-    o.upperLayout = (o.upperLayout || o.layout) === 'ㄱ자' ? 'ㄱ자' : '일자';
-    if (o.upperLayout === '일자') o.sideUpper = 0;
-    else if (!(o.sideUpper > 0)) o.sideUpper = o.side;
-    if (o.layout !== 'ㄱ자' || o.sinkAt > 0) o.sideSinkAt = 0;   // 싱크장은 하나: 정면이 먼저
+    for (const k of ['side2Mods', 'side2UpperMods']) o[k] = String(o[k] || '');
+    if (o.layout !== 'ㄱ자' && o.layout !== 'ㄷ자') o.layout = '일자';
+    // 상부 형태: 비우면 하부와 같게. 상부 ㄱ자면 측면 상부 길이(없으면 측면 길이), 일자면 측면 상부 없음. ㄷ자 상부는 하부 ㄷ자일 때만
+    const ul = o.upperLayout || o.layout;
+    o.upperLayout = ul === 'ㄷ자' ? (o.layout === 'ㄷ자' ? 'ㄷ자' : 'ㄱ자') : ul === 'ㄱ자' ? 'ㄱ자' : '일자';
+    if (o.layout === 'ㄷ자') {
+      // ㄷ자: side = 오른쪽, side2 = 왼쪽. 상부 ㄱ자면 싱크 코너(corner) 쪽 측면만
+      const onR = o.upperLayout === 'ㄷ자' || (o.upperLayout === 'ㄱ자' && o.corner !== 'L');
+      const onL = o.upperLayout === 'ㄷ자' || (o.upperLayout === 'ㄱ자' && o.corner === 'L');
+      o.sideUpper = onR ? (o.sideUpper > 0 ? o.sideUpper : o.side) : 0;
+      o.side2Upper = onL ? (o.side2Upper > 0 ? o.side2Upper : o.side2) : 0;
+      if (o.sinkAt > 0) { o.sideSinkAt = 0; o.side2SinkAt = 0; } else if (o.sideSinkAt > 0) o.side2SinkAt = 0;   // 싱크장은 하나
+      // 쿡탑 기본: 싱크 멍장 반대쪽 측면(정면은 양쪽 멍장이 자리를 차지해서). 그쪽에 상부장이 없으면(상부 ㄱ자) 정면
+      const ck = input && input.cooktop;   // 빠른 입력 쿡탑좌/우(직접 준 값만) = 왼쪽/오른쪽 측면
+      o.cooktop = ck === 'L' ? 'side2' : ck === 'R' ? 'side' : ck === 'main' || ck === 'side' || ck === 'side2' ? ck : '';
+      if (!['main', 'side', 'side2'].includes(o.cooktop)) o.cooktop = o.upperLayout === 'ㄱ자' ? 'main' : o.corner === 'L' ? 'side' : 'side2';
+    } else {
+      if (o.upperLayout === '일자') o.sideUpper = 0;
+      else if (!(o.sideUpper > 0)) o.sideUpper = o.side;
+      o.side2Upper = 0; o.side2SinkAt = 0; o.side2CookAt = 0;
+    }
+    if (o.cornerIn2 !== 'side') o.cornerIn2 = 'main';
+    if (o.upperCornerIn2 !== 'side') o.upperCornerIn2 = 'main';
+    if (o.layout === '일자' || (o.layout === 'ㄱ자' && o.sinkAt > 0)) o.sideSinkAt = 0;   // 싱크장은 하나: 정면이 먼저
     const doorsOf = (v, d) => (v == 2 || v === '투도어' ? 2 : v == 1 || v === '원도어' ? 1 : d);
     if (o.cornerW > 0 && !(input && input.cornerDoor != null && input.cornerDoor !== '')) o.cornerDoor = o.cornerW - LOWER_DEPTH;
     o.cornerW = LOWER_DEPTH + Math.max(150, o.cornerDoor);
@@ -2457,63 +2520,8 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const lowerRun = K === 'L' ? [...kGap, ...lower, farEnd] : [farEnd, ...lower, ...kGap];
 
     // 측면 하부: 코너에서 바깥쪽으로 (좌표: 바깥 모서리에서 mm)
-    const sEnd = endPiece(o.sideEnd, o.sideFin);
-    let sideVis = o.side - sideStart - sEnd.w;
-    const sCorner = (w) => ({ w, t: 'corner', label: cornerLabel, sink: true, doors: w - LOWER_DEPTH < 300 ? 1 : o.cornerDoors });
-    let sideMods;
-    if (o.sideMods.trim()) {
-      sideMods = parseMods(o.sideMods);
-      if (cornerSide && !sideMods.some((m) => m.t === 'corner')) sideMods = [sCorner(o.cornerW), ...sideMods];
-      fitEnds([...sideMods, sEnd], o.side - sideStart, warn, '측면 하부');
-      sideVis = o.side - sideStart - sEnd.w;
-      if (!cookMain && o.sideCookAt > 0) sideMods = moveDrawer(sideMods, o.sideCookAt - sideStart, warn);
-      if (o.sideSinkAt > 0) sideMods = moveSink(sideMods, o.sideSinkAt - sideStart, o.sinkW, warn);
-      else if (o.sinkAt > 0) sideMods = dropSink(sideMods);
-    } else {
-      let cw = cornerSide ? (o.sinkAt > 0 || o.sideSinkAt > 0 ? o.blindW : o.cornerW) : 0;   // 측면 코너장(멍)
-      const need = cookMain ? 0 : 600 + (o.dishwasher ? 600 : 0);
-      if (cornerSide && sideVis - cw < need && sideVis - need >= 900) {
-        cw = sideVis - need;
-        warn.push(`측면 길이에 맞춰 멍장을 ${fmt(cw)}mm(막힌 600 + 도어 ${fmt(cw - LOWER_DEPTH)})로 줄였어요.`);
-      }
-      const len = sideVis - cw;
-      if (cornerSide && len < 0) warn.push('측면 하부 길이가 코너 모듈보다 짧아요.');
-      if (!cookMain) {
-        if (len < 600) warn.push('측면 길이가 서랍(600)을 넣기에 짧아요.');
-        const at = o.sideCookAt > 0 ? o.sideCookAt - sideStart - cw : 300;
-        const d = placeDrawer(Math.max(len, 600), at);
-        let A = d, B = Math.max(len, 600) - d - 600;
-        let dwAt = null;
-        if (o.dishwasher) { if (B >= 600) { dwAt = 'B'; B -= 600; } else if (A >= 600) { dwAt = 'A'; A -= 600; } else warn.push('식세기를 넣을 자리가 없어서 뺐어요.'); }
-        if (cornerSide) {                                // 자투리 150 미만: 바깥 끝 → 코너 쪽, 코너 옆 → 코너 모듈에
-          if (B > 0 && B < 150) { A += B; B = 0; }
-          if (A > 0 && A < 150) { cw += A; A = 0; }
-        }
-        sideMods = [...(cornerSide ? [sCorner(cw)] : []), ...split(A, 900), ...(dwAt === 'A' ? [{ w: 600, t: 'dw' }] : []), { w: 600, t: 'drawer' },
-          ...(dwAt === 'B' ? [{ w: 600, t: 'dw' }] : []), ...split(B, 900)];
-      } else {
-        let rest = Math.max(len, 0);
-        if (cornerSide && rest > 0 && rest < 150) { cw += rest; rest = 0; }
-        sideMods = [...(cornerSide ? [sCorner(cw)] : []), ...split(rest, 900)];
-      }
-      // 싱크장 위치를 따로 정했으면 측면 멍장에는 싱크 없음, 측면에 놓을 땐 그 자리에
-      if (o.sinkAt > 0 || o.sideSinkAt > 0) {
-        const head = cornerSide ? [{ ...sideMods[0], sink: false, doors: o.blindDoors }] : [];
-        let seq = sideMods.slice(head.length);
-        if (o.sideSinkAt > 0) {
-          const rs = sideStart + (head.length ? head[0].w : 0);
-          const d0 = drawerStart(seq);
-          const items = [sinkGroup(o, o.sideSinkAt - rs, d0, seq.some((m) => m.t === 'dw'))];
-          if (d0 != null) items.push({ mods: [{ w: 600, t: 'drawer' }], at: d0 });
-          let room = sum(seq) + (head.length ? shrinkCorner(head[0], sum(items.flatMap((g) => g.mods)) - sum(seq), warn) : 0);
-          if (head.length) room -= growCorner(head[0], room - sum(items.flatMap((g) => g.mods)));
-          seq = arrange(room, items);
-        }
-        sideMods = [...head, ...seq];
-      }
-    }
-    const sideRun = [...sideMods, sEnd];
-    check(sideMods, sideVis, '측면 하부', warn, `측면에 들어갈 길이(${fmt(sideVis)} = ${fmt(o.side)}${sideStart - offM ? ` - 코너 ${sideStart - offM}` : ''}${offM ? ` - 띄움 ${offM}` : ''}${sEnd.w ? ` - ${sEnd.label || sEnd.w}` : ''})`);
+    const sideRun = planSide(o, warn, { len: o.side, start: sideStart, end: endPiece(o.sideEnd, o.sideFin), mods: o.sideMods, cornerSide,
+      cook: !cookMain, cookAt: o.sideCookAt, sinkAt: o.sideSinkAt, otherSink: o.sinkAt > 0, sinkCorner: true, label: cornerLabel, name: '측면 하부', place: '측면', offM });
 
     // 상부 메인
     const alignRight = K === 'R';
@@ -2547,18 +2555,211 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     check(upperRun, Wu, '상부', warn);
     return { lowerRun, upperRun, sideRun, sideUpperRun, K, F, Wu, cookMain, alignRight, cornerIn: cornerSide ? 'side' : 'main', sideStart, offMain: offM, offSide: offS, sideUpperStart: suStart(sideUpperRun) };
   }
+  /** ㄷ자: 정면 하부 양 끝이 코너, 오른쪽 측면(side*)과 왼쪽 측면(side2*). 싱크 멍장은 corner 쪽 코너, 반대 코너는 싱크 없는 멍장 */
+  function planU(o, warn) {
+    const K = o.corner === 'L' ? 'L' : 'R';          // 싱크 넣은 멍장 코너
+    const F = K === 'L' ? 'R' : 'L';
+    const Wu = o.Wu > 0 ? o.Wu : o.W;
+    const hasHood = o.hood && o.hood !== '없음';
+    const cook = o.cooktop === 'side' ? 'R' : o.cooktop === 'side2' ? 'L' : 'main';
+    const offM = Math.max(0, o.offMain || 0);
+    const sinkPlaced = o.sinkAt > 0 || o.sideSinkAt > 0 || o.side2SinkAt > 0;
+    const SD = {
+      R: { len: o.side, end: endPiece(o.sideEnd, o.sideFin), mods: o.sideMods, cornerSide: o.cornerIn === 'side', off: Math.max(0, o.offSide || 0),
+        cookAt: o.sideCookAt, sinkAt: o.sideSinkAt, upLen: o.sideUpper, upMods: o.sideUpperMods, upEnd: endPiece(o.sideEnd, finU(o, 'side')), upIn: o.upperCornerIn,
+        label: '우멍', name: '오른쪽 측면 하부', uname: '오른쪽 측면 상부', place: '오른쪽 측면' },
+      L: { len: o.side2, end: endPiece(o.side2End, o.side2Fin), mods: o.side2Mods, cornerSide: o.cornerIn2 === 'side', off: Math.max(0, o.offSide2 || 0),
+        cookAt: o.side2CookAt, sinkAt: o.side2SinkAt, upLen: o.side2Upper, upMods: o.side2UpperMods, upEnd: endPiece(o.side2End, finU(o, 'side2')), upIn: o.upperCornerIn2,
+        label: '좌멍', name: '왼쪽 측면 하부', uname: '왼쪽 측면 상부', place: '왼쪽 측면' },
+    };
+    for (const X of ['L', 'R']) SD[X].start = (SD[X].cornerSide ? 0 : LOWER_DEPTH) + offM;
+    const cspace = () => ({ w: LOWER_DEPTH, t: 'cspace', label: '' });
+    const gapL = SD.L.off ? [gapPiece(SD.L.off)] : [], gapR = SD.R.off ? [gapPiece(SD.R.off)] : [];
+    const offL = SD.L.off, offR = SD.R.off;
+    const sinkCorner = (X) => X === K && !sinkPlaced;
+    const cornerMod = (X, w) => ({ w, t: 'corner', label: SD[X].label, sink: sinkCorner(X), doors: w - LOWER_DEPTH < 300 ? 1 : sinkCorner(X) ? o.cornerDoors : o.blindDoors });
+
+    // 정면 하부
+    let lower;
+    if (o.lowerMods.trim()) {
+      lower = parseMods(o.lowerMods);
+      if (SD.L.cornerSide) lower = [cspace(), ...lower];
+      if (SD.R.cornerSide) lower = [...lower, cspace()];
+      fitEnds([...gapL, ...lower, ...gapR], o.W, warn, '하부');
+      if (cook === 'main' && o.cookAt > 0) lower = moveDrawer(lower, o.cookAt - offL, warn);
+      if (o.sinkAt > 0) lower = moveSink(lower, o.sinkAt - offL, o.sinkW, warn);
+      else if (o.sideSinkAt > 0 || o.side2SinkAt > 0) lower = dropSink(lower);
+    } else {
+      const cwOf = (X) => (SD[X].cornerSide ? LOWER_DEPTH : sinkCorner(X) ? o.cornerW : o.blindW);
+      const cw = { L: cwOf('L'), R: cwOf('R') };
+      let region = o.W - cw.L - cw.R - offL - offR;       // 양쪽 코너(와 띄움)를 뺀 구간
+      const needM = cook === 'main' ? 600 : 0;
+      if (region < needM) {
+        // 정면이 짧으면 멍장 도어를 줄임: 싱크 없는 멍장 먼저(도어 300까지), 다음 싱크 멍장(도어 450까지)
+        let lack = needM - region;
+        for (const X of [F, K]) {
+          if (SD[X].cornerSide || lack <= 0) continue;
+          const d = Math.min(lack, cw[X] - LOWER_DEPTH - (sinkCorner(X) ? 450 : 300));
+          if (d > 0) { cw[X] -= d; lack -= d; warn.push(`정면 하부 길이에 맞춰 ${SD[X].label}장을 ${fmt(cw[X])}mm(막힌 600 + 도어 ${fmt(cw[X] - LOWER_DEPTH)})로 줄였어요.`); }
+        }
+        region = o.W - cw.L - cw.R - offL - offR;
+      }
+      const rStart = offL + cw.L;
+      if (region < needM) warn.push('정면 하부 길이가 양쪽 코너 + 서랍보다 작아요.');
+      let A, B, dwSide = null;
+      if (cook === 'main') {
+        // 쿡탑(서랍) 기본 자리: 싱크 코너 반대쪽 끝
+        const at = o.cookAt > 0 ? o.cookAt - rStart : (K === 'L' ? region - 300 : 300);
+        const d = placeDrawer(Math.max(region, 600), at);
+        A = d; B = Math.max(region, 600) - d - 600;
+        if (o.dishwasher) {
+          const near = K === 'L' ? 'A' : 'B', far = near === 'A' ? 'B' : 'A', len = { A, B };
+          if (len[near] >= 600) dwSide = near; else if (len[far] >= 600) dwSide = far;
+          else warn.push('식세기를 넣을 자리가 없어서 뺐어요.');
+          if (dwSide === 'A') A -= 600; if (dwSide === 'B') B -= 600;
+        }
+      } else { A = 0; B = Math.max(region, 0); }
+      // 코너 옆 자투리(150 미만)는 그 코너 멍장에 합침(코너가 측면이면 반대쪽으로)
+      const grow = (X, v) => { if (SD[X].cornerSide) return false; cw[X] += v; return true; };
+      if (A > 0 && A < 150) { if (grow('L', A)) A = 0; else { B += A; A = 0; } }
+      if (B > 0 && B < 150) { if (grow('R', B)) B = 0; else if (cook === 'main') { A += B; B = 0; } else if (grow('L', B)) B = 0; }
+      const cL = SD.L.cornerSide ? cspace() : cornerMod('L', cw.L), cR = SD.R.cornerSide ? cspace() : cornerMod('R', cw.R);
+      const dr = cook === 'main' ? [{ w: 600, t: 'drawer' }] : [];
+      const mid = dwSide === 'A' ? [{ w: 600, t: 'dw' }, ...dr] : dwSide === 'B' ? [...dr, { w: 600, t: 'dw' }] : dr;
+      let seq = [...split(A, 900), ...mid, ...split(B, 900)];
+      if (o.sinkAt > 0) {
+        const kc = SD[K].cornerSide ? null : K === 'L' ? cL : cR;
+        const d0 = drawerStart(seq);
+        const items = [sinkGroup(o, o.sinkAt - rStart, d0, seq.some((m) => m.t === 'dw'))];
+        if (d0 != null) items.push({ mods: [{ w: 600, t: 'drawer' }], at: d0 });
+        const need = sum(items.flatMap((g) => g.mods));
+        let room = sum(seq) + (kc ? shrinkCorner(kc, need - sum(seq), warn) : 0);
+        if (kc) room -= growCorner(kc, room - need);
+        seq = arrange(room, items);
+      }
+      lower = [cL, ...seq, cR];
+    }
+    const lowerRun = [...gapL, ...lower, ...gapR];
+
+    // 측면 하부(오른쪽 side, 왼쪽 side2)
+    const sideOf = (X, otherSink) => planSide(o, warn, { len: SD[X].len, start: SD[X].start, end: SD[X].end, mods: SD[X].mods, cornerSide: SD[X].cornerSide,
+      cook: cook === X, cookAt: SD[X].cookAt, sinkAt: SD[X].sinkAt, otherSink, sinkCorner: X === K, label: SD[X].label, name: SD[X].name, place: SD[X].place, offM });
+    const sideRun = sideOf('R', o.sinkAt > 0 || o.side2SinkAt > 0);
+    const side2Run = sideOf('L', o.sinkAt > 0 || o.sideSinkAt > 0);
+
+    // 정면 상부: 측면 상부가 있는 끝은 코너(멍장 또는 측면 멍장 자리 320), 없는 끝은 벽 몰딩
+    const uSide = (X) => /멍/.test(SD[X].upMods) || (SD[X].upIn === 'side' && !new RegExp(SD[X].label).test(o.upperMods));
+    const fix = (X) => (SD[X].upLen > 0 ? [uSide(X) ? { w: SIDE_UPPER_OVERLAP, t: 'cspace' } : upperCorner(o, SD[X].label)] : [endPiece('벽', finU(o, X === 'L' ? 'left' : 'right'))]);
+    let fL = fix('L'), fR = fix('R'), upper;
+    if (o.upperMods.trim()) {
+      upper = upperParse(o.upperMods);
+      // 직접 입력의 끝에 멍장이 있으면 그 끝 멍장은 그대로
+      if (upper.length && upper[0].t === 'corner' && fL[0].t === 'corner') fL = [];
+      if (upper.length && upper[upper.length - 1].t === 'corner' && fR[0].t === 'corner') fR = [];
+    } else {
+      const len = Wu - sum(fL) - sum(fR);
+      const ds = drawerStart(lowerRun);
+      if (cook === 'main' && hasHood && ds != null) upper = upperWithHood(len, ds - (K === 'R' ? o.W - Wu : 0) - sum(fL), o.hood);
+      else upper = K === 'L' ? leaves(len).reverse() : leaves(len);
+    }
+    const upperRun = [...fL, ...upper, ...fR];
+    if (o.upperMods.trim()) fitEnds(upperRun, Wu, warn, '상부');
+
+    // 측면 상부: 후드는 쿡탑이 있는 측면 서랍 위
+    const upOf = (X, run) => (SD[X].upLen > 0 ? sideUpperX(o, { len: SD[X].upLen, end: SD[X].upEnd, mods: SD[X].upMods, cornerHere: uSide(X), label: SD[X].label,
+      cook: cook === X, hasHood, sideRun: run, sideStart: SD[X].start, name: SD[X].uname }, warn) : null);
+    const sideUpperRun = upOf('R', sideRun), side2UpperRun = upOf('L', side2Run);
+    if (cook !== 'main' && hasHood && !(cook === 'R' ? sideUpperRun : side2UpperRun)) warn.push(`쿡탑이 ${SD[cook].place}에 있는데 그쪽 상부장이 없어서 후드장이 그려지지 않아요.`);
+    check(lowerRun, o.W, '하부', warn);
+    check(upperRun, Wu, '상부', warn);
+    return { lowerRun, upperRun, sideRun, sideUpperRun, side2Run, side2UpperRun, K, F, Wu, cookMain: cook === 'main', cook, alignRight: K === 'R', U: true,
+      cornerIn: SD.R.cornerSide ? 'side' : 'main', cornerIn2: SD.L.cornerSide ? 'side' : 'main', sideStart: SD.R.start, side2Start: SD.L.start,
+      offMain: offM, offSide: offR, offSide2: offL, sideUpperStart: suStart(sideUpperRun), side2UpperStart: suStart(side2UpperRun) };
+  }
+  /** 측면 하부 런(코너에서 바깥쪽으로, 좌표: 바깥 벽 모서리에서 mm).
+   *  S: { len 길이, start 런 시작, end 끝 마감재, mods 직접 입력, cornerSide 멍장이 이 측면에, cook 쿡탑이 이 측면에, cookAt, sinkAt 이 측면 싱크장 위치,
+   *       otherSink 싱크장을 다른 런에 둠, sinkCorner 이 코너가 싱크 코너, label 좌멍/우멍, name 런 이름, place 주의 글 이름, offM 정면 띄움 } */
+  function planSide(o, warn, S) {
+    const sEnd = S.end, sideStart = S.start, cornerSide = S.cornerSide, offM = S.offM;
+    const anySink = S.sinkAt > 0 || S.otherSink;          // 싱크장 위치를 따로 정함(이 측면이든 다른 곳이든)
+    let sideVis = S.len - sideStart - sEnd.w;
+    // 측면 코너장(멍): 싱크 코너면 싱크 넣은 멍장, 아니면 싱크 없는 멍장
+    const sCorner = (w) => (S.sinkCorner ? { w, t: 'corner', label: S.label, sink: true, doors: w - LOWER_DEPTH < 300 ? 1 : o.cornerDoors }
+      : { w, t: 'corner', label: S.label, sink: false, doors: w - LOWER_DEPTH < 300 ? 1 : o.blindDoors });
+    let sideMods;
+    if (S.mods.trim()) {
+      sideMods = parseMods(S.mods);
+      if (cornerSide && !sideMods.some((m) => m.t === 'corner')) sideMods = [sCorner(S.sinkCorner ? o.cornerW : o.blindW), ...sideMods];
+      fitEnds([...sideMods, sEnd], S.len - sideStart, warn, S.name);
+      sideVis = S.len - sideStart - sEnd.w;
+      if (S.cook && S.cookAt > 0) sideMods = moveDrawer(sideMods, S.cookAt - sideStart, warn);
+      if (S.sinkAt > 0) sideMods = moveSink(sideMods, S.sinkAt - sideStart, o.sinkW, warn);
+      else if (S.otherSink) sideMods = dropSink(sideMods);
+    } else {
+      let cw = cornerSide ? (anySink || !S.sinkCorner ? o.blindW : o.cornerW) : 0;   // 측면 코너장(멍)
+      const need = !S.cook ? 0 : 600 + (o.dishwasher ? 600 : 0);
+      if (cornerSide && sideVis - cw < need && sideVis - need >= 900) {
+        cw = sideVis - need;
+        warn.push(`${S.place} 길이에 맞춰 멍장을 ${fmt(cw)}mm(막힌 600 + 도어 ${fmt(cw - LOWER_DEPTH)})로 줄였어요.`);
+      }
+      const len = sideVis - cw;
+      if (cornerSide && len < 0) warn.push(`${S.name} 길이가 코너 모듈보다 짧아요.`);
+      if (S.cook) {
+        if (len < 600) warn.push(`${S.place} 길이가 서랍(600)을 넣기에 짧아요.`);
+        const at = S.cookAt > 0 ? S.cookAt - sideStart - cw : 300;
+        const d = placeDrawer(Math.max(len, 600), at);
+        let A = d, B = Math.max(len, 600) - d - 600;
+        let dwAt = null;
+        if (o.dishwasher) { if (B >= 600) { dwAt = 'B'; B -= 600; } else if (A >= 600) { dwAt = 'A'; A -= 600; } else warn.push('식세기를 넣을 자리가 없어서 뺐어요.'); }
+        if (cornerSide) {                                // 자투리 150 미만: 바깥 끝 → 코너 쪽, 코너 옆 → 코너 모듈에
+          if (B > 0 && B < 150) { A += B; B = 0; }
+          if (A > 0 && A < 150) { cw += A; A = 0; }
+        }
+        sideMods = [...(cornerSide ? [sCorner(cw)] : []), ...split(A, 900), ...(dwAt === 'A' ? [{ w: 600, t: 'dw' }] : []), { w: 600, t: 'drawer' },
+          ...(dwAt === 'B' ? [{ w: 600, t: 'dw' }] : []), ...split(B, 900)];
+      } else {
+        let rest = Math.max(len, 0);
+        if (cornerSide && rest > 0 && rest < 150) { cw += rest; rest = 0; }
+        sideMods = [...(cornerSide ? [sCorner(cw)] : []), ...split(rest, 900)];
+      }
+      // 싱크장 위치를 따로 정했으면 측면 멍장에는 싱크 없음, 측면에 놓을 땐 그 자리에
+      if (anySink || !S.sinkCorner) {
+        const head = cornerSide ? [{ ...sideMods[0], sink: false, doors: o.blindDoors }] : [];
+        let seq = sideMods.slice(head.length);
+        if (S.sinkAt > 0) {
+          const rs = sideStart + (head.length ? head[0].w : 0);
+          const d0 = drawerStart(seq);
+          const items = [sinkGroup(o, S.sinkAt - rs, d0, seq.some((m) => m.t === 'dw'))];
+          if (d0 != null) items.push({ mods: [{ w: 600, t: 'drawer' }], at: d0 });
+          let room = sum(seq) + (head.length ? shrinkCorner(head[0], sum(items.flatMap((g) => g.mods)) - sum(seq), warn) : 0);
+          if (head.length) room -= growCorner(head[0], room - sum(items.flatMap((g) => g.mods)));
+          seq = arrange(room, items);
+        }
+        sideMods = [...head, ...seq];
+      }
+    }
+    check(sideMods, sideVis, S.name, warn, `${S.place}에 들어갈 길이(${fmt(sideVis)} = ${fmt(S.len)}${sideStart - offM ? ` - 코너 ${sideStart - offM}` : ''}${offM ? ` - 띄움 ${offM}` : ''}${sEnd.w ? ` - ${sEnd.label || sEnd.w}` : ''})`);
+
+    return [...sideMods, sEnd];
+  }
+
   // 측면 상부 런이 시작하는 자리(벽 모서리에서): 멍장이 측면 상부에 있으면 0, 아니면 코너 320 뒤
   const suStart = (run) => (run && run.some((m) => m.t === 'corner') ? 0 : SIDE_UPPER_OVERLAP);
 
   // 측면 상부 런(코너에서 바깥쪽으로). 쿡탑이 측면이면 후드는 측면 서랍 위
   function sideUpper(o, sideRun, cookMain, hasHood, sideStart = LOWER_DEPTH, K = 'R', warn = null) {
-    const suEnd = endPiece(o.sideEnd, finU(o, 'side'));
-    const vis = o.sideUpper - SIDE_UPPER_OVERLAP - suEnd.w;
+    return sideUpperX(o, { len: o.sideUpper, end: endPiece(o.sideEnd, finU(o, 'side')), mods: o.sideUpperMods, cornerHere: upperSideCorner(o),
+      label: K === 'L' ? '좌멍' : '우멍', cook: !cookMain, hasHood, sideRun, sideStart, name: '측면 상부' }, warn);
+  }
+  /** 측면 상부 런. U: { len, end, mods, cornerHere 상부 멍장이 이 측면 상부에, label, cook 쿡탑이 이 측면에, hasHood, sideRun 아래 측면 하부, sideStart, name } */
+  function sideUpperX(o, U, warn) {
+    const { sideRun, sideStart, hasHood } = U, suEnd = U.end, cookMain = !U.cook;
+    const vis = U.len - SIDE_UPPER_OVERLAP - suEnd.w;
     let mods;
-    if (o.sideUpperMods.trim()) { mods = upperParse(o.sideUpperMods); fitEnds([...mods, suEnd], o.sideUpper - suStart(mods), warn, '측면 상부'); }
+    if (U.mods.trim()) { mods = upperParse(U.mods); fitEnds([...mods, suEnd], U.len - suStart(mods), warn, U.name); }
     else {
       // 멍장이 측면 상부에 있으면 벽 모서리부터 멍장(막힌 320 + 도어), 그 뒤로 나머지
-      const head = upperSideCorner(o) ? [upperCorner(o, K === 'L' ? '좌멍' : '우멍')] : [];
+      const head = U.cornerHere ? [upperCorner(o, U.label)] : [];
       let rest = vis - (head.length ? head[0].w - SIDE_UPPER_OVERLAP : 0);
       if (head.length && rest > 0 && rest < 150) { head[0].w += rest; head[0].doors = head[0].w - SIDE_UPPER_OVERLAP < 300 ? 1 : head[0].doors; rest = 0; }
       const at0 = SIDE_UPPER_OVERLAP + (head.length ? head[0].w - SIDE_UPPER_OVERLAP : 0);   // 나머지가 시작하는 자리(벽 모서리에서)
@@ -2650,10 +2851,8 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   }
 
   function parts(o, plan) {
-    const upperLen = sum(plan.upperRun) + (plan.sideUpperRun ? sum(plan.sideUpperRun) : 0);
-    const lowerLen = sum(plan.lowerRun) + (plan.sideRun ? sum(plan.sideRun) : 0);
-    const runs = [plan.lowerRun, plan.sideRun].filter(Boolean);
-    const uruns = [plan.upperRun, plan.sideUpperRun].filter(Boolean);
+    const runs = [plan.lowerRun, plan.sideRun, plan.side2Run].filter(Boolean);
+    const uruns = [plan.upperRun, plan.sideUpperRun, plan.side2UpperRun].filter(Boolean);
     const openLower = runs.flat().filter((m) => m.t === 'end' && !m.wall && m.w > 0).length;
     const openUpper = uruns.flat().filter((m) => m.t === 'end' && !m.wall && m.w > 0).length;
     const ep = new Map();
@@ -2696,26 +2895,30 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   function build(input) {
     const o = merge(input);
     const warn = [];
-    const plan = o.layout === 'ㄱ자' ? planL(o, warn) : planStraight(o, warn);
+    const plan = o.layout === 'ㄷ자' ? planU(o, warn) : o.layout === 'ㄱ자' ? planL(o, warn) : planStraight(o, warn);
     openEp20(plan.lowerRun, '하부', warn); openEp20(plan.upperRun, '상부', warn);
-    openEp20(plan.sideRun, '측면 하부', warn); openEp20(plan.sideUpperRun, '측면 상부', warn);
-    if (plan.sideUpperRun) {
-      const su = plan.sideUpperRun, e = su[su.length - 1];
-      const st = plan.sideUpperStart ?? SIDE_UPPER_OVERLAP;
-      const vis = o.sideUpper - st - (e.t === 'end' ? e.w : 0);
-      check(su.filter((m) => m.t !== 'end'), vis, '측면 상부', warn, `측면 상부에 들어갈 길이(${fmt(vis)} = ${fmt(o.sideUpper)}${st ? ` - 코너 ${st}` : ''}${e.w ? ` - ${e.label || e.w}` : ''})`);
+    const isU = o.layout === 'ㄷ자';
+    const SN = isU ? { s: '오른쪽 측면', s2: '왼쪽 측면' } : { s: '측면', s2: '' };
+    openEp20(plan.sideRun, `${SN.s} 하부`, warn); openEp20(plan.sideUpperRun, `${SN.s} 상부`, warn);
+    openEp20(plan.side2Run, `${SN.s2} 하부`, warn); openEp20(plan.side2UpperRun, `${SN.s2} 상부`, warn);
+    for (const [su, st0, len, nm] of [[plan.sideUpperRun, plan.sideUpperStart, o.sideUpper, SN.s], [plan.side2UpperRun, plan.side2UpperStart, o.side2Upper, SN.s2]]) {
+      if (!su) continue;
+      const e = su[su.length - 1];
+      const st = st0 ?? SIDE_UPPER_OVERLAP;
+      const vis = len - st - (e.t === 'end' ? e.w : 0);
+      check(su.filter((m) => m.t !== 'end'), vis, `${nm} 상부`, warn, `${nm} 상부에 들어갈 길이(${fmt(vis)} = ${fmt(len)}${st ? ` - 코너 ${st}` : ''}${e.w ? ` - ${e.label || e.w}` : ''})`);
     }
     {
-      const lows = [plan.lowerRun, plan.sideRun].filter(Boolean);
-      const ups = [plan.upperRun, plan.sideUpperRun].filter(Boolean);
+      const lows = [plan.lowerRun, plan.sideRun, plan.side2Run].filter(Boolean);
+      const ups = [plan.upperRun, plan.sideUpperRun, plan.side2UpperRun].filter(Boolean);
       const openUp = ups.flat().filter((m) => m.t === 'end' && !m.wall && m.w > 0).length;
       plan.kickCut = planCuts(lows.map(kickWidths), []);
       plan.moldCut = planCuts(ups.map(moldWidths), Array(openUp).fill(UPPER_EP_D));
       lows.forEach((r, i) => { r.kick = plan.kickCut.runs[i]; });
     }
-    for (const run of [plan.upperRun, plan.sideUpperRun, plan.lowerRun, plan.sideRun]) if (run) for (const m of run) if (m.t === 'hood' && !m.label) m.label = o.hood && o.hood !== '없음' ? o.hood : '후드';
+    for (const run of [plan.upperRun, plan.sideUpperRun, plan.side2UpperRun, plan.lowerRun, plan.sideRun, plan.side2Run]) if (run) for (const m of run) if (m.t === 'hood' && !m.label) m.label = o.hood && o.hood !== '없음' ? o.hood : '후드';
     {
-      const low = [...plan.lowerRun, ...(plan.sideRun || [])];
+      const low = [...plan.lowerRun, ...(plan.sideRun || []), ...(plan.side2Run || [])];
       if (!low.some((m) => m.t === 'sink' || m.sink)) { const c = low.find((m) => m.t === 'corner'); if (c) c.sink = true; }
     }
     const P = []; // 도형
@@ -2751,7 +2954,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     }
 
     // 배율
-    const isL = o.layout === 'ㄱ자';
+    const isL = o.layout === 'ㄱ자' || isU;   // 측면(세로) 띠가 있음. ㄷ자는 양쪽
     const pt = parts(o, plan);
     // 노트(자재) 줄들. null = 빈 줄
     function noteLines() {
@@ -2799,8 +3002,32 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const sideLbW = isL ? Math.max(0, ...plan.sideRun.filter((m) => m.t !== 'end').map((m) => textW(m.t === 'corner' ? `${fmt(m.w)} ${m.label}` : fmt(m.w)) * 0.8)) : 0;
     const lbExtra = Math.max(0, sideLbW - 28);
     const padOf = (s) => (isL ? (oneDim ? 70 : 100) + suPad(s) + lbExtra : leftPad(s));
+    // ㄷ자: 왼쪽(side2)·오른쪽(side) 측면을 정면 양 끝에. 측면 상부는 각각 그쪽 바깥 여백에
+    const sideLbOf = (run) => (run ? Math.max(0, ...run.filter((m) => m.t !== 'end').map((m) => textW(m.t === 'corner' ? `${fmt(m.w)} ${m.label}` : fmt(m.w)) * 0.8)) : 0);
+    const suLbOf = (ur) => (ur ? Math.max(0, ...ur.filter((m) => m.t !== 'end').map((m) => (m.t === 'corner'
+      ? Math.max(textW(`${fmt(m.w)} ${m.label}`) * 0.8, textW(`(${cornerDoorText(m)})`) * 0.72) : textW(fmt(m.w)) * 0.8))) : 0);
+    const SIDES = isU ? [
+      { X: 'L', run: plan.side2Run, urun: plan.side2UpperRun, cs: plan.cornerIn2 === 'side', offS: plan.offSide2 || 0, start: plan.side2Start, ust: plan.side2UpperStart, len: o.side2, ulen: o.side2Upper, key: 'side2', ukey: 'uside2', cook: plan.cook === 'L' },
+      { X: 'R', run: plan.sideRun, urun: plan.sideUpperRun, cs: plan.cornerIn === 'side', offS: plan.offSide || 0, start: plan.sideStart, ust: plan.sideUpperStart, len: o.side, ulen: o.sideUpper, key: 'side', ukey: 'uside', cook: plan.cook === 'R' },
+    ] : [];
+    for (const sd of SIDES) { sd.oneDim = !!sd.urun && sd.ulen === sd.len; sd.lb = sideLbOf(sd.run); sd.suMargin = Math.max(50, suLbOf(sd.urun) + 16); }
+    const padU = (sd, s) => (sd.oneDim ? 70 : 100) + (sd.urun ? uhOf(s) + 40 + sd.suMargin : 0) + Math.max(0, sd.lb - 28);
+    const notesH = (noteLines().length + 2) * CELL;
     let s = 0.26;
     for (let i = 0; i < 3; i++) {
+      if (isU) {
+        // ㄷ자: 높이(상부·하부 칸 높이도 배율 따라 바뀜)까지 맞는 가장 큰 배율을 나눠 찾기
+        const fits = (v) => {
+          if (runW * v > AREA.x2 - AREA.x - padU(SIDES[0], v) - padU(SIDES[1], v)) return false;
+          const top0 = yU + uhOf(v) + band;
+          return SIDES.every((sd) => (sd.cs ? top0 + sd.len * v : top0 + lhOf(v) + leghOf(v) + (sd.len - LOWER_DEPTH) * v) <= AREA.y2 - 40 - notesH   // 띠 아래에 노트 자리
+            && (!sd.urun || top0 + (sd.ulen - (sd.ust ?? SIDE_UPPER_OVERLAP)) * v <= AREA.y2 - 40));
+        };
+        let lo = 0.02, hi = 0.26;
+        if (fits(hi)) lo = hi; else for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+        s = lo;
+        break;
+      }
       s = Math.min(0.26, (AREA.x2 - AREA.x - padOf(s) - (isL ? 70 : rightPad(s))) / runW);
       if (isL) {
         const top = yU + uhOf(s) + band + lhOf(s) + leghOf(s);
@@ -2813,7 +3040,9 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const yL = yU + uh + band;
     const totalPx = runW * s;
     const pad = padOf(s);
-    const x0 = isL
+    const x0 = isU
+      ? AREA.x + padU(SIDES[0], s) + Math.max(0, (AREA.x2 - AREA.x - padU(SIDES[0], s) - padU(SIDES[1], s) - totalPx) / 2)
+      : isL
       ? (K === 'L' ? AREA.x + pad : AREA.x2 - pad - totalPx)
       : AREA.x + pad + Math.max(0, (AREA.x2 - AREA.x - pad - rightPad(s) + 30 - totalPx) / 2);
     // 상부/하부가 폭이 다르면 쿡탑(벽) 쪽 정렬
@@ -2830,7 +3059,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     // 상부 클릭 영역(멍장 버튼으로 상부 멍장 위치 정하기)
     if (isL || hasSU) hits.push({ run: 'umain', x: xUp, y: yU - 4, w: plan.Wu * s, h: uh + 8, mm0: 0, s, axis: 'x' });
     text(xUp + plan.Wu * s / 2, yU + uh + 16, `상부장고 : ${o.upperH}`, { size: 10 });
-    endLabels(plan.upperRun, xUp, yU, uh, isL || hasSU ? K : null);
+    endLabels(plan.upperRun, xUp, yU, uh, isU ? 'B' : isL || hasSU ? K : null);
 
     // 하부(정면)
     const lowPos = drawRunH(plan.lowerRun, xLow, yL, lh, legh, false);
@@ -2851,7 +3080,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     };
     const edit = [editRun('upper', upPos, xUp, yU), editRun('lower', lowPos, xLow, yL)];
     // 측면(세로) 띠: 폭 글자는 띠 바깥 옆, +/− 는 띠 끝(오픈·벽 글자) 아래
-    const editRunV = (run, pos, x, w, legW, y0) => {
+    const editRunV = (run, pos, x, w, legW, y0, K = plan.K) => {
       const items = []; let i = 0;
       for (const p of pos) { if (NOMOD(p.m)) continue; items.push({ i: i++, y: p.y, h: p.h, mw: p.m.w, t: p.m.t, ...cornerInfo(p.m) }); }
       const last = pos[pos.length - 1];
@@ -2872,7 +3101,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     // 띄우기 화살표: 쿡탑 반대편 바깥에서 벽 쪽을 향해
     if (o.gap > 0) {
       const yy = yU + uh + band * 0.5;
-      const fromRight = isL ? K === 'L' : (ckX != null && ckX > x0 + totalPx / 2);
+      const fromRight = isU ? true : isL ? K === 'L' : (ckX != null && ckX > x0 + totalPx / 2);
       const ax = fromRight ? Math.min(x0 + totalPx + 95, AREA.x2 - 10) : Math.max(x0 - 95, AREA.x + 10);
       const dir = fromRight ? -1 : 1;
       line(ax, yy, ax + dir * 70, yy, { lw: 1, arrowEnd: true });
@@ -2884,7 +3113,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     let hoodAt = hoodDetail && !isL ? [AREA.x + 40, AREA.y + 80] : null;
 
     // ㄱ자: 측면(세로) 그리기
-    if (isL) {
+    if (isL && !isU) {
       const cs = plan.cornerIn === 'side';              // 멍장이 측면 하부에: 띠를 정면 하부 윗선부터
       const offMpx = (plan.offMain || 0) * s, offSpx = (plan.offSide || 0) * s;   // 띄움(정면 하부를 뒷벽에서, 측면 하부를 옆벽에서)
       const hS = cs ? LOWER_DEPTH * s : lh;              // 그때 띠 몸통 폭 = 정면의 코너 600 자리
@@ -2924,8 +3153,9 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
         else warn.push('공간이 부족해서 후드 상세 그림은 생략했어요.');
       }
     }
+    if (isU) drawU();
     // 측면 상부: 메인 바깥(코너 쪽 여백)에 따로
-    if (hasSU) {
+    if (hasSU && !isU) {
       const sx = K === 'L' ? AREA.x + suMargin : AREA.x2 - suMargin - uh;
       const st = plan.sideUpperStart ?? SIDE_UPPER_OVERLAP;
       const sy0 = yL + st * s;
@@ -2949,6 +3179,70 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     return { o, plan, P, cells, hits, edit, warn, over: warn.over || [], parts: pt, page: { w: PAGE_W, h: PAGE_H, cell: CELL, cols: COLS, rows: ROWS } };
 
     // ── 하위 그리기 함수 ──
+    // ㄷ자: 양쪽 측면 하부 띠와 측면 상부, 노트·후드 상세 자리
+    function drawU() {
+      const offMpx = (plan.offMain || 0) * s;
+      const inner = {}, box = [];   // box: 그림이 차지한 자리(후드 상세를 피해서 놓으려고)
+      let stripBottom = yL + lh + legh + 30;
+      box.push({ x1: xUp - 85, x2: xUp + plan.Wu * s + 10, y1: AREA.y, y2: yU + uh + 25 });          // 정면 상부(+/− 버튼 포함)
+      box.push({ x1: x0 - 10, x2: x0 + totalPx + 150, y1: yU + uh, y2: yL });                         // 쿡탑·수전·띄우기 화살표
+      box.push({ x1: xLow - 85, x2: xLow + o.W * s + 10, y1: yL - 40, y2: yL + lh + legh + 10 });     // 정면 하부
+      for (const sd of SIDES) {
+        const X = sd.X, cs = sd.cs;
+        const hS = cs ? LOWER_DEPTH * s : lh, sw = hS + legh;
+        const stripX = X === 'L' ? xLow + sd.offS * s : xLow + o.W * s - sw - sd.offS * s;
+        const y0 = (cs ? yL : yL + lh + legh) + offMpx;
+        if (offMpx) text(stripX + sw / 2, y0 - offMpx / 2, `띄움${plan.offMain}`, { size: 8, bold: false });
+        const sp = drawRunV(sd.run, stripX, y0, hS, legh, X, false, cs ? { hide: lh + legh, top: lh } : null);
+        edit.push(editRunV(sd.key, sp, stripX, hS, legh, y0, X));
+        hits.push({ run: sd.key, x: stripX - 4, y: y0, w: sw + 8, h: sum(sd.run) * s, mm0: sd.start ?? LOWER_DEPTH, s, axis: 'y' });
+        const yEnd = y0 + sum(sd.run) * s;
+        stripBottom = Math.max(stripBottom, yEnd + 52);           // '오픈' 글자, +/− 버튼
+        const dOff = Math.max(62, sd.lb + 34);
+        if (!sd.oneDim) dimV(X === 'L' ? stripX - dOff : stripX + sw + dOff, yL, yEnd, fmt(sd.len));
+        const sb = X === 'L' ? { x1: stripX - dOff - 20, x2: stripX + sw + 10, y1: yL, y2: yEnd + 46 } : { x1: stripX - 10, x2: stripX + sw + dOff + 20, y1: yL, y2: yEnd + 46 };
+        box.push(sb);
+        let inn = X === 'L' ? stripX + sw + 20 : stripX - 20;     // 측면 안쪽 경계
+        if (sd.cook) for (const p of sp) if (p.m.t === 'drawer') {
+          const cw = Math.min(p.h * 0.95, 84);
+          const cx = X === 'L' ? stripX + sw + 20 + cw / 2 : stripX - 20 - cw / 2;
+          cooktop(cx, p.y + p.h / 2, cw, true);
+          inn = X === 'L' ? cx + cw / 2 + 20 : cx - cw / 2 - 20;
+          stripBottom = Math.max(stripBottom, p.y + p.h / 2 + cw * 0.36 + 30);
+          box.push({ x1: cx - cw / 2 - 10, x2: cx + cw / 2 + 60, y1: p.y + p.h / 2 - cw * 0.36 - 10, y2: p.y + p.h / 2 + cw * 0.36 + 30 });
+        }
+        inner[X] = inn;
+        if (sd.urun) {
+          const sx = X === 'L' ? AREA.x + sd.suMargin : AREA.x2 - sd.suMargin - uh;
+          const st = sd.ust ?? SIDE_UPPER_OVERLAP;
+          const sy0 = yL + st * s;
+          const sup = drawRunV(sd.urun, sx, sy0, uh, 0, X, true, st ? null : { hide: SIDE_UPPER_OVERLAP * s, top: SIDE_UPPER_OVERLAP * s });
+          edit.push(editRunV(sd.ukey, sup, sx, uh, 0, sy0, X));
+          hits.push({ run: sd.ukey, x: sx - 4, y: sy0, w: uh + 8, h: sum(sd.urun) * s, mm0: st, s, axis: 'y' });
+          text(sx + uh / 2, st ? yL - 4 : yL - 14, `상부장고 : ${o.upperH}`, { size: 9 });
+          const suEnd = sy0 + sum(sd.urun) * s;
+          dimV(X === 'L' ? sx + uh + 40 : sx - 40, yL + 14, suEnd, fmt(sd.ulen), sd.oneDim ? '' : '(상부)');
+          box.push(X === 'L' ? { x1: AREA.x, x2: sx + uh + 60, y1: yL - 30, y2: suEnd + 60 } : { x1: sx - 60, x2: AREA.x2, y1: yL - 30, y2: suEnd + 60 });
+        }
+      }
+      // 노트: 양쪽 띠 사이에 들어가면 거기, 아니면 띠 아래
+      const nr = noteLines(), nW = Math.max(...nr.map(textW)), nEndOf = (y) => y + (nr.length + 1) * CELL;
+      if (inner.R - inner.L - 20 >= nW) { notesX = inner.L + 10; notesY = yL + lh + legh + 40; }
+      else { notesX = Math.max(xLow, AREA.x + 30); notesY = stripBottom; }
+      if (hoodDetail) {
+        // 후드 상세(약 190×230): 노트 옆 → 노트 아래 → 위 왼쪽·오른쪽 빈자리 순서로, 그림과 겹치지 않는 곳
+        // 그림 자리(hoodBox(x, y)): 가로 x-25 ~ x+160, 세로 y-30 ~ y+170. 빈자리 중 노트 오른쪽 위에 가까운 곳
+        const obst = [...box, { x1: notesX - 10, x2: notesX + nW + 10, y1: notesY - 10, y2: nEndOf(notesY) }];
+        const ok = (x, y) => !obst.some((b) => x - 25 < b.x2 && x + 160 > b.x1 && y - 30 < b.y2 && y + 170 > b.y1);
+        const want = [notesX + nW + 60, notesY + 30];
+        let at = null, best = Infinity;
+        for (let y = AREA.y + 30; y + 170 <= AREA.y2; y += 5) for (let x = AREA.x + 30; x + 160 <= AREA.x2 - 5; x += 5) {
+          const d = Math.abs(x - want[0]) + Math.abs(y - want[1]);
+          if (d < best && ok(x, y)) { best = d; at = [x, y]; }
+        }
+        if (at) hoodAt = at; else warn.push('공간이 부족해서 후드 상세 그림은 생략했어요.');
+      }
+    }
     function dimH(xa, xb, y, label) {
       line(xa, y, xb, y, { lw: 1, arrowStart: true, arrowEnd: true });
       text((xa + xb) / 2, y - 10, label, { size: 10 });
@@ -3004,8 +3298,8 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     function endLabels(run, x, y, h, cornerSide) {
       const first = run[0], last = run[run.length - 1];
       const tot = sum(run) * s;
-      if (first.t === 'end' && cornerSide !== 'L') text(x - 30, y + h / 2, first.wall ? '벽' : '오픈', { size: 9 });
-      if (last.t === 'end' && cornerSide !== 'R') text(x + tot + 30, y + h / 2, last.wall ? '벽' : '오픈', { size: 9 });
+      if (first.t === 'end' && cornerSide !== 'L' && cornerSide !== 'B') text(x - 30, y + h / 2, first.wall ? '벽' : '오픈', { size: 9 });
+      if (last.t === 'end' && cornerSide !== 'R' && cornerSide !== 'B') text(x + tot + 30, y + h / 2, last.wall ? '벽' : '오픈', { size: 9 });
     }
     // 세로(회전) 런: 위에서 아래로, K는 코너 쪽(몸통이 바깥)
     // ov: 측면 코너장(멍)이 정면 하부 위(코너 600 자리)까지 올라올 때 { hide: 정면에 겹치는 길이(px), top: 정면 몸통 높이(px) }
@@ -3213,7 +3507,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     for (const h of model.hits || []) out.push(`<rect class="hit${h.run[0] === 'u' ? ' up' : ''}" data-run="${h.run}" data-mm0="${h.mm0}" data-s="${h.s}" data-axis="${h.axis}" data-x="${f(h.x)}" data-y="${f(h.y)}" x="${f(h.x)}" y="${f(h.y)}" width="${f(h.w)}" height="${f(h.h)}" fill="transparent"><title>클릭하면 고른 장(싱크장·쿡탑·멍장)을 이 자리로 옮겨요</title></rect>`);
     // 웹 화면 전용: 장 폭 고치기(글자 위 투명 칸)와 장 추가/빼기(+/−)
     if (opt.controls) for (const e of model.edit || []) {
-      const nm = { upper: '상부', lower: '하부', side: '측면 하부', uside: '측면 상부' }[e.run];
+      const nm = { upper: '상부', lower: '하부', side: '측면 하부', uside: '측면 상부', side2: '왼쪽 측면 하부', uside2: '왼쪽 측면 상부' }[e.run];
       const pm = (op, cx, cy) => {
         const d = `M${f(cx - 5)},${f(cy)}H${f(cx + 5)}` + (op === 'add' ? `M${f(cx)},${f(cy - 5)}V${f(cy + 5)}` : '');
         out.push(`<g class="pm" data-run="${e.run}" data-op="${op}"><circle cx="${f(cx)}" cy="${f(cy)}" r="10" fill="#fff" stroke="#e4002b" stroke-width="1.4"/><path d="${d}" stroke="#e4002b" stroke-width="2.2"/><title>${nm}장 ${op === 'add' ? '추가' : '빼기'}</title></g>`);
@@ -3354,7 +3648,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     return out;
   }
 
-  /** "주방/2700" 같은 짧은 요청을 입력으로 바꿔줌: 주방/하부폭[/ㄱ자/측면][/좌|우] */
+  /** "주방/2700" 같은 짧은 요청을 입력으로 바꿔줌: 주방/하부폭[/ㄱ자/측면][/좌|우]. ㄷ자: 주방/정면x왼쪽x오른쪽 */
   function parseRequest(str) {
     const a = String(str).split('/').map((s) => s.trim()).filter(Boolean);
     const o = {};
@@ -3364,13 +3658,17 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       else if (/^상부\s*(코너|멍)\s*측면/.test(t)) o.upperCornerIn = 'side';
       else if (/^상부\s*(코너|멍)\s*정면/.test(t)) o.upperCornerIn = 'main';
       else if (/^상부\s*ㄱ/.test(t)) o.upperLayout = 'ㄱ자';
+      else if (/^상부\s*ㄷ/.test(t)) o.upperLayout = 'ㄷ자';
+      else if (/^ㄷ/.test(t)) o.layout = 'ㄷ자';
       else if (/^상부\s*일자/.test(t)) o.upperLayout = '일자';
       else if (/^ㄱ/.test(t)) o.layout = 'ㄱ자';
       else if (/^일자/.test(t)) o.layout = '일자';
+      else if (/^(\d[\d,]*)\s*[x×*]\s*(\d[\d,]*)\s*[x×*]\s*(\d[\d,]*)$/.test(t)) { const m = t.match(/^(\d[\d,]*)\s*[x×*]\s*(\d[\d,]*)\s*[x×*]\s*(\d[\d,]*)$/); o.W = num(m[1]); o.side2 = num(m[2]); o.side = num(m[3]); o.layout = 'ㄷ자'; }
       else if (/^(\d[\d,]*)\s*[x×*]\s*(\d[\d,]*)$/.test(t)) { const m = t.match(/^(\d[\d,]*)\s*[x×*]\s*(\d[\d,]*)$/); o.W = num(m[1]); o.side = num(m[2]); o.layout = 'ㄱ자'; }
       else if (/^\d/.test(t)) { if (o.W == null) o.W = num(t); else o.side = num(t); }
       else if (/^(싱크|씽크)\s*(\d[\d,]*)$/.test(t)) o.sinkAt = num(t.replace(/^(싱크|씽크)\s*/, ''));
       else if (/^(쿡탑|가스)\s*(\d[\d,]*)$/.test(t)) o.cookAt = num(t.replace(/^(쿡탑|가스)\s*/, ''));
+      else if (/^(쿡탑|가스)\s*(정면|가운데|중앙)/.test(t)) o.cooktop = 'main';
       else if (/쿡탑\s*좌|가스\s*좌|^좌/.test(t)) o.cooktop = 'L';
       else if (/쿡탑\s*우|가스\s*우|^우/.test(t)) o.cooktop = 'R';
     }
@@ -3388,17 +3686,21 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   const G = window.SinkGen;
   const $ = (id) => document.getElementById(id);
   const INFO = [['title','제목'],['no','번호'],['company','회사명'],['거래선','거래선'],['납기','납기'],['담당자','담당자'],['hp','연락처'],['시공주소','시공주소',1],['도어','도어'],['몸통','몸통'],['손잡이','손잡이'],['상판','상판'],['색상','색상'],['뒤선반','뒤선반'],['렌지','렌지'],['수전','수전'],['씽크볼','씽크볼'],['액세서리','액세서리',1],['후드정보','후드(정보란)']];
-  const NUMS = ['W','Wu','side','sideUpper','cornerDoor','blindDoor','upperCornerDoor','upperH','molding','leg','gap','sinkW','cookAt','sideCookAt','sinkAt','sideSinkAt','leftFin','rightFin','sideFin','leftFinU','rightFinU','sideFinU','offMain','offSide'];
-  const SELS = ['leftEnd','rightEnd','corner','cornerIn','cornerDoors','blindDoors','upperCornerIn','upperCornerDoors','sideEnd','hood','cooktopS','cooktopL'];
-  const MODS = ['lowerMods','upperMods','sideMods','sideUpperMods'];
-  const RUNKEY = { upper: 'upperMods', lower: 'lowerMods', side: 'sideMods', uside: 'sideUpperMods' };
-  const RUNNM = { upper: '상부', lower: '하부', side: '측면 하부', uside: '측면 상부' };
+  const NUMS = ['W','Wu','side','sideUpper','cornerDoor','blindDoor','upperCornerDoor','upperH','molding','leg','gap','sinkW','cookAt','sideCookAt','sinkAt','sideSinkAt','leftFin','rightFin','sideFin','leftFinU','rightFinU','sideFinU','offMain','offSide',
+    'side2','side2Upper','side2Fin','side2FinU','offSide2','side2CookAt','side2SinkAt'];
+  const SELS = ['leftEnd','rightEnd','corner','cornerIn','cornerDoors','blindDoors','upperCornerIn','upperCornerDoors','sideEnd','hood','cooktopS','cooktopL','side2End','cornerIn2','upperCornerIn2'];
+  const MODS = ['lowerMods','upperMods','sideMods','sideUpperMods','side2Mods','side2UpperMods'];
+  const RUNKEY = { upper: 'upperMods', lower: 'lowerMods', side: 'sideMods', uside: 'sideUpperMods', side2: 'side2Mods', uside2: 'side2UpperMods' };
+  const RUNNM = { upper: '상부', lower: '하부', side: '측면 하부', uside: '측면 상부', side2: '왼쪽 측면 하부', uside2: '왼쪽 측면 상부' };
+  // ㄷ자면 측면 이름에 왼쪽·오른쪽을 붙임
+  const setRunNames = () => { const u = state.layout === 'ㄷ자'; RUNNM.side = u ? '오른쪽 측면 하부' : '측면 하부'; RUNNM.uside = u ? '오른쪽 측면 상부' : '측면 상부'; };
   const D = G.DEFAULTS;
   const start = () => ({
     layout: '일자', upperLayout: '일자', W: '2700', Wu: '', leftEnd: '벽', rightEnd: '오픈', cooktopS: 'L', cooktopL: 'main', corner: 'R', cornerIn: 'main',
     cookAt: '', sideCookAt: '', sinkAt: '', sideSinkAt: '', leftFin: '', rightFin: '', sideFin: '', leftFinU: '', rightFinU: '', sideFinU: '', offMain: '', offSide: '',
     side: '1700', sideEnd: '오픈', sideUpper: '', cornerDoor: '900', cornerDoors: '2', blindDoor: '450', blindDoors: '1', upperCornerIn: 'main', upperCornerDoor: '380', upperCornerDoors: '1', upperH: '700', molding: '70', leg: '170', gap: '50', sinkW: '900',
-    hood: '한샘매입후드', dishwasher: false, lowerMods: '', upperMods: '', sideMods: '', sideUpperMods: '',
+    side2: '1700', side2End: '오픈', side2Upper: '', side2Fin: '', side2FinU: '', offSide2: '', side2CookAt: '', side2SinkAt: '', cornerIn2: 'main', upperCornerIn2: 'main',
+    hood: '한샘매입후드', dishwasher: false, lowerMods: '', upperMods: '', sideMods: '', sideUpperMods: '', side2Mods: '', side2UpperMods: '',
     title: '씽크대(600용)', no: '1', company: D.info.company, 거래선: '', 납기: '', 담당자: '', hp: '', 시공주소: '',
     도어: D.info.도어, 몸통: D.info.몸통, 손잡이: D.info.손잡이, 상판: D.info.상판, 색상: D.info.색상, 뒤선반: D.info.뒤선반,
     렌지: D.info.렌지, 수전: D.info.수전, 씽크볼: D.info.씽크볼, 액세서리: D.info.액세서리, 후드정보: '',
@@ -3417,10 +3719,20 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     if (!state.upperLayout) state.upperLayout = state.layout;
     for (const b of $('layoutSeg').children) b.setAttribute('aria-pressed', String(b.dataset.v === state.layout));
     for (const b of $('upperSeg').children) b.setAttribute('aria-pressed', String(b.dataset.v === state.upperLayout));
-    $('f').classList.toggle('isL', state.layout === 'ㄱ자');
-    $('f').classList.toggle('isUL', state.upperLayout === 'ㄱ자');
-    $('sideUpper').placeholder = state.layout === 'ㄱ자' ? '비우면 하부와 같음' : '비우면 ' + (state.side || D.side);
-    $('Wu').placeholder = state.upperLayout === 'ㄱ자' ? '비우면 하부와 같음' : '';
+    const isU = state.layout === 'ㄷ자';
+    if (!isU && state.upperLayout === 'ㄷ자') state.upperLayout = 'ㄱ자';
+    for (const b of $('upperSeg').children) b.setAttribute('aria-pressed', String(b.dataset.v === state.upperLayout));
+    $('f').classList.toggle('isL', state.layout !== '일자');
+    $('f').classList.toggle('isU', isU);
+    $('f').classList.toggle('isUL', state.upperLayout !== '일자');
+    $('sideUpper').placeholder = state.layout !== '일자' ? '비우면 하부와 같음' : '비우면 ' + (state.side || D.side);
+    $('Wu').placeholder = state.upperLayout !== '일자' ? '비우면 하부와 같음' : '';
+    // ㄷ자면 칸 이름을 왼쪽·오른쪽으로
+    for (const el of document.querySelectorAll('#f [data-u]')) { if (el.dataset.l == null) el.dataset.l = el.textContent; el.textContent = isU ? el.dataset.u : el.dataset.l; }
+    const ck = $('cooktopL');
+    ck.options[1].textContent = isU ? '오른쪽 측면' : '측면'; ck.options[2].hidden = !isU;
+    if (!isU && state.cooktopL === 'side2') { state.cooktopL = 'main'; ck.value = 'main'; }
+    setRunNames();
   }
   function fromForm() {
     for (const id of fields()) {
@@ -3429,9 +3741,10 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     }
   }
   function input() {
-    const s = state, isL = s.layout === 'ㄱ자';
-    const upperLayout = s.upperLayout || s.layout, isUL = upperLayout === 'ㄱ자';
+    const s = state, isL = s.layout !== '일자', isU = s.layout === 'ㄷ자';
+    const upperLayout = s.upperLayout || s.layout, isUL = upperLayout !== '일자';
     const o = { layout: s.layout, upperLayout, cooktop: isL ? s.cooktopL : s.cooktopS, hood: s.hood, dishwasher: s.dishwasher,
+      side2End: s.side2End, cornerIn2: s.cornerIn2 || 'main', upperCornerIn2: s.upperCornerIn2 || 'main', side2Mods: isU ? s.side2Mods : '', side2UpperMods: isU && isUL ? s.side2UpperMods : '',
       leftEnd: s.leftEnd, rightEnd: s.rightEnd, corner: s.corner, cornerIn: s.cornerIn || 'main', cornerDoors: s.cornerDoors || '2', blindDoors: s.blindDoors || '1', upperCornerIn: s.upperCornerIn || 'main', upperCornerDoors: s.upperCornerDoors || '1', sideEnd: s.sideEnd, title: s.title, no: s.no,
       lowerMods: s.lowerMods, upperMods: s.upperMods, sideMods: isL ? s.sideMods : '', sideUpperMods: isUL ? s.sideUpperMods : '', info: {} };
     for (const k of NUMS) o[k] = s[k] === '' ? (k === 'Wu' ? 0 : D[k]) : s[k];
@@ -3450,6 +3763,8 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     chk('upper', sm(p.upperRun) - p.Wu);
     if (p.sideRun) chk('side', (p.sideStart ?? 600) + sm(p.sideRun) - o.side);
     if (p.sideUpperRun) chk('uside', (p.sideUpperStart ?? 320) + sm(p.sideUpperRun) - o.sideUpper);
+    if (p.side2Run) chk('side2', (p.side2Start ?? 600) + sm(p.side2Run) - o.side2);
+    if (p.side2UpperRun) chk('uside2', (p.side2UpperStart ?? 320) + sm(p.side2UpperRun) - o.side2Upper);
     return out;
   }
   // 휴대폰: 자판이 열린 채로 알림을 띄우면(아이폰) 버튼이 보이는 자리와 눌리는 자리가 어긋나 눌리지 않음.
@@ -3539,7 +3854,8 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       const svg = G.toSVG(model, { controls: true });
       if (svg !== lastSvg) { $('paper').innerHTML = svg; lastSvg = svg; }
       if (v3 && viewer) viewer.update(model);
-      $('total').firstChild.nodeValue = Number(model.o.W).toLocaleString('en-US') + (model.o.layout === 'ㄱ자' ? ' × ' + Number(model.o.side).toLocaleString('en-US') : '');
+      const n = (v) => Number(v).toLocaleString('en-US');
+      $('total').firstChild.nodeValue = n(model.o.W) + (model.o.layout === 'ㄱ자' ? ' × ' + n(model.o.side) : model.o.layout === 'ㄷ자' ? ' × ' + n(model.o.side2) + ' × ' + n(model.o.side) : '');
       const w = $('warn'); w.textContent = '';
       for (const t of model.warn) { const li = document.createElement('li'); li.textContent = t; if ((model.over || []).includes(t)) li.className = 'over'; w.append(li); }
       overAlert(model.over || []);
@@ -3577,13 +3893,14 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const b = e.target.closest('button'); if (!b) return;
     tool = b.dataset.tool; showTool();
     try { localStorage.setItem(KEY + '-tool', tool); } catch (e) {}
-    $('msg').textContent = { sink: '하부장을 누르면 그 자리로 싱크장을 옮겨요. 멍장을 누르면 싱크가 멍장 안으로 들어가요.', cook: '하부장을 누르면 그 자리로 쿡탑(서랍장)을 옮겨요.', corner: (state.layout === 'ㄱ자' ? '정면 하부나 측면 하부를 누르면 멍장이 그쪽 코너로 가요.' : '하부 왼쪽·오른쪽 절반을 누르면 상부(벽장) 코너 멍장이 그쪽으로 가요.') + ((state.upperLayout || state.layout) === 'ㄱ자' ? ' 정면 상부나 측면 상부를 누르면 상부 멍장이 그쪽으로 가요.' : '') }[tool];
+    $('msg').textContent = { sink: '하부장을 누르면 그 자리로 싱크장을 옮겨요. 멍장을 누르면 싱크가 멍장 안으로 들어가요.', cook: '하부장을 누르면 그 자리로 쿡탑(서랍장)을 옮겨요.', corner: state.layout === 'ㄷ자' ? '정면 하부 왼쪽·오른쪽 절반이나 왼쪽·오른쪽 측면 하부를 누르면 그쪽 멍장이 그 자리로 가요. 상부도 정면 상부 절반이나 측면 상부를 누르면 그쪽 상부 멍장이 가요. 싱크장 버튼으로 멍장을 누르면 싱크가 그 멍장 안으로 들어가요.'
+        : (state.layout === 'ㄱ자' ? '정면 하부나 측면 하부를 누르면 멍장이 그쪽 코너로 가요.' : '하부 왼쪽·오른쪽 절반을 누르면 상부(벽장) 코너 멍장이 그쪽으로 가요.') + ((state.upperLayout || state.layout) === 'ㄱ자' ? ' 정면 상부나 측면 상부를 누르면 상부 멍장이 그쪽으로 가요.' : '') }[tool];
   });
   showTool();
   // 직접 입력 중이면: 위치를 넣어 한 번 그린 뒤 모듈 칸에 다시 채우고 위치 값은 비움
   function applyManual(keys) {
     if (!MODS.some((k) => state[k].trim())) return;
-    state.upperMods = ''; state.sideUpperMods = '';
+    state.upperMods = ''; state.sideUpperMods = ''; state.side2UpperMods = '';
     toForm(); render(); $('pull').click();
     for (const k of keys) state[k] = '';
   }
@@ -3599,6 +3916,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const p = pt.matrixTransform(svg.getScreenCTM().inverse());
     const d = h.dataset, sc = Number(d.s);
     const mm = Math.round((Number(d.mm0) + (d.axis === 'x' ? p.x - Number(d.x) : p.y - Number(d.y)) / sc) / 10) * 10;
+    if (state.layout === 'ㄷ자') { clickU(d.run, mm); return; }
     const isL = state.layout === 'ㄱ자', side = d.run === 'side', up = d.run === 'umain' || d.run === 'uside';
     const isUL = (state.upperLayout || state.layout) === 'ㄱ자';
     const plan = model && model.plan;
@@ -3662,8 +3980,74 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     }
     $('msg').textContent = msg;
   });
+  // ㄷ자 도면 클릭: 정면 하부(main)·오른쪽 측면(side)·왼쪽 측면(side2), 상부는 umain·uside·uside2
+  function clickU(run, mm) {
+    const plan = model && model.plan; if (!plan) return;
+    const up = run === 'umain' || run === 'uside' || run === 'uside2';
+    const sk = run === 'side' || run === 'side2' ? run : null;          // 누른 측면 하부
+    const NM = { side: '오른쪽 측면', side2: '왼쪽 측면' };
+    const lr = (X) => (X === 'L' ? '왼쪽' : '오른쪽');
+    const manual = () => MODS.some((k) => String(state[k] || '').trim());
+    const SINKS = ['sinkAt', 'sideSinkAt', 'side2SinkAt'], COOKS = ['cookAt', 'sideCookAt', 'side2CookAt'];
+    let msg = '', X = null;
+    if (tool === 'cook' && !up) {
+      for (const k of COOKS) state[k] = '';
+      if (sk) { state[sk + 'CookAt'] = String(mm); state.cooktopL = sk; } else { state.cookAt = String(mm); state.cooktopL = 'main'; }
+      applyManual(COOKS);
+      msg = sk ? `쿡탑을 ${NM[sk]} 뒷벽 모서리에서 ${mmTxt(mm)}mm 자리로 옮겼어요.` : `쿡탑을 정면 왼쪽 끝에서 ${mmTxt(mm)}mm 자리로 옮겼어요.`;
+    } else if (tool === 'sink' && !up) {
+      const hit = sk ? modAt(plan[sk === 'side' ? 'sideRun' : 'side2Run'], plan[sk === 'side' ? 'sideStart' : 'side2Start'] ?? 600, mm) : modAt(plan.lowerRun, 0, mm);
+      const NO = { drawer: '쿡탑 서랍장', dw: '식세기', cspace: '측면 코너', end: '마감재', gap: '띄움 자리' };
+      if (hit && NO[hit.t] && manual()) msg = `그 자리(${NO[hit.t]})에는 싱크장을 넣을 수 없어요. 문짝 자리를 눌러 주세요.`;
+      else if (hit && hit.t === 'corner') {
+        const k = sk ? (sk === 'side2' ? 'L' : 'R') : hit.label === '좌멍' ? 'L' : 'R';
+        state.corner = k;                                                // 싱크 멍장 코너
+        for (const a of SINKS) state[a] = '';
+        if (manual()) { state[sk ? sk + 'SinkAt' : 'sinkAt'] = String(mm); applyManual(SINKS); }
+        msg = `싱크를 ${lr(k)} 코너 멍장 안으로 넣었어요.`;
+      } else {
+        for (const a of SINKS) state[a] = '';
+        state[sk ? sk + 'SinkAt' : 'sinkAt'] = String(mm);
+        applyManual(SINKS);
+        msg = sk ? `싱크장을 ${NM[sk]} 뒷벽 모서리에서 ${mmTxt(mm)}mm 자리로 옮겼어요.` : `싱크장을 정면 왼쪽 끝에서 ${mmTxt(mm)}mm 자리로 옮겼어요.`;
+      }
+    } else if (tool === 'corner' && up) {
+      X = run === 'uside2' ? 'L' : run === 'uside' ? 'R' : mm < plan.Wu / 2 ? 'L' : 'R';
+      if (!(X === 'L' ? plan.side2UpperRun : plan.sideUpperRun)) { msg = `${lr(X)} 측면에는 상부장이 없어서 그쪽 상부 멍장이 없어요. 상부(벽장)를 ㄷ자형으로 고르면 양쪽에 생겨요.`; X = null; }
+      else {
+        const key = X === 'L' ? 'upperCornerIn2' : 'upperCornerIn', to = run === 'umain' ? 'main' : 'side';
+        const where = to === 'side' ? `${lr(X)} 측면 상부` : '정면 상부';
+        if (state[key] !== to) {
+          state[key] = to;
+          if (['upperMods', 'sideUpperMods', 'side2UpperMods'].some((k) => state[k].trim())) { state.upperMods = ''; state.sideUpperMods = ''; state.side2UpperMods = ''; toForm(); render(); $('pull').click(); }
+          msg = `${lr(X)} 상부 멍장을 ${where} 코너로 옮겼어요.`;
+        } else msg = `${lr(X)} 상부 멍장은 이미 ${where}에 있어요.`;
+      }
+    } else if (tool === 'corner') {
+      X = run === 'side2' ? 'L' : run === 'side' ? 'R' : mm < Number(state.W || D.W) / 2 ? 'L' : 'R';
+      const key = X === 'L' ? 'cornerIn2' : 'cornerIn', to = run === 'main' ? 'main' : 'side';
+      const where = to === 'side' ? `${lr(X)} 측면 하부` : '정면 하부';
+      if (state[key] !== to) {
+        state[key] = to;
+        if (['lowerMods', 'sideMods', 'side2Mods'].some((k) => state[k].trim())) { state.lowerMods = ''; state.sideMods = ''; state.side2Mods = ''; toForm(); render(); $('pull').click(); }
+        msg = `${lr(X)} 멍장을 ${where} 코너로 옮겼어요.`;
+      } else msg = `${lr(X)} 멍장은 이미 ${where}에 있어요.`;
+    }
+    toForm(); render();
+    // 멍장을 옮기면 그 멍장 폭과 도어 사이즈를 같이 알려 줌
+    if (X && model) {
+      const p = model.plan, lb = X === 'L' ? '좌멍' : '우멍', bl = up ? 320 : 600;
+      const runs = up ? [p.upperRun, p.sideUpperRun, p.side2UpperRun] : [p.lowerRun, p.sideRun, p.side2Run];
+      const c = runs.filter(Boolean).flat().find((m) => m.t === 'corner' && m.label === lb);
+      if (c) msg += ` ${up ? '상부 ' : ''}멍장 ${mmTxt(c.w)} = 막힌 ${bl} + ${G.cornerDoors(c) === 2 ? '투도어' : '원도어'} ${mmTxt(c.w - bl)}`;
+    }
+    $('msg').textContent = msg;
+  }
   $('layoutSeg').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
+    // ㄷ자로 바꾸면 쿡탑은 싱크 멍장 반대쪽 측면에(정면은 양쪽 멍장이 자리를 차지)
+    if (b.dataset.v === 'ㄷ자' && state.layout !== 'ㄷ자') { state.cooktopL = state.corner === 'L' ? 'side' : 'side2'; state.cookAt = ''; state.sideCookAt = ''; state.side2CookAt = ''; }
+    else if (b.dataset.v === 'ㄱ자' && state.cooktopL === 'side2') state.cooktopL = 'main';
     state.layout = b.dataset.v; state.upperLayout = b.dataset.v; toForm(); render();
   });
   $('upperSeg').addEventListener('click', (e) => {
@@ -3694,7 +4078,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     if (!(door >= 150)) { $('msg').textContent = '멍장 도어 폭은 150mm 이상으로 넣어 주세요.'; $('szDoor').focus(); return; }
     const n = szDoors, dn = n === 2 ? '투도어' : '원도어';
     closeSz();
-    const up = run === 'upper' || run === 'uside';
+    const up = run === 'upper' || run === 'uside' || run === 'uside2';
     if (MODS.some((k) => String(state[k] || '').trim())) {
       const list = editList(run), m = list[i]; if (!m) return;
       m.w = it.bl + door; m.doors = n;
@@ -3704,7 +4088,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const [kd, kn] = up ? ['upperCornerDoor', 'upperCornerDoors'] : it.sink ? ['cornerDoor', 'cornerDoors'] : ['blindDoor', 'blindDoors'];
     state[kd] = String(door); state[kn] = String(n);
     toForm(); render();
-    const runOf = { upper: model.plan.upperRun, lower: model.plan.lowerRun, side: model.plan.sideRun, uside: model.plan.sideUpperRun }[run] || [];
+    const runOf = { upper: model.plan.upperRun, lower: model.plan.lowerRun, side: model.plan.sideRun, uside: model.plan.sideUpperRun, side2: model.plan.side2Run, uside2: model.plan.side2UpperRun }[run] || [];
     const c = runOf.find((m) => m.t === 'corner');
     let msg = `${RUNNM[run]} 멍장을 막힌 ${it.bl} + ${dn} ${mmTxt(door)}${ro(door)} 바꿨어요. 나머지 장은 자동으로 다시 나눴어요.`;
     if (c && c.w !== it.bl + door) msg += ` (길이에 맞추느라 지금 멍장은 ${mmTxt(c.w)}mm예요.)`;
@@ -3719,7 +4103,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const list = editList(run), m = list[i]; if (!m) return;
     const was = m.w; m.w = v;
     let msg = `${RUNNM[run]} ${i + 1}번째 장${TNM[m.t] ? `(${TNM[m.t]})` : ''} 폭을 ${mmTxt(was)} → ${mmTxt(v)}mm로 바꿨어요.`;
-    if (m.t === 'corner') { const bl = run === 'upper' || run === 'uside' ? 320 : 600; msg += ` 멍장 ${mmTxt(v)} = 막힌 ${bl} + 도어 ${mmTxt(v - bl)}`; }
+    if (m.t === 'corner') { const bl = run === 'upper' || run === 'uside' || run === 'uside2' ? 320 : 600; msg += ` 멍장 ${mmTxt(v)} = 막힌 ${bl} + 도어 ${mmTxt(v - bl)}`; }
     saveList(run, list, msg);
     // 늘려서 넘어가면: 싱크·서랍(쿡탑)·식세기·후드·멍장을 뺀 가장 가까운 옆 문짝장(오른쪽 먼저, 없으면 왼쪽)을 넘어간 만큼 줄임
     const over = Math.min(overRuns()[run] || 0, v - was);
@@ -3788,7 +4172,8 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
         // 새 장 폭: 총 사이즈보다 모자란 만큼(150~900), 아니면 450
         const sm = (r) => (r || []).reduce((a, m) => a + (m.w0 ?? m.w), 0), o = model.o;   // 마감재가 나머지를 받았으면 기본 폭으로 셈
         const short = { upper: () => p.Wu - sm(p.upperRun), lower: () => o.W - sm(p.lowerRun),
-          side: () => o.side - (p.sideStart ?? 600) - sm(p.sideRun), uside: () => o.sideUpper - (p.sideUpperStart ?? 320) - sm(p.sideUpperRun) }[run]();
+          side: () => o.side - (p.sideStart ?? 600) - sm(p.sideRun), uside: () => o.sideUpper - (p.sideUpperStart ?? 320) - sm(p.sideUpperRun),
+          side2: () => o.side2 - (p.side2Start ?? 600) - sm(p.side2Run), uside2: () => o.side2Upper - (p.side2UpperStart ?? 320) - sm(p.side2UpperRun) }[run]();
         const w = short >= 150 ? Math.min(short, 900) : 450;
         const at = list.length && list[list.length - 1].t === 'corner' ? list.length - 1 : list.length;   // 끝에 멍장이 있으면 그 앞에
         list.splice(at, 0, { w, t: w > 500 ? 'door2' : 'door1', label: '' });
@@ -3800,7 +4185,10 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
           if (fitDoors(list, over, 150) || fitDoors(list, over, 100)) {
             const ws = list.filter(isDoor).map((m) => mmTxt(m.w)).join(', ');
             saveList(run, list, `${RUNNM[run]} 끝에 장을 넣고, 넘어간 ${mmTxt(over)}mm만큼 문짝장 폭을 고르게 다시 나눴어요(${ws}). 장 폭 글자를 누르면 고칠 수 있어요.`);
-          } else $('msg').textContent = `${msg} 문짝장을 100mm까지 줄여도 ${mmTxt(over)}mm가 모자라요.`;
+          } else {   // 문짝장을 다 줄여도 자리가 없으면 넣지 않음
+            list.splice(at, 1);
+            saveList(run, list, `${RUNNM[run]}에는 장을 더 넣을 자리가 없어요(문짝장을 100mm까지 줄여도 ${mmTxt(over)}mm가 모자라요).`);
+          }
         }
       } else {
         // 뺄 장: 끝에서부터 문짝장(서랍·싱크·후드·식세기·멍장은 남김), 없으면 멍장 빼고 맨 끝
@@ -3819,8 +4207,10 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     state.lowerMods = modStr(p.lowerRun); state.upperMods = modStr(p.upperRun);
     if (p.sideRun) state.sideMods = modStr(p.sideRun);
     if (p.sideUpperRun) state.sideUpperMods = modStr(p.sideUpperRun);
+    if (p.side2Run) state.side2Mods = modStr(p.side2Run);
+    if (p.side2UpperRun) state.side2UpperMods = modStr(p.side2UpperRun);
     // 위치는 모듈 칸에 그대로 들어갔으니 비움(남겨 두면 칸을 고쳐도 다시 그 자리로 옮겨짐)
-    state.cookAt = ''; state.sideCookAt = ''; state.sinkAt = ''; state.sideSinkAt = '';
+    state.cookAt = ''; state.sideCookAt = ''; state.sinkAt = ''; state.sideSinkAt = ''; state.side2CookAt = ''; state.side2SinkAt = '';
     toForm(); render();
   });
   $('clearMods').addEventListener('click', () => { for (const k of MODS) state[k] = ''; toForm(); render(); });
@@ -3832,9 +4222,10 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     if (r.upperLayout) state.upperLayout = r.upperLayout;
     if (r.cornerIn) state.cornerIn = r.cornerIn;
     if (r.upperCornerIn) state.upperCornerIn = r.upperCornerIn;
-    state.sinkAt = r.sinkAt ? String(r.sinkAt) : ''; state.sideSinkAt = '';
+    state.sinkAt = r.sinkAt ? String(r.sinkAt) : ''; state.sideSinkAt = ''; state.side2SinkAt = '';
     if (r.cookAt) state.cookAt = String(r.cookAt);
     if (r.side) state.side = String(r.side);
+    if (r.side2) state.side2 = String(r.side2);
     if (r.cooktop) state.cooktopS = r.cooktop;
     for (const k of MODS) state[k] = '';
     toForm(); render();
@@ -3922,6 +4313,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=f1219cfc04');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=4e0f4fc75b');</script>
 </body>
 </html>
