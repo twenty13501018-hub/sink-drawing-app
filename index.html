@@ -169,7 +169,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       <label>하부 오른쪽 마감재(mm)<input id="rightFin" inputmode="numeric"></label>
       <label>상부 왼쪽 마감재(mm)<input id="leftFinU" inputmode="numeric" placeholder="비우면 하부와 같음"></label>
       <label>상부 오른쪽 마감재(mm)<input id="rightFinU" inputmode="numeric" placeholder="비우면 하부와 같음"></label>
-      <p class="hint full" style="grid-column:1/-1;margin:-2px 0 4px">마감재를 비우면 벽은 몰딩 50, 오픈은 EP 20이에요. 도면에서 장을 고치면 총 사이즈에서 장 합(띄움 포함)을 뺀 나머지를 비워 둔 벽 쪽 몰딩에 넣어요(양쪽 벽이면 반씩, 한쪽은 5 단위). 오픈 쪽 EP는 20 그대로예요. 0이면 마감재 없이 그려요. 상부 마감재를 비우면 하부와 같게 그려요.</p>
+      <p class="hint full" style="grid-column:1/-1;margin:-2px 0 4px">마감재를 비우면 벽은 몰딩 50, 오픈은 EP 20이에요. 도면에서 장을 고치면 총 사이즈에서 장 합(띄움 포함)을 뺀 나머지를 비워 둔 벽 쪽 몰딩에 넣어요(양쪽 벽이면 반씩, 한쪽은 5 단위). 오픈 쪽 EP는 20 그대로이고, 양쪽 다 오픈이면 나머지를 오픈 끝 옆장에 더해요. 0이면 마감재 없이 그려요. 상부 마감재를 비우면 하부와 같게 그려요.</p>
       <label class="gone stOnly">쿡탑 끝<select id="cooktopS"><option value="L">왼쪽</option><option value="R">오른쪽</option></select></label>
       <label class="gone">쿡탑 위치(mm)<input id="cookAt" inputmode="numeric" placeholder="비우면 끝에"></label>
       <label class="gone">싱크장 위치(mm)<input id="sinkAt" inputmode="numeric" placeholder="비우면 자동"></label>
@@ -2043,7 +2043,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
    *  오픈 쪽 EP는 20 고정. 벽이 두 끝이면 반씩(한쪽은 5 단위, 다른 쪽은 나머지). 장 합이 넘어가거나 기본 몰딩으로 딱 맞으면 그대로 */
   function fitEnds(run, total, warn, name) {
     const free = run.filter((m) => m && m.t === 'end' && !m.fixed && m.wall);
-    if (!free.length) return;
+    if (!free.length) { fitOpen(run, total, warn, name); return; }
     const R = total - sum(run.filter((m) => m && !free.includes(m)));
     if (R < 0 || R === sum(free)) return;   // 넘어가거나 기본 마감재 그대로 딱 맞으면 그대로
     const set = (m, w) => { m.w0 = m.w; m.w = w; m.label = w ? `${m.wall ? '몰딩' : 'EP'}${w}` : ''; m.fit = true; };
@@ -2051,6 +2051,27 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     else { const a = Math.round(R / 10) * 5; set(free[0], a); set(free[1], R - a); }
     const big = free.filter((m) => m.w > 100);
     if (warn && big.length) warn.push(`${name} 남는 길이를 마감재가 받아 ${big.map((m) => m.label).join(' · ')}${/[036]$/.test(big[big.length - 1].label) ? '으로' : '로'} 커졌어요. 장을 더 넣거나 폭을 늘려 주세요.`);
+  }
+  /** 벽 쪽 몰딩이 없는 런(양쪽 오픈 등): EP는 20 그대로 두고, 남는 길이를 오픈 끝 옆장(가까운 문짝장)에 더함.
+   *  오픈 끝이 둘이면 반씩(한쪽은 5 단위, 다른 쪽은 나머지) */
+  function fitOpen(run, total, warn, name) {
+    const R = total - sum(run.filter(Boolean));
+    if (R <= 0) return;
+    const DOOR = (m) => m.t === 'door1' || m.t === 'door2' || m.t === 'open';
+    const near = (from, step) => {            // 오픈 끝에서 안쪽으로 가며 처음 나오는 문짝장
+      for (let i = from + step; i >= 0 && i < run.length; i += step) { const m = run[i]; if (m && DOOR(m)) return m; }
+      return null;
+    };
+    const tg = [];
+    if (run[0] && run[0].t === 'end' && !run[0].wall) tg.push(near(0, 1));
+    const li = run.length - 1;
+    if (li > 0 && run[li] && run[li].t === 'end' && !run[li].wall) tg.push(near(li, -1));
+    const ts = tg.filter((m, i) => m && tg.indexOf(m) === i);
+    if (!ts.length) return;                    // 더할 문짝장이 없으면 그대로(모자라요 주의)
+    const add = (m, d) => { if (!d) return; if (m.w0 == null) m.w0 = m.w; m.w += d; if (m.t !== 'open') m.t = autoDoor(m.w); };
+    if (ts.length === 1) add(ts[0], R);
+    else { const a = Math.round(R / 10) * 5; add(ts[0], a); add(ts[1], R - a); }
+    if (warn) warn.push(`${name} 남는 길이 ${fmt(R)}mm를 오픈 끝 옆장에 더했어요(${ts.map((m) => `${fmt(m.w0)} → ${fmt(m.w)}`).join(', ')}).`);
   }
   /** 런 사이 띄움 자리(대리석 650 등으로 장을 벽에서 띄워 생긴 길이) */
   const gapPiece = (w) => ({ w, t: 'gap', label: `띄움${w}` });
@@ -2406,13 +2427,14 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
 
     // 측면 하부: 코너에서 바깥쪽으로 (좌표: 바깥 모서리에서 mm)
     const sEnd = endPiece(o.sideEnd, o.sideFin);
-    if (o.sideMods.trim()) fitEnds([...parseMods(o.sideMods), ...(cornerSide && !parseMods(o.sideMods).some((m) => m.t === 'corner') ? [{ w: o.cornerW }] : []), sEnd], o.side - sideStart, warn, '측면 하부');
-    const sideVis = o.side - sideStart - sEnd.w;
+    let sideVis = o.side - sideStart - sEnd.w;
     const sCorner = (w) => ({ w, t: 'corner', label: cornerLabel, sink: true, doors: w - LOWER_DEPTH < 300 ? 1 : o.cornerDoors });
     let sideMods;
     if (o.sideMods.trim()) {
       sideMods = parseMods(o.sideMods);
       if (cornerSide && !sideMods.some((m) => m.t === 'corner')) sideMods = [sCorner(o.cornerW), ...sideMods];
+      fitEnds([...sideMods, sEnd], o.side - sideStart, warn, '측면 하부');
+      sideVis = o.side - sideStart - sEnd.w;
       if (!cookMain && o.sideCookAt > 0) sideMods = moveDrawer(sideMods, o.sideCookAt - sideStart, warn);
       if (o.sideSinkAt > 0) sideMods = moveSink(sideMods, o.sideSinkAt - sideStart, o.sinkW, warn);
       else if (o.sinkAt > 0) sideMods = dropSink(sideMods);
@@ -3413,7 +3435,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     } catch (e) { $('msg').textContent = '도면을 그리지 못했어요: ' + e.message; }
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
   }
-  const modStr = (run) => run.filter((m) => m.t !== 'end' && m.t !== 'cspace' && m.t !== 'gap').map((m) => m.w + ({ drawer: '서랍', sink: '싱크', dw: '식세기', open: '오픈', hood: '후드', corner: (m.label || '멍') + (m.sink ? '싱크' : '') + (m.doors ? (m.doors === 2 ? '투도어' : '원도어') : ''), door1: '', door2: '' }[m.t] ?? '') + (m.t === 'door1' || m.t === 'door2' ? (m.label || '') : '')).join(', ');
+  const modStr = (run) => run.filter((m) => m.t !== 'end' && m.t !== 'cspace' && m.t !== 'gap').map((m) => (m.w0 ?? m.w) + ({ drawer: '서랍', sink: '싱크', dw: '식세기', open: '오픈', hood: '후드', corner: (m.label || '멍') + (m.sink ? '싱크' : '') + (m.doors ? (m.doors === 2 ? '투도어' : '원도어') : ''), door1: '', door2: '' }[m.t] ?? '') + (m.t === 'door1' || m.t === 'door2' ? (m.label || '') : '')).join(', ');
 
   $('f').addEventListener('input', () => { fromForm(); render(); });
   $('f').addEventListener('change', (e) => {
@@ -3765,6 +3787,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=56f960bffe');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=a5a2e52ce1');</script>
 </body>
 </html>
