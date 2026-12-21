@@ -3447,7 +3447,15 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     if (p.sideUpperRun) chk('uside', (p.sideUpperStart ?? 320) + sm(p.sideUpperRun) - o.sideUpper);
     return out;
   }
+  // 휴대폰: 자판이 열린 채로 알림을 띄우면(아이폰) 버튼이 보이는 자리와 눌리는 자리가 어긋나 눌리지 않음.
+  // 입력칸을 쓰는 동안은 알림을 미뤘다가 입력이 끝나면(자판이 닫히면) 띄움
+  const touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  const typing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !!a.closest('#f'); };
+  let pending = null;
   function showToast(list, ask) {
+    if (touch && typing()) { pending = [list, ask]; return; }
+    pending = null;
+    if (window.scrollY) window.scrollTo(0, 0);
     askRuns = ask;
     $('toastMsg').textContent = list.join(' ');
     $('toastQ').hidden = !ask;
@@ -3459,7 +3467,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   function overAlert(list) {
     clearTimeout(overTimer);
     const key = list.join('\n');
-    if (!list.length) { overSeen = ''; sizeAsk = false; $('toast').classList.remove('show'); return; }
+    if (!list.length) { overSeen = ''; sizeAsk = false; pending = null; $('toast').classList.remove('show'); return; }
     if (key === overSeen && !sizeAsk) return;
     overTimer = setTimeout(() => {
       const runs = sizeAsk ? overRuns() : {};
@@ -3491,6 +3499,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     $('msg').textContent = done.join('. ') + '.';
   });
   $('toastOk').addEventListener('click', () => $('toast').classList.remove('show'));
+  $('f').addEventListener('focusout', () => setTimeout(() => { if (pending && !typing()) showToast(...pending); }, 350));
   let model = null, lastSvg = '', v3 = false, viewer = null, loading3 = null;
   function render() {
     try {
@@ -3860,6 +3869,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=b9f25379a5');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=8b3ebf29e1');</script>
 </body>
 </html>
