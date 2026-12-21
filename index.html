@@ -56,9 +56,9 @@ button.link{border:0;background:none;color:var(--ink);text-decoration:underline;
 #paper:not(.tCorner) .hit.up{pointer-events:none}
 #paper .sz{cursor:text}#paper .sz:hover,#paper .sz.on{fill:rgba(228,0,43,.12);stroke:#e4002b;stroke-dasharray:3 2}
 #paper .pm{cursor:pointer}#paper .pm:hover circle{fill:#e4002b}#paper .pm:hover path{stroke:#fff}
-#szPop{position:fixed;z-index:40;display:none;background:#fff;border:2px solid var(--ink);border-radius:8px;padding:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);gap:6px;align-items:center;font-size:13px}
+#szPop{position:fixed;z-index:40;display:none;flex-wrap:wrap;box-sizing:border-box;max-width:calc(100vw - 16px);background:#fff;border:2px solid var(--ink);border-radius:8px;padding:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);gap:6px;align-items:center;font-size:13px}
 #szPop.open{display:flex}
-#szPop input{width:84px;padding:6px 8px;font-size:15px;border:1px solid #999;border-radius:6px}
+#szPop input{width:84px;padding:6px 8px;font-size:16px;border:1px solid #999;border-radius:6px}
 #szPop button{border:0;border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;font-size:13px}
 #szOk{background:var(--ink);color:#fff}#szDel{background:#fbe3e6;color:#b3261e}
 #szPop .szp{display:flex;gap:6px;align-items:center}
@@ -108,7 +108,7 @@ form{overflow-y:auto;min-height:0;overscroll-behavior:contain}
 }
 .views button.btn{min-height:38px;padding:0 12px;font-size:14px}
 .views .v3sel{flex-direction:row;align-items:center;gap:6px;font-size:14px;color:var(--ink)}
-.views .v3sel select{min-height:38px;width:auto;padding:0 8px;font-size:14px}
+.views .v3sel select{min-height:38px;width:auto;padding:0 8px;font-size:16px}
 .bar .acts{display:flex;gap:8px;flex-wrap:wrap}
 #warn{margin:10px 0 0;padding:0;list-style:none}
 #warn li{border-left:6px solid var(--red);padding:6px 10px;margin-bottom:6px;background:var(--soft);font-size:14px}
@@ -3513,7 +3513,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     $('msg').textContent = msg;
   }
   let szAt = null;
-  function closeSz() { $('szPop').classList.remove('open'); szAt = null; document.querySelectorAll('#paper .sz.on').forEach((r) => r.classList.remove('on')); }
+  function closeSz() { $('szPop').classList.remove('open'); szAt = null; if (window.scrollY) window.scrollTo(0, 0); document.querySelectorAll('#paper .sz.on').forEach((r) => r.classList.remove('on')); }
   let szDoors = 2;
   function setDoors(n) { szDoors = n; for (const b of $('szDoors').children) b.setAttribute('aria-pressed', String(Number(b.dataset.d) === n)); }
   $('szDoors').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setDoors(Number(b.dataset.d)); });
@@ -3563,15 +3563,30 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   $('szOk').addEventListener('click', applySz);
   $('szDel').addEventListener('click', delSz);
   for (const id of ['szIn', 'szDoor']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applySz(); } else if (e.key === 'Escape') closeSz(); });
-  document.addEventListener('mousedown', (e) => { if (szAt && !e.target.closest('#szPop') && !e.target.closest('#paper .sz')) closeSz(); });
-  window.addEventListener('scroll', () => { if (szAt) closeSz(); }, true);
+  document.addEventListener('pointerdown', (e) => { if (szAt && !e.target.closest('#szPop') && !e.target.closest('#paper .sz')) closeSz(); });
+  // 장 폭 창 자리: 누른 글자 위(모자라면 아래), 휴대폰 자판이 올라와도 보이는 화면 안에. 스크롤·자판에 닫지 않고 따라가고, 글자가 도면 밖으로 나가면 닫음
+  function placeSz() {
+    if (!szAt) return;
+    const sz = document.querySelector('#paper .sz.on');
+    if (!sz) { closeSz(); return; }
+    const r = sz.getBoundingClientRect(), pr = $('paper').getBoundingClientRect();
+    if (r.bottom < pr.top || r.top > pr.bottom || r.right < pr.left || r.left > pr.right) { closeSz(); return; }
+    const pop = $('szPop'), pw = pop.offsetWidth, ph = pop.offsetHeight, vv = window.visualViewport;
+    const vx = vv ? vv.offsetLeft : 0, vy = vv ? vv.offsetTop : 0, vw = vv ? vv.width : window.innerWidth, vh = vv ? vv.height : window.innerHeight;
+    let top = r.top - ph - 6;
+    if (top < vy + 8) top = r.bottom + 6;
+    pop.style.left = Math.max(vx + 8, Math.min(vx + vw - pw - 8, r.left + r.width / 2 - pw / 2)) + 'px';
+    pop.style.top = Math.max(vy + 8, Math.min(vy + vh - ph - 8, top)) + 'px';
+  }
+  window.addEventListener('scroll', placeSz, true);
+  window.addEventListener('resize', placeSz);
+  if (window.visualViewport) { visualViewport.addEventListener('resize', placeSz); visualViewport.addEventListener('scroll', placeSz); }
   $('paper').addEventListener('click', (e) => {
     const sz = e.target.closest('.sz'), pm = e.target.closest('.pm');
     if (sz) {
       const run = sz.dataset.run, i = Number(sz.dataset.i);
       const it = model.edit.find((x) => x.run === run).items[i];
       closeSz(); szAt = { run, i }; sz.classList.add('on');
-      const r = sz.getBoundingClientRect(), pop = $('szPop');
       const isC = it.t === 'corner';
       szAt.it = it;
       $('szName').textContent = isC ? `${RUNNM[run]} 멍장 ${mmTxt(it.mw)} =` : `${RUNNM[run]} ${i + 1}번째${TNM[it.t] ? ` ${TNM[it.t]}` : ''}`;
@@ -3580,11 +3595,9 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       $('szDel').style.display = isC ? 'none' : '';
       if (isC) { $('szBl').textContent = `막힌 ${it.bl}`; $('szDoor').value = it.mw - it.bl; setDoors(it.doors); }
       else $('szIn').value = it.mw;
-      pop.classList.add('open');
-      const pw = pop.offsetWidth;
-      pop.style.left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.left + r.width / 2 - pw / 2)) + 'px';
-      pop.style.top = Math.max(8, r.top - pop.offsetHeight - 6) + 'px';
-      const fi = isC ? $('szDoor') : $('szIn'); fi.focus(); fi.select();
+      $('szPop').classList.add('open');
+      placeSz();
+      const fi = isC ? $('szDoor') : $('szIn'); fi.focus({ preventScroll: true }); fi.select();
     } else if (pm) {
       const run = pm.dataset.run, p = model.plan;
       const list = editList(run);
@@ -3717,6 +3730,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=3791255302');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=523ce4f22b');</script>
 </body>
 </html>
