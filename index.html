@@ -169,7 +169,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       <label>하부 오른쪽 마감재(mm)<input id="rightFin" inputmode="numeric"></label>
       <label>상부 왼쪽 마감재(mm)<input id="leftFinU" inputmode="numeric" placeholder="비우면 하부와 같음"></label>
       <label>상부 오른쪽 마감재(mm)<input id="rightFinU" inputmode="numeric" placeholder="비우면 하부와 같음"></label>
-      <p class="hint full" style="grid-column:1/-1;margin:-2px 0 4px">마감재를 비우면 벽은 몰딩 50, 오픈은 EP 20이에요. 도면에서 장을 고치면 총 사이즈에서 장 합(띄움 포함)을 뺀 나머지를 비워 둔 벽 쪽 몰딩에 넣어요(양쪽 벽이면 반씩, 한쪽은 5 단위). 오픈 쪽 EP는 20 그대로이고, 양쪽 다 오픈이면 나머지를 오픈 끝 옆장에 더해요. 0이면 마감재 없이 그려요. 상부 마감재를 비우면 하부와 같게 그려요.</p>
+      <p class="hint full" style="grid-column:1/-1;margin:-2px 0 4px">마감재를 비우면 벽은 몰딩 50, 오픈은 EP 20이에요. 도면에서 장을 고치면 총 사이즈에서 장 합(띄움 포함)을 뺀 나머지를 비워 둔 벽 쪽 몰딩에 넣어요(양쪽 벽이면 반씩, 한쪽은 5 단위). 오픈 쪽 EP는 20 고정이에요(더 넓게 적으면 넘는 만큼 옆 문짝장에 더해요), 양쪽 다 오픈이면 나머지를 오픈 끝 옆장에 더해요. 0이면 마감재 없이 그려요. 상부 마감재를 비우면 하부와 같게 그려요.</p>
       <label class="gone stOnly">쿡탑 끝<select id="cooktopS"><option value="L">왼쪽</option><option value="R">오른쪽</option></select></label>
       <label class="gone">쿡탑 위치(mm)<input id="cookAt" inputmode="numeric" placeholder="비우면 끝에"></label>
       <label class="gone">싱크장 위치(mm)<input id="sinkAt" inputmode="numeric" placeholder="비우면 자동"></label>
@@ -2052,23 +2052,41 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const big = free.filter((m) => m.w > 100);
     if (warn && big.length) warn.push(`${name} 남는 길이를 마감재가 받아 ${big.map((m) => m.label).join(' · ')}${/[036]$/.test(big[big.length - 1].label) ? '으로' : '로'} 커졌어요. 장을 더 넣거나 폭을 늘려 주세요.`);
   }
+  /** 오픈 끝에서 안쪽으로 가며 처음 나오는 문짝장(서랍·싱크·식세기·후드·멍장 같은 특수장은 건너뜀) */
+  function nearDoor(run, from, step) {
+    for (let i = from + step; i >= 0 && i < run.length; i += step) { const m = run[i]; if (m && (m.t === 'door1' || m.t === 'door2' || m.t === 'open')) return m; }
+    return null;
+  }
+  /** 장 폭에 길이를 더함(처음 폭은 w0에 남겨 모듈 칸에는 저장하지 않음) */
+  function addTo(m, d) { if (!d) return; if (m.w0 == null) m.w0 = m.w; m.w += d; if (m.t !== 'open') m.t = autoDoor(m.w); }
+  /** 오픈 끝 EP는 20 고정: 마감재를 20보다 넓게 적었으면 EP20으로 두고 넘는 만큼은 옆장(특수장을 건너뛴 문짝장)에 더함 */
+  function openEp20(run, name, warn) {
+    if (!run) return;
+    const li = run.length - 1;
+    for (const [i, step] of [[0, 1], [li, -1]]) {
+      const e = run[i];
+      if (!e || e.t !== 'end' || e.wall || !(e.w > 20) || (i === li && li === 0)) continue;
+      const tg = nearDoor(run, i, step);
+      if (!tg) continue;
+      const d = e.w - 20, from = tg.w;
+      e.w0 = e.w0 ?? e.w; e.w = 20; e.label = 'EP20';
+      addTo(tg, d);
+      warn.push(`${name} 오픈 끝 마감재 ${fmt(e.w0)}은 EP20으로 두고 ${fmt(d)}mm를 옆장에 더했어요(${fmt(from)} → ${fmt(tg.w)}).`);
+    }
+  }
   /** 벽 쪽 몰딩이 없는 런(양쪽 오픈 등): EP는 20 그대로 두고, 남는 길이를 오픈 끝 옆장(가까운 문짝장)에 더함.
    *  오픈 끝이 둘이면 반씩(한쪽은 5 단위, 다른 쪽은 나머지) */
   function fitOpen(run, total, warn, name) {
     const R = total - sum(run.filter(Boolean));
     if (R <= 0) return;
-    const DOOR = (m) => m.t === 'door1' || m.t === 'door2' || m.t === 'open';
-    const near = (from, step) => {            // 오픈 끝에서 안쪽으로 가며 처음 나오는 문짝장
-      for (let i = from + step; i >= 0 && i < run.length; i += step) { const m = run[i]; if (m && DOOR(m)) return m; }
-      return null;
-    };
+    const near = (from, step) => nearDoor(run, from, step);
     const tg = [];
     if (run[0] && run[0].t === 'end' && !run[0].wall) tg.push(near(0, 1));
     const li = run.length - 1;
     if (li > 0 && run[li] && run[li].t === 'end' && !run[li].wall) tg.push(near(li, -1));
     const ts = tg.filter((m, i) => m && tg.indexOf(m) === i);
     if (!ts.length) return;                    // 더할 문짝장이 없으면 그대로(모자라요 주의)
-    const add = (m, d) => { if (!d) return; if (m.w0 == null) m.w0 = m.w; m.w += d; if (m.t !== 'open') m.t = autoDoor(m.w); };
+    const add = addTo;
     if (ts.length === 1) add(ts[0], R);
     else { const a = Math.round(R / 10) * 5; add(ts[0], a); add(ts[1], R - a); }
     if (warn) warn.push(`${name} 남는 길이 ${fmt(R)}mm를 오픈 끝 옆장에 더했어요(${ts.map((m) => `${fmt(m.w0)} → ${fmt(m.w)}`).join(', ')}).`);
@@ -2666,6 +2684,8 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const o = merge(input);
     const warn = [];
     const plan = o.layout === 'ㄱ자' ? planL(o, warn) : planStraight(o, warn);
+    openEp20(plan.lowerRun, '하부', warn); openEp20(plan.upperRun, '상부', warn);
+    openEp20(plan.sideRun, '측면 하부', warn); openEp20(plan.sideUpperRun, '측면 상부', warn);
     if (plan.sideUpperRun) {
       const su = plan.sideUpperRun, e = su[su.length - 1];
       const st = plan.sideUpperStart ?? SIDE_UPPER_OVERLAP;
@@ -3787,6 +3807,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=a5a2e52ce1');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=2b00df4369');</script>
 </body>
 </html>
