@@ -55,6 +55,9 @@ button.link{border:0;background:none;color:var(--ink);text-decoration:underline;
 #paper .hit{cursor:crosshair}
 #paper:not(.tCorner) .hit.up{pointer-events:none}
 #paper .sz{cursor:text}#paper .sz:hover,#paper .sz.on{fill:rgba(228,0,43,.12);stroke:#e4002b;stroke-dasharray:3 2}
+#paper .tl{cursor:pointer}#paper .tl:hover,#paper .tl.on{fill:rgba(228,0,43,.10);stroke:#e4002b;stroke-dasharray:3 2}
+#szPop.tall{width:min(470px,calc(100vw - 16px))}#szTall{flex-wrap:wrap}#szCells{width:250px!important;font-size:14px!important}#szTall small{flex-basis:100%;color:#666;font-size:11px}
+#tallSeg[hidden]{display:none}.tools #tallSeg{flex:1 1 100%;order:9}.tools #tallSeg button{white-space:nowrap;padding:0 6px;min-width:0}
 #paper .pm{cursor:pointer}#paper .pm:hover circle{fill:#e4002b}#paper .pm:hover path{stroke:#fff}
 #szPop{color-scheme:light;color:#111;position:fixed;z-index:60;display:none;width:max-content;flex-wrap:wrap;box-sizing:border-box;max-width:calc(100vw - 16px);background:#fff;border:2px solid var(--ink);border-radius:8px;padding:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);gap:6px;align-items:center;font-size:13px}
 #szPop.open{display:flex}
@@ -203,7 +206,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
 <link rel="icon" href="icon-192.png">
 </head>
 <body>
-<div id="szPop" role="dialog" aria-label="장 폭 고치기"><span id="szName"></span><span id="szPlain" class="szp"><input id="szIn" type="number" inputmode="numeric" min="100" step="10"><span>mm</span></span><span class="dseg" id="szType" aria-label="장 종류"><button type="button" data-k="door">문짝장</button><button type="button" data-k="drawer">서랍장</button><button type="button" data-k="sink">싱크장</button><button type="button" data-k="dw">식세기</button></span><span id="szCorner" class="szp"><span id="szBl"></span><span>+ 도어</span><input id="szDoor" type="number" inputmode="numeric" min="150" step="10"><span class="dseg" id="szDoors"><button type="button" data-d="1">원도어</button><button type="button" data-d="2">투도어</button></span></span><button type="button" id="szOk">적용</button><button type="button" id="szDel">이 장 빼기</button></div>
+<div id="szPop" role="dialog" aria-label="장 폭 고치기"><span id="szName"></span><span id="szPlain" class="szp"><input id="szIn" type="number" inputmode="numeric" min="100" step="10"><span>mm</span></span><span class="dseg" id="szType" aria-label="장 종류"><button type="button" data-k="door">문짝장</button><button type="button" data-k="drawer">서랍장</button><button type="button" data-k="sink">싱크장</button><button type="button" data-k="dw">식세기</button><button type="button" data-k="mang">망장</button><button type="button" data-k="appl">가전장</button></span><span id="szCorner" class="szp"><span id="szBl"></span><span>+ 도어</span><input id="szDoor" type="number" inputmode="numeric" min="150" step="10"><span class="dseg" id="szDoors"><button type="button" data-d="1">원도어</button><button type="button" data-d="2">투도어</button></span></span><span id="szTall" class="szp"><span class="dseg" id="szTK" aria-label="키큰장 종류"><button type="button" data-k="일반키큰장">일반</button><button type="button" data-k="키큰장">키큰장</button><button type="button" data-k="오븐장">오븐장</button><button type="button" data-k="청소기장">청소기</button><button type="button" data-k="냉장고장">냉장고</button></span><input id="szCells" type="text" aria-label="칸(위→아래)"><small>칸: 위→아래, / 로 나눔. 숫자 없는 칸이 남는 높이를 가져요</small></span><button type="button" id="szOk">적용</button><button type="button" id="szDel">이 장 빼기</button></div>
 <div id="toast" role="alert" aria-live="assertive"><div><b>⚠ 장 사이즈가 총 사이즈를 넘어갔어요</b><span id="toastMsg"></span><span id="toastQ" hidden>장 사이즈를 자동으로 배분할까요? [확인]을 누르면 바로 배분해요.</span></div><div class="tb"><button type="button" id="toastAuto" hidden>확인</button><button type="button" id="toastOk">확인</button></div></div>
 <header>
   <h1>씽크대 도면 생성기<small>주방 / 600용 · 치수만 넣으면 엑셀 도면이 나와요</small></h1>
@@ -275,6 +278,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       <label>상부장고<input id="upperH" inputmode="numeric"></label>
       <label>상부몰딩<input id="molding" inputmode="numeric"></label>
       <label>씽크다리<input id="leg" inputmode="numeric"></label>
+      <label>키큰장 총고<input id="tallH" inputmode="numeric"></label>
       <label>띄우기<input id="gap" inputmode="numeric"></label>
       <label>싱크 모듈 폭<input id="sinkW" inputmode="numeric"></label>
       <label>후드<select id="hood"><option>한샘매입후드</option><option>슬라이드후드</option><option>시리우스매입후드</option><option>없음</option></select></label>
@@ -301,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 o</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 p</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -320,7 +324,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <label class="v3sel">도어<select id="r3door"><option value="auto">정보란대로</option><option value="oak">내추럴 오크</option><option value="walnut">월넛</option><option value="white">화이트</option><option value="sand">샌드 베이지</option><option value="twotone">투톤(하부 화이트·상부 월넛)</option></select></label>
     <label class="v3sel">벽 마감<select id="r3splash"><option value="tile">화이트 타일</option><option value="marble">대리석</option><option value="none">벽 그대로</option></select></label>
   </div>
-  <div class="tools"><span id="lTool">도면 클릭으로 넣기</span><div class="seg" id="toolSeg" role="group" aria-labelledby="lTool"><button type="button" data-tool="sink">싱크장</button><button type="button" data-tool="cook">쿡탑</button><button type="button" data-tool="corner">멍장</button></div><button type="button" class="btn" id="zoomBtn" aria-pressed="false">도면 크게</button><button type="button" class="btn" id="autoFit" hidden><span class="lg">넘어간 만큼 장 사이즈 </span>자동 배분</button></div>
+  <div class="tools"><span id="lTool">도면 클릭으로 넣기</span><div class="seg" id="toolSeg" role="group" aria-labelledby="lTool"><button type="button" data-tool="sink">싱크장</button><button type="button" data-tool="cook">쿡탑</button><button type="button" data-tool="corner">멍장</button><button type="button" data-tool="tall">키큰장</button></div><div class="seg" id="tallSeg" role="group" aria-label="넣을 키큰장 종류" hidden><button type="button" data-k="일반키큰장">일반키큰장</button><button type="button" data-k="키큰장">키큰장</button><button type="button" data-k="오븐장">오븐장</button><button type="button" data-k="청소기장">청소기장</button><button type="button" data-k="냉장고장">냉장고장</button></div><button type="button" class="btn" id="zoomBtn" aria-pressed="false">도면 크게</button><button type="button" class="btn" id="autoFit" hidden><span class="lg">넘어간 만큼 장 사이즈 </span>자동 배분</button></div>
     <div id="paper"></div>
   <div id="three"></div>
   <p class="hint" id="hint3" hidden>마우스로 끌면 돌아가고, 휠(손가락 두 개)로 확대·축소, 오른쪽 버튼으로 끌면 옮겨져요. 치수나 모듈을 바꾸면 바로 반영돼요.</p>
@@ -1761,6 +1765,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const blindAtA = (runName, m) => /^side/.test(runName) || (runName === 'main' && (both ? m.label === '좌멍' : K === 'L'));
       const blindAtB = (runName, m) => runName === 'main' && (both ? m.label === '우멍' : K === 'R');
       let seed = 1;
+      // 런 앞(뒤) 끝 키큰장 폭(바깥 마감 포함): 상판·벽 마감·상부몰딩은 그만큼 빼고
+      const tallW = (run, back) => { let w = 0; for (const m of back ? [...run].reverse() : run) { if (!(m.t === 'tall' || m.t === 'tallU' || m.tallEnd)) break; w += m.w; } return w; };
 
       // 박스: 런 좌표(a~b: 런 방향, d0~d1: 벽에서 앞쪽, y0~y1) → 월드
       const map = (run, a, b, d0, d1) => {
@@ -1826,13 +1832,13 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const splashTop = noU ? TOP + 550 : upperBot;
       if (splashM && !noL) {
         const uOff = plan.alignRight ? W - Wu : 0;
-        box('main', noU ? 0 : Math.min(0, uOff), noU ? W : Math.max(W, uOff + Wu), 0, 3, TOP, splashTop, splashM);
+        box('main', (noU ? 0 : Math.min(0, uOff)) + tallW(plan.lowerRun), (noU ? W : Math.max(W, uOff + Wu)) - tallW(plan.lowerRun, true), 0, 3, TOP, splashTop, splashM);
         if (isL) {
-          const sl = plan.sideRun.reduce((s, m) => s + m.w, 0);
+          const sl = plan.sideRun.reduce((s, m) => s + m.w, 0) - tallW(plan.sideRun, true);
           box('side', -(plan.sideStart ?? LD), sl, 0, 3, TOP, plan.sideUpperRun && !noU ? upperBot : TOP + 550, splashM);
         }
         if (isU) {
-          const sl = plan.side2Run.reduce((s, m) => s + m.w, 0);
+          const sl = plan.side2Run.reduce((s, m) => s + m.w, 0) - tallW(plan.side2Run, true);
           box('side2', -(plan.side2Start ?? LD), sl, 0, 3, TOP, plan.side2UpperRun && !noU ? upperBot : TOP + 550, splashM);
         }
       }
@@ -1846,17 +1852,62 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         box(run, a + 1, b - 1, front + DOOR - 6, front + DOOR + 0.5, y - 22, y - 2, DARK, { edges: false });
       }
 
+      // ── 키큰장 ── 칸은 SinkGen.tallCells(위→아래). 가전 칸은 검은 유리, 도어 칸은 문짝
+      function tall3d(runName, m, a, b, front, tBody, tallTop) {
+        const G = root.SinkGen;
+        const fridge = m.kind === '냉장고장';
+        const y0 = fridge ? 0 : legH;
+        const cells = G && G.tallCells ? G.tallCells(m, tBody - y0) : [{ name: '도어', h: tBody - y0 }];
+        if (fridge) {
+          const FD = 700;                                                                            // 측판 700
+          box(runName, a, a + 20, 0, FD, 0, tallTop, LOW); box(runName, b - 20, b, 0, FD, 0, tallTop, LOW);
+          box(runName, a + 20, b - 20, FD - 20, FD, tBody, tallTop, LOW);                             // 상부몰딩
+          let yy = tBody;
+          for (const c of cells) {
+            const yb = yy - c.h;
+            if (/냉장고/.test(c.name)) {                                                               // 냉장고(은색) — 자리보다 조금 작게
+              box(runName, a + 30, b - 30, 30, FD - 10, 0, Math.min(yy - 30, 1820), STEEL);
+            } else {
+              box(runName, a + 20, b - 20, 0, FD - 20 - DOOR, yb, yy, BODY);
+              leaves(runName, a + 20, b - 20, yb, yy, 1, FD - 20 - DOOR, LOW);
+            }
+            yy = yb;
+          }
+          return;
+        }
+        box(runName, a, b, 0, front, y0, tBody, BODY);
+        box(runName, a, b, front - 20, LD, tBody, tallTop, LOW);                                        // 상부몰딩
+        let yy = tBody;
+        for (const c of cells) {
+          const yb = yy - c.h;
+          if (/전자|렌지|밥솥|오븐|에어|커피/.test(c.name)) {
+            box(runName, a + 20, b - 20, front - 6, front + 2, yb + 20, yy - 20, GLASS, { edges: false });
+            box(runName, a + 4, b - 4, front - 10, front - 6, yb + 2, yy - 2, DARK, { edges: false });
+          } else if (/청소기/.test(c.name)) {
+            box(runName, a + 18, b - 18, front - 2, front, yb + 18, yy - 18, 0x6e6a64, { edges: false });
+          } else if (/서랍/.test(c.name)) {
+            box(runName, a + GAP / 2, b - GAP / 2, front, LD, yb + GAP / 2, yy - GAP / 2, LOW);
+            cchannel(runName, a + GAP / 2, b - GAP / 2, yy - GAP / 2, front);
+          } else leaves(runName, a, b, yb, yy, m.w > 500 && c.h < 900 ? 2 : 1, front, LOW);
+          yy = yb;
+        }
+      }
+
       // ── 하부 런 ──
       function lowerRun(runName, run) {
         let a = 0;
         const isMod = (m) => m.t !== 'end' && m.t !== 'cspace' && m.t !== 'gap';                  // cspace: 측면 코너장 자리(비움)
-        const firstIdx = run.findIndex(isMod);
-        let ia = 0; for (let i = 0; i < firstIdx; i++) ia += run[i].w;
-        const innerLen = run.filter(isMod).reduce((s, m) => s + m.w, 0);
-        box(runName, ia, ia + innerLen, 0, LD - KICK_SET, 0, legH, LOW);       // 걸레
+        // 걸레: 다리 있는 장이 이어진 구간마다(냉장고 자리는 바닥까지라 없음)
+        { let x = 0, s0 = null; for (const m of [...run, { t: 'end', w: 0, stop: true }]) { const leg = isMod(m) && m.kind !== '냉장고장'; if (leg && s0 == null) s0 = x; if ((!leg && (m.w > 0 || m.stop)) && s0 != null) { box(runName, s0, x, 0, LD - KICK_SET, 0, legH, LOW); s0 = null; } x += m.w; } }
         const bodyTop = TOP - CT, front = LD - DOOR;
+        const tallTop = o.tallH || CEIL, tBody = tallTop - o.molding;                                    // 키큰장 총고(몰딩 포함) · 몸 윗선
         for (const m of run) {
           const b = a + m.w;
+          if (m.tallEnd) {                                                                          // 키큰장 바깥 마감: 바닥~총고
+            if (m.w > 0) { if (m.wall) box(runName, a, b, front - 40, LD, 0, tallTop, LOW); else box(runName, a, b, 0, LD, 0, tallTop, LOW); }
+            a = b; continue;
+          }
+          if (m.t === 'tall') { tall3d(runName, m, a, b, front, tBody, tallTop); a = b; continue; }
           if (m.t === 'end') {
             if (m.w > 0) {
               if (m.wall) box(runName, a, b, front - 40, LD, 0, bodyTop, LOW);
@@ -1875,6 +1926,12 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
             cchannel(runName, a + GAP / 2, b - GAP / 2, y1 - GAP / 2, front);
           } else if (m.t === 'open') {
             box(runName, a + 18, b - 18, front - 2, front, y0 + 18, y1 - 18, 0x6e6a64, { edges: false });
+          } else if (m.t === 'appl') {                                                                 // 하부 가전장: 가전 칸(유리 앞면)
+            const n = Math.max(1, String(m.label || '').split('/').filter((x) => x.trim()).length || 2), h = (y1 - y0) / n;
+            for (let i = 0; i < n; i++) { const yb = y1 - (i + 1) * h; box(runName, a + 14, b - 14, front - 4, front + 6, yb + 14, yb + h - 14, GLASS, { edges: false }); box(runName, a + 4, b - 4, front - 8, front - 4, yb + 4, yb + h - 4, DARK, { edges: false }); }
+          } else if (m.t === 'mang') {
+            leaves(runName, a, b, y0, y1, 1, front, LOW);
+            cchannel(runName, a + GAP / 2, b - GAP / 2, y1 - GAP / 2, front);
           } else {
             const n = m.t === 'door1' ? 1 : m.t === 'corner' ? (m.doors || (m.w - 600 <= 500 ? 1 : 2)) : 2;
             // 코너장(멍): 가려지는 600은 막힌 판. 정면이면 코너 쪽 끝, 측면이면 런 시작(벽 모서리) 쪽
@@ -1893,9 +1950,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       if (isU) lowerRun('side2', plan.side2Run);
 
       // 상판
-      box('main', 0, W, 0, CT_D, TOP - CT, TOP, TOPM);
-      if (isL) box('side', CT_D - LD, plan.sideRun.reduce((s, m) => s + m.w, 0), 0, CT_D, TOP - CT, TOP, TOPM);
-      if (isU) box('side2', CT_D - LD, plan.side2Run.reduce((s, m) => s + m.w, 0), 0, CT_D, TOP - CT, TOP, TOPM);
+      box('main', tallW(plan.lowerRun), W - tallW(plan.lowerRun, true), 0, CT_D, TOP - CT, TOP, TOPM);
+      if (isL) box('side', CT_D - LD, plan.sideRun.reduce((s, m) => s + m.w, 0) - tallW(plan.sideRun, true), 0, CT_D, TOP - CT, TOP, TOPM);
+      if (isU) box('side2', CT_D - LD, plan.side2Run.reduce((s, m) => s + m.w, 0) - tallW(plan.side2Run, true), 0, CT_D, TOP - CT, TOP, TOPM);
 
       // 싱크볼·수전, 쿡탑
       let cookDone = false;
@@ -1942,11 +1999,12 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         // 측면 상부 멍장이 덮는 코너 자리(cspace)는 비우고, 몰딩도 그 자리는 빼고
         const csA = run[0] && run[0].t === 'cspace' ? run[0].w : 0;
         const csB = run[run.length - 1] && run[run.length - 1].t === 'cspace' ? run[run.length - 1].w : 0;
-        box(runName, offset + csA, offset + total - csB, UD - DOOR - 20, UD, upperTop, CEIL, UP);             // 상부몰딩
-        if (P) box(runName, offset + 20, offset + total - 20, UD - 60, UD - 40, upperBot - 8, upperBot - 1, { m: mat('led', () => new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: lin(0xfff1d6), emissiveIntensity: 1.2 })) }, { edges: false });
+        const tA = tallW(run), tB = tallW(run, true);                                                     // 키큰장 자리는 키큰장이 몰딩까지
+        box(runName, offset + Math.max(csA, tA), offset + total - Math.max(csB, tB), UD - DOOR - 20, UD, upperTop, CEIL, UP);             // 상부몰딩
+        if (P) box(runName, offset + tA + 20, offset + total - tB - 20, UD - 60, UD - 40, upperBot - 8, upperBot - 1, { m: mat('led', () => new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: lin(0xfff1d6), emissiveIntensity: 1.2 })) }, { edges: false });
         for (const m of run) {
           const b = a + m.w;
-          if (m.t === 'cspace') { a = b; continue; }
+          if (m.t === 'cspace' || m.t === 'tallU' || m.tallEnd) { a = b; continue; }
           if (m.t === 'end') {
             if (m.w > 0) {
               if (m.wall) box(runName, a, b, front - 40, UD, upperBot, upperTop, UP);
@@ -2097,6 +2155,13 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     upperMods: '',
     sideMods: '',
     sideUpperMods: '',
+    // 키큰장·냉장고장: 런 끝(벽·오픈 쪽)에 붙는 키 큰 장. "600키큰장, 990냉장고장" = 폭 + 종류. [칸/칸] 은 위에서 아래로(숫자 없는 칸이 나머지)
+    // 종류: 오븐장(전자렌지장) · 키큰장(전자레인지 칸) · 일반키큰장(도어만) · 청소기장 · 냉장고장(폭 = 냉장고 자리 + 측판 20×2)
+    tallL: '',               // 정면 왼쪽 끝(왼쪽→오른쪽 순서)
+    tallR: '',               // 정면 오른쪽 끝(왼쪽→오른쪽 순서)
+    tallS: '',               // 측면 끝(ㄱ자 측면, ㄷ자 오른쪽 측면. 코너→바깥 순서)
+    tallS2: '',              // ㄷ자 왼쪽 측면 끝(코너→바깥 순서)
+    tallH: 2300,             // 키큰장·냉장고장 총고(상부몰딩 포함). 몸고 = 총고 − 상부몰딩
     info: {
       company: '㈜ 웰펀라이프',
       거래선: '', 납기: '', 담당자: '', hp: '', 시공주소: '',
@@ -2128,9 +2193,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     o.info = Object.assign({}, DEFAULTS.info, (input && input.info) || {});
     if (!(input && input.info && input.info.후드) && o.hood) o.info.후드 = o.hood;
     for (const k of ['W', 'Wu', 'side', 'sideUpper', 'cornerW', 'cornerDoor', 'blindDoor', 'upperCornerDoor', 'upperH', 'molding', 'leg', 'gap', 'offMain', 'offSide', 'sinkW', 'cookAt', 'sideCookAt', 'sinkAt', 'sideSinkAt',
-      'side2', 'side2Upper', 'offSide2', 'side2CookAt', 'side2SinkAt'])
+      'side2', 'side2Upper', 'offSide2', 'side2CookAt', 'side2SinkAt', 'tallH'])
       o[k] = num(o[k], DEFAULTS[k]);
-    for (const k of ['side2Mods', 'side2UpperMods']) o[k] = String(o[k] || '');
+    for (const k of ['side2Mods', 'side2UpperMods', 'tallL', 'tallR', 'tallS', 'tallS2']) o[k] = String(o[k] || '');
     // only: 'upper'(상부장만) | 'lower'(하부장만). 형태는 그대로 계산하고(후드 자리는 쿡탑을 따라감) 도면·자재에서 없는 쪽만 뺌
     o.noLower = o.only === 'upper' || o.layout === '없음';
     if (o.layout === '없음') { o.layout = '일자'; if (!['일자', 'ㄱ자', 'ㄷ자'].includes(o.upperLayout)) o.upperLayout = '일자'; }
@@ -2241,10 +2306,13 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   /** 런 사이 띄움 자리(대리석 650 등으로 장을 벽에서 띄워 생긴 길이) */
   const gapPiece = (w) => ({ w, t: 'gap', label: `띄움${w}` });
   const NOMOD = (m) => m.t === 'end' || m.t === 'cspace' || m.t === 'gap';
+  const TALLT = (m) => m.t === 'tall' || m.t === 'tallU' || !!m.tallEnd;   // 키큰장(정면·측면 끝): 런 모듈 칸 순서에서 뺌
+  /** 런 앞(또는 뒤) 끝의 키큰장 폭 합(바깥 마감재 포함) */
+  const tallW = (run, back) => { let w = 0; for (const m of back ? [...run].reverse() : run) { if (!TALLT(m)) break; w += m.w; } return w; };
 
   const TYPE_WORDS = [
     ['좌멍', 'corner'], ['우멍', 'corner'], ['멍', 'corner'], ['서랍장', 'drawer', 1], ['서랍', 'drawer'], ['싱크장', 'sink', 1], ['싱크', 'sink'],   // 서랍장·싱크장 = 더 넣은 장(plain: 쿡탑 없음 / 싱크장 버튼으로 안 옮김)
-    ['식세기', 'dw'], ['오픈', 'open'], ['후드', 'hood'], ['문1', 'door1'], ['문2', 'door2'],
+    ['식세기', 'dw'], ['망장', 'mang'], ['가전장', 'appl'], ['오픈', 'open'], ['후드', 'hood'], ['문1', 'door1'], ['문2', 'door2'],
     ['외문', 'door1'], ['양문', 'door2'],
   ];
   const autoDoor = (w) => (w <= 500 ? 'door1' : 'door2');
@@ -2310,6 +2378,119 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   const upperSideCorner = (o) => /멍/.test(o.sideUpperMods) || (o.upperCornerIn === 'side' && !/멍/.test(o.upperMods));
   /** 직접 입력한 상부 모듈: 멍은 상부 멍(막힌 320) */
   const upperParse = (str) => parseMods(str).map((m) => (m.t === 'corner' ? { ...m, bl: SIDE_UPPER_OVERLAP } : m));
+
+  // ───────────────────────── 키큰장·냉장고장 ─────────────────────────
+  // 런 끝에 붙어 상부·하부를 한꺼번에 차지하는 키 큰 장. 씽크대 런은 그 폭(+ 바깥 마감재)만큼 짧아지고, 키큰장 쪽 끝은 마감재 없이 붙음
+  const TALL_D = 570;              // 키큰장 몸통 깊이(바깥 측판 EP = 600)
+  const FRIDGE_EP = 700;           // 냉장고장 측판 깊이
+  const TALL_KINDS = [             // [종류, 기본 칸(위→아래)]
+    ['일반키큰장', '도어/도어1000'],
+    ['키큰장', '푸쉬도어/전자레인지400/밥솥400/도어800'],
+    ['오븐장', '푸쉬도어/전자레인지400/밥솥400/오븐400/서랍250'],
+    ['청소기장', '도어/청소기500'],
+    ['냉장고장', '상부장400/냉장고'],
+  ];
+  const TALL_ALIAS = [['전자렌지장', '오븐장'], ['전자레인지장', '오븐장'], ['일반 키큰장', '일반키큰장'], ['일반키큰수납장', '일반키큰장'], ['키큰수납장', '일반키큰장'], ['수납장', '일반키큰장']];
+  const APPL = /전자|렌지|밥솥|오븐|에어|파니니|커피/;     // 가전 칸(전자렌지프레임)
+  const tallCellDefault = (kind) => (TALL_KINDS.find(([n]) => n === kind) || TALL_KINDS[1])[1];
+  /** "600키큰장, 990냉장고장[상부장450/냉장고]" → 모듈 배열 */
+  function parseTalls(str) {
+    const out = [];
+    for (const tok of String(str || '').split(/[,，\n]+/)) {
+      let t = tok.trim();
+      if (!t) continue;
+      for (const [a, b] of TALL_ALIAS) t = t.replace(a, b);
+      const m = t.match(/^(\d[\d,]*)\s*([^\[\s]*)\s*(?:\[(.*)\])?/);
+      if (!m) continue;
+      const w = Number(m[1].replace(/,/g, ''));
+      if (!(w > 0)) continue;
+      const k = TALL_KINDS.find(([n]) => m[2].startsWith(n)) || TALL_KINDS[1];
+      out.push({ w, t: 'tall', kind: k[0], label: k[0], cells: m[3] && m[3].trim() ? m[3].trim() : k[1] });
+    }
+    return out;
+  }
+  const tallStr = (list) => list.map((m) => `${m.w}${m.kind}${m.cells && m.cells !== tallCellDefault(m.kind) ? `[${m.cells}]` : ''}`).join(', ');
+  const isFridge = (m) => !!m && m.t === 'tall' && m.kind === '냉장고장';
+  /** 키큰장 칸 높이를 정하는 몸 높이: 총고 − 상부몰딩 − 조절다리(냉장고장은 바닥까지라 다리 없음) */
+  const tallBody = (o, m) => o.tallH - o.molding - (isFridge(m) ? 0 : o.leg);
+  /** 칸 글자 → [{ name, h }] (위→아래). 숫자 없는 칸이 남는 높이를 나눠 가짐(10 단위, 끝수는 마지막) */
+  function tallCells(m, body) {
+    const a = String(m.cells || '').split('/').map((x) => x.trim()).filter(Boolean).map((x) => {
+      const mm = x.match(/^(.*?)\s*(\d+)\s*$/);
+      return mm ? { name: mm[1].trim() || '도어', h: Number(mm[2]) } : { name: x, h: null };
+    });
+    if (!a.length) a.push({ name: '도어', h: null });
+    const fixed = a.reduce((v, c) => v + (c.h || 0), 0), free = a.filter((c) => c.h == null), rest = body - fixed;
+    if (free.length) { const each = Math.floor(rest / free.length / 10) * 10; free.forEach((c, i) => { c.h = i === free.length - 1 ? rest - each * (free.length - 1) : each; }); }
+    else if (rest) a[0].h += rest;   // 숫자를 다 적었으면 맨 위 칸이 차이를 받음
+    return a;
+  }
+  /** 가전 칸 높이 합(전자렌지프레임 세로) */
+  const tallFrame = (o, m) => tallCells(m, tallBody(o, m)).filter((c) => APPL.test(c.name)).reduce((v, c) => v + c.h, 0);
+  /** 하부 가전장 칸 이름(위→아래) */
+  const applNames = (m) => String(m.label || '').split('/').map((x) => x.trim()).filter(Boolean).concat(m.label ? [] : ['전자레인지', '전기오븐']);
+  const APPL_CELL = 390;           // 하부 가전장 가전 칸 높이(전자렌지프레임 세로 = 칸 수 × 390)
+  let curTall = null;              // 지금 그리는 도면의 키큰장(주의 글자에 '키큰장 자리를 뺀 길이'로 쓰려고)
+  /** 키큰장을 넣을 수 있는 끝인지(정면은 코너가 아닌 끝, 측면은 측면 하부가 있을 때) */
+  function tallOK(o, X) {
+    const K = o.corner === 'L' ? 'L' : 'R';
+    if (X === 'L' || X === 'R') return (o.layout === '일자' || (o.layout === 'ㄱ자' && X !== K)) && (o.upperLayout === '일자' || (o.upperLayout === 'ㄱ자' && X !== K));
+    return X === 'S' ? o.layout !== '일자' : o.layout === 'ㄷ자';
+  }
+  /** 계산 전: 키큰장 자리만큼 런 길이를 줄이고 그쪽 끝을 마감재 없는 벽으로. 돌려준 것으로 계산 뒤 다시 붙임 */
+  function applyTalls(o, warn) {
+    const g = { list: [] };
+    if (!['tallL', 'tallR', 'tallS', 'tallS2'].some((k) => String(o[k] || '').trim())) return g;
+    if (o.noLower || o.noUpper) { warn.push('상부장만·하부장만 도면에는 키큰장·냉장고장을 그리지 않아요.'); return g; }
+    g.orig = {};
+    for (const k of ['W', 'Wu', 'side', 'sideUpper', 'side2', 'side2Upper', 'cookAt', 'sinkAt', 'leftEnd', 'rightEnd', 'leftFin', 'rightFin', 'leftFinU', 'rightFinU',
+      'sideEnd', 'sideFin', 'sideFinU', 'side2End', 'side2Fin', 'side2FinU']) g.orig[k] = o[k];
+    const nm = { L: '정면 왼쪽 끝', R: '정면 오른쪽 끝', S: o.layout === 'ㄷ자' ? '오른쪽 측면 끝' : '측면 끝', S2: '왼쪽 측면 끝' };
+    for (const X of ['L', 'R', 'S', 'S2']) {
+      const mods = parseTalls(o['tall' + X]);
+      if (!mods.length) continue;
+      const main = X === 'L' || X === 'R';
+      if (!tallOK(o, X)) { warn.push(`${nm[X]}은 ${main ? '코너(멍장) 자리라서' : '측면 하부가 없어서'} 키큰장·냉장고장을 넣지 않았어요.`); continue; }
+      const ek = main ? (X === 'L' ? 'left' : 'right') : X === 'S' ? 'side' : 'side2';
+      const outer = { ...endPiece(o[ek + 'End'], o[ek + 'Fin']), tallEnd: true, fixed: true };
+      const lenK = main ? 'W' : X === 'S' ? 'side' : 'side2', upK = X === 'S' ? 'sideUpper' : 'side2Upper';
+      const tw = sum(mods), off = tw + outer.w;
+      if (o[lenK] - off < (main ? 600 : LOWER_DEPTH)) { warn.push(`${nm[X]} 키큰장·냉장고장(${fmt(tw)})이 길이에 비해 너무 넓어서 넣지 않았어요.`); continue; }
+      if (main) { if (o.Wu > 0 && o.Wu !== o.W) warn.push('정면 끝에 키큰장이 있으면 상부 총폭은 하부와 같게 그려요.'); o.Wu = 0; }
+      else if (o[upK] > 0 && o[upK] !== o[lenK]) warn.push(`${nm[X].replace(' 끝', '')}에 키큰장이 있으면 측면 상부 길이는 하부와 같게 그려요.`);
+      o[lenK] -= off;
+      if (!main && o[upK] > 0) o[upK] = o[lenK];
+      o[ek + 'End'] = '벽'; o[ek + 'Fin'] = 0; o[ek + 'FinU'] = 0;
+      if (X === 'L') { if (o.cookAt > 0) o.cookAt = Math.max(1, o.cookAt - off); if (o.sinkAt > 0) o.sinkAt = Math.max(1, o.sinkAt - off); }
+      for (const m of mods) {
+        const body = tallBody(o, m), cs = tallCells(m, body);
+        if (cs.some((c) => c.h < 100)) warn.push(`${nm[X]} ${fmt(m.w)} ${m.kind} 칸 높이 합이 몸 높이(${fmt(body)})보다 커요. 칸 높이를 확인해 주세요.`);
+      }
+      g.list.push({ X, mods, outer, off, nm: nm[X] });
+    }
+    return g;
+  }
+  /** 계산 뒤: 줄인 런 끝에 키큰장(하부 런 = 'tall', 상부 런 = 'tallU' 자리)과 바깥 마감재를 붙이고 길이를 되돌림 */
+  function attachTalls(o, plan, g) {
+    if (!g.list.length) return;
+    for (const { X, mods, outer } of g.list) {
+      mods.forEach((m, i) => { m.tx = X; m.ti = i; });
+      const up = () => [...mods.map((m) => ({ ...m, t: 'tallU' }))];
+      const mark = (r, atStart) => { const e = r && r[atStart ? 0 : r.length - 1]; if (e && e.t === 'end') e.tallIn = true; };
+      mark(X === 'L' || X === 'R' ? plan.lowerRun : X === 'S' ? plan.sideRun : plan.side2Run, X === 'L');
+      mark(X === 'L' || X === 'R' ? plan.upperRun : X === 'S' ? plan.sideUpperRun : plan.side2UpperRun, X === 'L');
+      if (X === 'L') { plan.lowerRun.unshift(outer, ...mods); if (plan.upperRun) plan.upperRun.unshift({ ...outer }, ...up()); }
+      else if (X === 'R') { plan.lowerRun.push(...mods, outer); if (plan.upperRun) plan.upperRun.push(...up(), { ...outer }); }
+      else {
+        const lr = X === 'S' ? plan.sideRun : plan.side2Run, ur = X === 'S' ? plan.sideUpperRun : plan.side2UpperRun;
+        lr.push(...mods, outer);
+        if (ur) ur.push(...up(), { ...outer });
+      }
+    }
+    Object.assign(o, g.orig);
+    if (g.list.some((T) => T.X === 'L' || T.X === 'R')) { plan.Wu = o.W; plan.alignRight = false; }
+    plan.talls = g.list;
+  }
 
   // ───────────────────────── 모듈 구성 ─────────────────────────
   /** 길이 len 안에서 서랍(600) 시작점: at(쿡탑 중심) 기준, 양옆 자투리는 0 또는 150 이상 */
@@ -2892,7 +3073,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   function check(run, total, name, warn, totalText) {
     const s = sum(run), d = s - total;
     if (!d) return;
-    const tt = totalText || `총 사이즈(${fmt(total)})`;
+    const tx = /왼쪽 측면/.test(name) ? ['S2'] : /측면/.test(name) ? ['S'] : ['L', 'R'];
+    const tallCut = curTall && curTall.list.some((T) => tx.includes(T.X));
+    const tt = totalText ? (tallCut ? totalText.replace('(', '(키큰장 자리를 뺀 ') : totalText) : tallCut ? `키큰장 자리를 뺀 길이(${fmt(total)})` : `총 사이즈(${fmt(total)})`;
     const inc = run.some((m) => m.t === 'end' && m.w > 0) ? '몰딩·EP 포함 ' : '';
     if (d > 0) {
       const msg = `${name} 장 사이즈 합(${inc}${fmt(s)})이 ${tt}보다 ${fmt(d)}mm 넘어갔어요.`;
@@ -2903,7 +3086,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
 
   // ───────────────────────── 자재(노트) ─────────────────────────
   /** 걸레받이 재단 대상: 끝 마감재를 뺀 하부 모듈 폭 */
-  const kickWidths = (run) => run.filter((m) => !NOMOD(m)).map((m) => m.w);
+  const kickWidths = (run) => run.filter((m) => !NOMOD(m) && !isFridge(m)).map((m) => m.w);   // 냉장고 자리는 걸레 없음
   /** 상부몰딩 재단 대상: 끝 마감재까지 포함(끝판 폭은 옆 모듈에 붙여 이음이 끝판에 오지 않게) */
   function moldWidths(run) {
     const w = [];
@@ -2974,12 +3157,29 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const openUpper = uruns.flat().filter((m) => m.t === 'end' && !m.wall && m.w > 0).length;
     const ep = new Map();
     const add = (k) => ep.set(k, (ep.get(k) || 0) + 1);
-    for (const m of runs.flat()) if (m.t === 'end' && m.w > 0) add(m.wall ? `${MOLD_EP_W} * ${LOWER_EP[1]}` : `${LOWER_EP[0]} * ${LOWER_EP[1]}`);
-    for (const m of uruns.flat()) if (m.t === 'end' && m.w > 0) add(m.wall ? `${MOLD_EP_W} * ${fmt(o.upperH + UPPER_EP_ADD)}` : `${UPPER_EP_D} * ${fmt(o.upperH + UPPER_EP_ADD)}`);
+    for (const m of runs.flat()) if (m.t === 'end' && m.w > 0 && !m.tallEnd) add(m.wall ? `${MOLD_EP_W} * ${LOWER_EP[1]}` : `${LOWER_EP[0]} * ${LOWER_EP[1]}`);
+    for (const m of uruns.flat()) if (m.t === 'end' && m.w > 0 && !m.tallEnd) add(m.wall ? `${MOLD_EP_W} * ${fmt(o.upperH + UPPER_EP_ADD)}` : `${UPPER_EP_D} * ${fmt(o.upperH + UPPER_EP_ADD)}`);
+    // 키큰장: 바깥 끝 측판(오픈 = EP 600, 벽 = 몰딩 160) × 총고, 냉장고장은 양쪽 측판 700 × 총고
+    const frames = new Map(), mang = new Map();
+    const cnt = (mp, k) => mp.set(k, (mp.get(k) || 0) + 1);
+    for (const T of plan.talls || []) {
+      if (T.outer.w > 0) add(T.outer.wall ? `${MOLD_EP_W} * ${fmt(o.tallH)}` : `${TALL_D + 30} * ${fmt(o.tallH)}`);
+      for (const m of T.mods) {
+        if (isFridge(m)) { add(`${FRIDGE_EP} * ${fmt(o.tallH)}`); add(`${FRIDGE_EP} * ${fmt(o.tallH)}`); }
+        const fh = tallFrame(o, m);
+        if (fh > 0) cnt(frames, `${fmt(m.w)} * ${fmt(fh)}`);
+      }
+    }
+    for (const m of runs.flat()) {
+      if (m.t === 'appl') { const n = applNames(m).filter((x) => APPL.test(x)).length; if (n) cnt(frames, `${fmt(m.w)} * ${fmt(n * APPL_CELL)}`); }
+      if (m.t === 'mang') cnt(mang, `${fmt(m.w)}용`);
+    }
     return {
       molding: { h: o.molding + 20, ...plan.moldCut },
       geolle: { h: o.leg, ...plan.kickCut },
       ep: [...ep.entries()],
+      frames: [...frames.entries()],
+      mang: [...mang.entries()],
     };
   }
 
@@ -3012,6 +3212,10 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   function build(input) {
     const o = merge(input);
     const warn = [];
+    const TL = applyTalls(o, warn);          // 키큰장 자리만큼 런을 줄여서 계산하고, 계산 뒤 다시 붙임
+    curTall = TL.list.length ? TL : null;
+    let tallTop = 0;
+    const tallEd = [];                       // 웹 화면: 키큰장 고치기 자리                         // 키큰장 윗선(정면 상부 윗선) — 상부를 그린 뒤 정함
     const plan = o.layout === 'ㄷ자' ? planU(o, warn) : o.upperLayout === 'ㄷ자' ? planMixU(o, warn) : o.layout === 'ㄱ자' ? planL(o, warn) : planStraight(o, warn);
     openEp20(plan.lowerRun, '하부', warn); openEp20(plan.upperRun, '상부', warn);
     const isU = o.layout === 'ㄷ자' || o.upperLayout === 'ㄷ자';   // ㄷ자 그림(양쪽 측면). 하부 일자·ㄱ자 + 상부 ㄷ자도
@@ -3027,12 +3231,15 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const vis = len - st - (e.t === 'end' ? e.w : 0);
       check(su.filter((m) => m.t !== 'end'), vis, `${nm} 상부`, warn, `${nm} 상부에 들어갈 길이(${fmt(vis)} = ${fmt(len)}${st ? ` - 코너 ${st}` : ''}${e.w ? ` - ${e.label || e.w}` : ''})`);
     }
+    attachTalls(o, plan, TL);
+    curTall = null;
     {
       const lows = o.noLower ? [] : [plan.lowerRun, plan.sideRun, plan.side2Run].filter(Boolean);
       const ups = o.noUpper ? [] : [plan.upperRun, plan.sideUpperRun, plan.side2UpperRun].filter(Boolean);
-      const openUp = ups.flat().filter((m) => m.t === 'end' && !m.wall && m.w > 0).length;
+      const openUp = ups.flat().filter((m) => m.t === 'end' && !m.wall && m.w > 0 && !m.tallEnd).length;
+      const openT = ups.flat().filter((m) => m.t === 'end' && !m.wall && m.w > 0 && m.tallEnd).length;   // 키큰장 오픈 끝: 몰딩 옆면 = 키큰장 깊이
       plan.kickCut = planCuts(lows.map(kickWidths), []);
-      plan.moldCut = planCuts(ups.map(moldWidths), Array(openUp).fill(UPPER_EP_D));
+      plan.moldCut = planCuts(ups.map(moldWidths), [...Array(openUp).fill(UPPER_EP_D), ...Array(openT).fill(TALL_D + 30)]);
       lows.forEach((r, i) => { r.kick = plan.kickCut.runs[i]; });
       if (o.noLower) for (const r of [plan.lowerRun, plan.sideRun, plan.side2Run]) if (r) r.kick = null;
     }
@@ -3079,6 +3286,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const isL = o.layout === 'ㄱ자' || isU;   // 측면(세로) 띠가 있음. ㄷ자는 양쪽
     const pt = parts(o, plan);
     // 노트(자재) 줄들. null = 빈 줄
+    // 측면 끝 키큰장은 위에서 본 띠로만 그려지므로 칸 구성을 노트에(위→아래)
+    const sideTalls = (plan.talls || []).filter((T) => T.X === 'S' || T.X === 'S2').flatMap((T) => T.mods.flatMap((m) =>
+      [`${fmt(m.w)} ${m.kind}${T.X === 'S2' ? '(왼쪽 측면)' : ''}`, `  (${tallCells(m, tallBody(o, m)).map((c) => `${c.name} ${fmt(c.h)}`).join('/')})`]));
     function noteLines() {
       const PADN = '                     ';
       const boardLines = (head, b) => {
@@ -3090,6 +3300,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         o.noUpper ? [] : boardLines(`${++no}. 상부몰딩 : `, pt.molding),
         o.noLower ? [] : boardLines(`${++no}. 걸 레 : `, pt.geolle),
         pt.ep.length ? ((n0) => pt.ep.map(([k, n], i) => `${i === 0 ? `${n0}. 측 판(EP) : ` : PADN}${k}   ${n}EA.`))(++no) : [],
+        pt.frames.length ? ((n0) => pt.frames.map(([k, n], i) => `${i === 0 ? `${n0}. 전자렌지프레임 : ` : PADN + '        '}${k}   ${n}EA.`))(++no) : [],
+        pt.mang.length ? ((n0) => pt.mang.map(([k, n], i) => `${i === 0 ? `${n0}. 망 장 : ` : PADN}${k}   ${n}EA.`))(++no) : [],
+        sideTalls.length ? ((n0) => sideTalls.map((t, i) => `${i === 0 ? `${n0}. 측면 키큰장 : ` : PADN}${t}`))(++no) : [],
       ].filter((a) => a.length);
       const rows = [];
       items.forEach((a, i) => { if (i) rows.push(null); rows.push(...a); });
@@ -3164,6 +3377,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     }
     const uh = uhOf(s), lh = lhOf(s), legh = leghOf(s);
     const yL = yU + uh + band;
+    tallTop = yU;
     const totalPx = runW * s;
     const pad = padOf(s);
     const x0 = isU
@@ -3184,8 +3398,12 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     layer = 'U';
     const upPos = drawRunH(plan.upperRun, xUp, yU, uh, 0, true);
     // 상부 클릭 영역(멍장 버튼으로 상부 멍장 위치 정하기)
-    if (isL || hasSU) hits.push({ run: 'umain', x: xUp, y: yU - 4, w: plan.Wu * s, h: uh + 8, mm0: 0, s, axis: 'x' });
-    text(xUp + plan.Wu * s / 2, yU + uh + 16, `상부장고 : ${o.upperH}`, { size: 10 });
+    if (isL || hasSU) { const a = tallW(plan.upperRun), b = tallW(plan.upperRun, true); hits.push({ run: 'umain', x: xUp + a * s, y: yU - 4, w: (plan.Wu - a - b) * s, h: uh + 8, mm0: a, s, axis: 'x' }); }
+    {
+      const ur = plan.upperRun, tw = (arr) => { let w = 0; for (const m of arr) { if (!TALLT(m)) break; w += m.w; } return w; };
+      const a = tw(ur), b = tw([...ur].reverse());
+      text(xUp + (a + (plan.Wu - a - b) / 2) * s, yU + uh + 16, `상부장고 : ${o.upperH}`, { size: 10 });
+    }
     endLabels(plan.upperRun, xUp, yU, uh, isU ? 'B' : isL || hasSU ? K : null);
 
     // 하부(정면)
@@ -3193,7 +3411,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const lowPos = drawRunH(plan.lowerRun, xLow, yL, lh, legh, false);
     {
       // 측면 코너 자리(cspace)는 측면 띠가 덮으므로 정면 클릭 영역에서 뺌
-      const lr = plan.lowerRun, lead = (arr) => { let w = 0; for (const m of arr) { if (m.t !== 'cspace' && m.t !== 'gap') break; w += m.w; } return w; };
+      const lr = plan.lowerRun, lead = (arr) => { let w = 0; for (const m of arr) { if (m.t !== 'cspace' && m.t !== 'gap' && !TALLT(m)) break; w += m.w; } return w; };
       const csL = lead(lr), csR = lead([...lr].reverse());
       hits.push({ run: 'main', x: xLow + csL * s, y: yL - 4, w: (o.W - csL - csR) * s, h: lh + legh + 8, mm0: csL, s, axis: 'x' });
     }
@@ -3203,14 +3421,14 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     // 웹 화면에서 정면 상부·하부 장을 바로 고치는 자리(장 폭 글자, 왼쪽 +/−). i = 끝판·코너 빈자리를 뺀 순서(모듈 칸 순서와 같음)
     const editRun = (run, pos, x, y) => {
       const items = []; let i = 0;
-      for (const p of pos) { if (NOMOD(p.m)) continue; items.push({ i: i++, x: p.x, w: p.w, mw: p.m.w, t: p.m.t, ...cornerInfo(p.m) }); }
+      for (const p of pos) { if (NOMOD(p.m) || TALLT(p.m)) continue; items.push({ i: i++, x: p.x, w: p.w, mw: p.m.w, t: p.m.t, ...cornerInfo(p.m) }); }
       return { run, x, y, items };
     };
     const edit = [editRun('upper', upPos, xUp, yU), editRun('lower', lowPos, xLow, yL)];
     // 측면(세로) 띠: 폭 글자는 띠 바깥 옆, +/− 는 띠 끝(오픈·벽 글자) 아래
     const editRunV = (run, pos, x, w, legW, y0, K = plan.K) => {
       const items = []; let i = 0;
-      for (const p of pos) { if (NOMOD(p.m)) continue; items.push({ i: i++, y: p.y, h: p.h, mw: p.m.w, t: p.m.t, ...cornerInfo(p.m) }); }
+      for (const p of pos) { if (NOMOD(p.m) || TALLT(p.m)) continue; items.push({ i: i++, y: p.y, h: p.h, mw: p.m.w, t: p.m.t, ...cornerInfo(p.m) }); }
       const last = pos[pos.length - 1];
       return { run, v: true, lx: K === 'L' ? x - 8 : x + w + legW + 8, align: K === 'L' ? 'r' : 'l', cx: x + (w + legW) / 2, yEnd: last ? last.y + last.h : y0, items };
     };
@@ -3254,7 +3472,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       if (offMpx) text(stripX + sw / 2, y0 - offMpx / 2, `띄움${plan.offMain}`, { size: 8, bold: false });
       const sp = drawRunV(plan.sideRun, stripX, y0, hS, legh, K, false, cs ? { hide: lh + legh, top: lh } : null);
       edit.push(editRunV('side', sp, stripX, hS, legh, y0));
-      hits.push({ run: 'side', x: stripX - 4, y: y0, w: sw + 8, h: sum(plan.sideRun) * s, mm0: plan.sideStart ?? LOWER_DEPTH, s, axis: 'y' });
+      hits.push({ run: 'side', x: stripX - 4, y: y0, w: sw + 8, h: (sum(plan.sideRun) - tallW(plan.sideRun, true)) * s, mm0: plan.sideStart ?? LOWER_DEPTH, s, axis: 'y' });
       const yEnd = y0 + sum(plan.sideRun) * s;
       // 치수선은 모듈 폭 글자(예: '1,500 좌멍')와 겹치지 않게 그 바깥에
       const dOff = Math.max(62, sideLbW + 34);
@@ -3295,7 +3513,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       // 멍장이 측면 상부에 있으면 벽 모서리부터 그리고, 정면 상부와 겹치는 320은 안쪽 네모로
       const sup = drawRunV(plan.sideUpperRun, sx, sy0, uh, 0, K, true, st ? null : { hide: SIDE_UPPER_OVERLAP * s, top: SIDE_UPPER_OVERLAP * s });
       edit.push(editRunV('uside', sup, sx, uh, 0, sy0));
-      hits.push({ run: 'uside', x: sx - 4, y: sy0, w: uh + 8, h: sum(plan.sideUpperRun) * s, mm0: st, s, axis: 'y' });
+      hits.push({ run: 'uside', x: sx - 4, y: sy0, w: uh + 8, h: (sum(plan.sideUpperRun) - tallW(plan.sideUpperRun, true)) * s, mm0: st, s, axis: 'y' });
       text(sx + uh / 2, st ? yL - 4 : yL - 14, `상부장고 : ${o.upperH}`, { size: 9 });
       dimV(K === 'L' ? sx + uh + 40 : sx - 40, yL + 14, sy0 + sum(plan.sideUpperRun) * s, fmt(o.sideUpper), oneDim ? '' : '(상부)');
       if (!isL && K === 'L') notesX = Math.max(notesX, sx + uh + 80);
@@ -3313,7 +3531,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     nr = Math.min(nr, ROWS - 2 - noteRows.length);
     noteRows.forEach((v, i) => { if (v) cells.push({ c: nc, r: nr + i, v, st: 'note' }); });
 
-    return { o, plan, P, cells, hits, edit, warn, over: warn.over || [], parts: pt, page: { w: PAGE_W, h: PAGE_H, cell: CELL, cols: COLS, rows: ROWS } };
+    return { o, plan, P, cells, hits, edit, tallEdit: tallEd, warn, over: warn.over || [], parts: pt, page: { w: PAGE_W, h: PAGE_H, cell: CELL, cols: COLS, rows: ROWS } };
 
     // ── 하위 그리기 함수 ──
     // 상부장만·하부장만: 없는 쪽(층)의 도형·클릭 자리·고치기 자리를 빼고 위치를 맞춤
@@ -3382,7 +3600,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         if (offMpx) text(stripX + sw / 2, y0 - offMpx / 2, `띄움${plan.offMain}`, { size: 8, bold: false });
         const sp = drawRunV(sd.run, stripX, y0, hS, legh, X, false, cs ? { hide: lh + legh, top: lh } : null);
         edit.push(editRunV(sd.key, sp, stripX, hS, legh, y0, X));
-        hits.push({ run: sd.key, x: stripX - 4, y: y0, w: sw + 8, h: sum(sd.run) * s, mm0: sd.start ?? LOWER_DEPTH, s, axis: 'y' });
+        hits.push({ run: sd.key, x: stripX - 4, y: y0, w: sw + 8, h: (sum(sd.run) - tallW(sd.run, true)) * s, mm0: sd.start ?? LOWER_DEPTH, s, axis: 'y' });
         const yEnd = y0 + sum(sd.run) * s;
         stripBottom = Math.max(stripBottom, yEnd + 52);           // '오픈' 글자, +/− 버튼
         const dOff = Math.max(62, sd.lb + 34);
@@ -3407,7 +3625,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
           const sy0 = yL + st * s;
           const sup = drawRunV(sd.urun, sx, sy0, uh, 0, X, true, st ? null : { hide: SIDE_UPPER_OVERLAP * s, top: SIDE_UPPER_OVERLAP * s });
           edit.push(editRunV(sd.ukey, sup, sx, uh, 0, sy0, X));
-          hits.push({ run: sd.ukey, x: sx - 4, y: sy0, w: uh + 8, h: sum(sd.urun) * s, mm0: st, s, axis: 'y' });
+          hits.push({ run: sd.ukey, x: sx - 4, y: sy0, w: uh + 8, h: (sum(sd.urun) - tallW(sd.urun, true)) * s, mm0: st, s, axis: 'y' });
           text(sx + uh / 2, st ? yL - 4 : yL - 14, `상부장고 : ${o.upperH}`, { size: 9 });
           const suEnd = sy0 + sum(sd.urun) * s;
           dimV(X === 'L' ? sx + uh + 40 : sx - 40, yL + 14, suEnd, fmt(sd.ulen), sd.oneDim ? '' : '(상부)');
@@ -3448,23 +3666,32 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     function drawRunH(run, x, y, h, legH, isUpper) {
       const pos = [];
       let cx = x;
-      // 걸레(다리) 띠: 끝판 사이(측면 코너 자리 cspace 제외)
-      const inner = run.filter((m) => !NOMOD(m));
-      const firstIdx = run.findIndex((m) => !NOMOD(m));
-      let ix = x; for (let i = 0; i < firstIdx; i++) ix += run[i].w * s;
-      const innerW = sum(inner) * s;
-      if (legH > 0) {
-        rect(ix, y + h, innerW, legH, { lw: 0.75 });
+      // 걸레(다리) 띠: 끝판 사이(측면 코너 자리 cspace 제외, 냉장고 자리는 바닥까지라 없음)
+      const legged = (m) => !NOMOD(m) && !isFridge(m);
+      const segs = []; { let cx0 = x; for (const m of run) { if (legged(m)) { const L = segs[segs.length - 1]; if (L && Math.abs(L.x2 - cx0) < 0.01) L.x2 += m.w * s; else segs.push({ x1: cx0, x2: cx0 + m.w * s }); } cx0 += m.w * s; } }
+      // 걸레 재단 좌표(다리 있는 장만 이은 길이) → 도면 x
+      const kx = (k) => { let left = k * s; for (const g of segs) { if (left <= g.x2 - g.x1 + 0.01) return g.x1 + left; left -= g.x2 - g.x1; } return segs.length ? segs[segs.length - 1].x2 : x; };
+      if (legH > 0 && segs.length) {
+        for (const g of segs) rect(g.x1, y + h, g.x2 - g.x1, legH, { lw: 0.75 });
         const kp = run.kick || { pieces: [], joints: [] };
-        for (const j of kp.joints) line(ix + j * s, y + h, ix + j * s, y + h + legH, { lw: 1.5 });
+        for (const j of kp.joints) line(kx(j), y + h, kx(j), y + h + legH, { lw: 1.5 });
         if (kp.pieces.length > 1) {
-          let px = ix;
-          for (const len of kp.pieces) { text(px + len * s / 2, y + h + legH / 2, `걸레 ${fmt(len)}`, { size: 8, bold: false }); px += len * s; }
-        } else text(ix + innerW / 2, y + h + legH / 2, `조절다리${o.leg}`, { size: 9, bold: false });
+          let k = 0;
+          for (const len of kp.pieces) { text((kx(k) + kx(k + len)) / 2, y + h + legH / 2, `걸레 ${fmt(len)}`, { size: 8, bold: false }); k += len; }
+        } else { const g = segs.reduce((a, b) => (b.x2 - b.x1 > a.x2 - a.x1 ? b : a)); text((g.x1 + g.x2) / 2, y + h + legH / 2, `조절다리${o.leg}`, { size: 9, bold: false }); }
       }
       for (const m of run) {
         const w = m.w * s;
-        if (m.t === 'end') {
+        if (m.tallEnd || m.t === 'tallU') {
+          // 키큰장 쪽: 하부 런에서 바닥~상부 윗선까지 한 번에 그림. 상부 런은 폭 글자만
+          if (isUpper) {
+            if (m.w > 0) text(cx + w / 2, y - 10, m.tallEnd ? m.label : fmt(m.w), { size: m.tallEnd ? 8 : 9, bold: !m.tallEnd });
+            if (m.t === 'tallU') tallEd.push({ X: m.tx, i: m.ti, x: cx + 1, y: y - 36, w: Math.max(w - 2, 6), h: 34 });
+          }
+          else if (m.w > 0) rect(cx + (m.wall ? 0 : w * 0.15), tallTop, Math.max(w * (m.wall ? 1 : 0.7), 3), y + h + legH - tallTop, { lw: 0.75 });
+        } else if (m.t === 'tall') {
+          tallFront(m, cx, w, tallTop, y + h, legH);
+        } else if (m.t === 'end') {
           if (m.w > 0) {
             rect(cx + (m.wall ? 0 : w * 0.15), y, Math.max(w * (m.wall ? 1 : 0.7), 3), h + legH, { lw: 0.75 });
             text(cx + w / 2, y - 10, m.label, { size: 8, bold: false });
@@ -3500,7 +3727,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const bodyX = K === 'L' ? x : x + legH;
       const legX = K === 'L' ? x + h : x;
       const kOff = ov ? ov.hide : 0;
-      const inner = sum(run.filter((m) => m.t !== 'end')) * s - kOff;
+      const inner = sum(run.filter((m) => m.t !== 'end' && !TALLT(m))) * s - kOff;
       if (legH > 0) {
         rect(legX, y + kOff, legH, inner, { lw: 0.75 });
         const kp = run.kick || { pieces: [], joints: [] };
@@ -3512,12 +3739,18 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         const tr = ov && first && m.t === 'corner' ? ov : null;
         if (m.t !== 'end') first = false;
         const hh = m.w * s;
-        if (m.t === 'end') {
+        if (m.t === 'tall' || m.t === 'tallU') {
+          // 측면 끝 키큰장: 위에서 본 띠 안에 종류 글자(칸 높이는 노트에), 상부 띠는 같은 자리 표시만
+          rect(x, cy, h + legH, hh, { lw: 1.25, fill: m.t === 'tall' ? (isFridge(m) ? '#eef3fb' : '#fdf4dc') : null });
+          if (m.t === 'tall') { text(x + (h + legH) / 2, cy + hh / 2, hh > 60 ? `${m.kind}` : m.kind.replace('장', ''), { size: 9, rot: 270 }); tallEd.push({ X: m.tx, i: m.ti, x, y: cy, w: h + legH, h: hh }); }
+          else if (hh > 34) text(x + h / 2, cy + hh / 2, m.kind, { size: 8, bold: false, rot: 270 });
+          text(K === 'L' ? x - 8 : x + h + legH + 8, cy + hh / 2, fmt(m.w), { size: 9, align: K === 'L' ? 'r' : 'l' });
+        } else if (m.t === 'end') {
           if (m.w > 0) {
             rect(x, cy + (m.wall ? 0 : hh * 0.15), h + legH, Math.max(hh * (m.wall ? 1 : 0.7), 3), { lw: 0.75 });
             text(K === 'L' ? x - 6 : x + h + legH + 6, cy + hh / 2, m.label, { size: 8, bold: false, align: K === 'L' ? 'r' : 'l' });
           }
-          text(x + (h + legH) / 2, cy + hh + 14, m.wall ? '벽' : '오픈', { size: 9 });
+          if (!m.tallIn) text(x + (h + legH) / 2, cy + hh + 14, m.wall ? '벽' : '오픈', { size: 9 });
         } else {
           moduleV(m, bodyX, cy, h, hh, K, isUpper, tr);
           const lowCorner = m.t === 'corner';   // 멍장은 도어 표기 한 줄 더
@@ -3566,6 +3799,18 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         text(x + w / 2, y + h * 0.6, '식세기', { size: 9, bold: false });
       }
       if (t === 'open') text(x + w / 2, y + h / 2, '오픈', { size: 9, bold: false });
+      if (t === 'mang') {
+        rect(x, y, w, h, { lw: 1.25, fill: '#e8f6e8' });
+        if (w >= 26) { text(x + w / 2, y + h / 2 - 7, '망', { size: 9 }); text(x + w / 2, y + h / 2 + 7, '장', { size: 9 }); }
+        else text(x + w / 2, y + h / 2, '망장', { size: 8, rot: 270 });
+      }
+      if (t === 'appl') {
+        const ns = applNames(m), ch = (h - 4) / ns.length;
+        ns.forEach((nm, i) => {
+          rect(x + 2, y + 2 + i * ch, w - 4, ch, { lw: 0.75, fill: APPL.test(nm) ? '#fde9b8' : null });
+          text(x + w / 2, y + 2 + i * ch + ch / 2, nm, { size: w < 40 ? 7 : 8, bold: false });
+        });
+      }
       if (t === 'hood') {
         text(x + w / 2, y + h * 0.4, m.label || '후드', { size: 8, bold: false });
         rect(x + 6, y + h - 12, w - 12, 6, { lw: 0.75 });
@@ -3584,7 +3829,43 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         const rw = Math.min(w * 0.35, 120 * s * 3);
         rect(m.label === '우멍' ? x + w - 4 - rw : x + 4, y + 4, rw, h - 8, { lw: 0.75 });
       }
-      if (m.label && !['hood', 'corner', 'drawer'].includes(t)) text(x + w / 2, y + h / 2, m.label, { size: 9 });
+      if (m.label && !['hood', 'corner', 'drawer', 'mang', 'appl'].includes(t)) text(x + w / 2, y + h / 2, m.label, { size: 9 });
+    }
+    /** 정면 키큰장: 상부 윗선(top)~바닥. 칸은 몸 높이에 비례, 가전 칸은 노란색. 냉장고장은 측판 20 + 냉장고 자리(점선) + 상부장 */
+    function tallFront(m, x, w, top, bodyBot, legH) {
+      const fr = isFridge(m), bot = fr ? bodyBot + legH : bodyBot;
+      const body = tallBody(o, m), cs = tallCells(m, body), k = (bot - top) / body;
+      if (fr) {
+        const ep = Math.max(20 * s, 2);
+        rect(x, top, ep, bot - top, { lw: 0.75 }); rect(x + w - ep, top, ep, bot - top, { lw: 0.75 });
+        let yy = top;
+        for (const c of cs) {
+          const hh = c.h * k;
+          if (/냉장고/.test(c.name)) {
+            rect(x + ep, yy, w - 2 * ep, hh, { lw: 0.75, dash: true, fill: '#eef3fb' });
+            text(x + w / 2, yy + hh * 0.42, '냉장고', { size: 10 });
+            text(x + w / 2, yy + hh * 0.42 + 15, `자리 ${fmt(m.w - 40)}`, { size: 8, bold: false });
+          } else {
+            rect(x + ep, yy, w - 2 * ep, hh, { lw: 1.25 });
+            text(x + w / 2, yy + hh / 2, hh > 20 ? `${c.name.replace(/장$/, '장')} ${fmt(c.h)}` : fmt(c.h), { size: 8, bold: false });
+          }
+          yy += hh;
+        }
+        text(x + w / 2, top - 24, '냉장고장', { size: 8, bold: false });
+        return;
+      }
+      rect(x, top, w, bot - top, { lw: 1.25 });
+      let yy = top;
+      for (const c of cs) {
+        const hh = c.h * k, ap = APPL.test(c.name);
+        rect(x + 3, yy + 1.5, w - 6, Math.max(hh - 3, 2), { lw: 0.75, fill: ap ? '#fde9b8' : null });
+        const nm = c.name === '푸쉬도어' ? '푸쉬버튼 도어' : /^청소기/.test(c.name) ? '청소기(콘센트)' : c.name;
+        if (hh >= 22) { text(x + w / 2, yy + hh / 2 - 6, nm, { size: w < 55 ? 7 : 8, bold: ap }); text(x + w / 2, yy + hh / 2 + 7, fmt(c.h), { size: 7, bold: false }); }
+        else if (hh >= 10) text(x + w / 2, yy + hh / 2, `${nm} ${fmt(c.h)}`, { size: 7, bold: false });
+        if (/도어/.test(c.name) && hh > 30 && w > 30) line(x + w * 0.82, yy + hh * 0.4, x + w * 0.82, yy + hh * 0.6, { lw: 0.75 });
+        yy += hh;
+      }
+      text(x + w / 2, top - 24, m.kind, { size: 8, bold: false });
     }
     function moduleV(m, x, y, h, len, K, isUpper, ov) {
       // 세로 모듈: 폭=h(정면 높이), 길이=len
@@ -3621,7 +3902,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         rect(K === 'L' ? x + 4 : x + h - 4 - bw, bc - bl / 2, bw, bl, { lw: 1, round: true });
         text(x + h * 0.5, bc, (o.info.씽크볼 || '').split('(')[0] || '싱크볼', { size: 9, rot: 270 });
       }
-      if (m.label && !['hood', 'corner', 'drawer'].includes(t)) text(x + h / 2, y + len / 2, m.label, { size: 9, rot: 270 });
+      if (t === 'mang') { rect(x, y, h, len, { lw: 1.25, fill: '#e8f6e8' }); text(x + h / 2, y + len / 2, '망장', { size: 8, rot: 270 }); }
+      if (t === 'appl') { rect(x + 3, y + 3, h - 6, len - 6, { lw: 0.75, fill: '#fde9b8' }); text(x + h / 2, y + len / 2, '가전장', { size: 8, rot: 270 }); }
+      if (m.label && !['hood', 'corner', 'drawer', 'mang', 'appl'].includes(t)) text(x + h / 2, y + len / 2, m.label, { size: 9, rot: 270 });
     }
     function cooktop(cx, cy, w, below) {
       const h = w * 0.72;
@@ -3673,7 +3956,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     out.push('<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker></defs>');
     out.push(`<rect width="100%" height="100%" fill="#fff"/>`);
     for (const p of P) {
-      if (p.k === 'rect') out.push(`<rect x="${f(p.x)}" y="${f(p.y)}" width="${f(p.w)}" height="${f(p.h)}" ${p.round ? 'rx="3"' : ''} fill="${p.fill || 'none'}" stroke="#000" stroke-width="${p.lw || 1}"/>`);
+      if (p.k === 'rect') out.push(`<rect x="${f(p.x)}" y="${f(p.y)}" width="${f(p.w)}" height="${f(p.h)}" ${p.round ? 'rx="3"' : ''} fill="${p.fill || 'none'}" stroke="#000" stroke-width="${p.lw || 1}"${p.dash ? ' stroke-dasharray="5 3"' : ''}/>`);
       else if (p.k === 'line') out.push(`<line x1="${f(p.x1)}" y1="${f(p.y1)}" x2="${f(p.x2)}" y2="${f(p.y2)}" stroke="#000" stroke-width="${p.lw || 1}" ${p.arrowStart ? 'marker-start="url(#ah)"' : ''} ${p.arrowEnd ? 'marker-end="url(#ah)"' : ''}/>`);
       else if (p.k === 'burner') {
         const cx = p.x + p.w / 2, cy = p.y + p.h / 2, r = p.w / 2, d = r * 0.7071;
@@ -3717,6 +4000,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const cy = e.y - 10;
       pm('add', e.x - 66, cy); pm('del', e.x - 42, cy);
     }
+    if (opt.controls) for (const t of model.tallEdit || []) out.push(`<rect class="tl" data-x="${t.X}" data-i="${t.i}" x="${f(t.x)}" y="${f(t.y)}" width="${f(t.w)}" height="${f(t.h)}" rx="2" fill="transparent"><title>눌러서 키큰장 종류·폭·칸 고치기·빼기</title></rect>`);
     out.push('</svg>');
     return out.join('');
   }
@@ -3750,7 +4034,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         const fill = p.fill ? `<a:solidFill><a:srgbClr val="${p.fill.replace('#', '').padEnd(6, '0').slice(0, 6)}"/></a:solidFill>` : p.k === 'rect' ? '<a:noFill/>' : '<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill>';
         const flip = p.k === 'tri' ? ' flipV="1"' : '';
         const av = p.round ? '<a:avLst><a:gd name="adj" fmla="val 12000"/></a:avLst>' : '<a:avLst/>';
-        parts.push(anchor(p.x, p.y, p.w, p.h, (a, b) => `<xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="${n}" name="도형 ${n}"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm${flip}><a:off x="${a.ex}" y="${a.ey}"/><a:ext cx="${b.ex - a.ex}" cy="${b.ey - a.ey}"/></a:xfrm><a:prstGeom prst="${prst}">${av}</a:prstGeom>${fill}${ln(p.lw || 1)}</xdr:spPr></xdr:sp>`));
+        parts.push(anchor(p.x, p.y, p.w, p.h, (a, b) => `<xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="${n}" name="도형 ${n}"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm${flip}><a:off x="${a.ex}" y="${a.ey}"/><a:ext cx="${b.ex - a.ex}" cy="${b.ey - a.ey}"/></a:xfrm><a:prstGeom prst="${prst}">${av}</a:prstGeom>${fill}${ln(p.lw || 1, p.dash ? '<a:prstDash val="dash"/>' : '')}</xdr:spPr></xdr:sp>`));
       } else if (p.k === 'line') {
         const x = Math.min(p.x1, p.x2), y = Math.min(p.y1, p.y2), w = Math.abs(p.x2 - p.x1), h = Math.abs(p.y2 - p.y1);
         const flipH = p.x2 < p.x1, flipV = p.y2 < p.y1;
@@ -3870,7 +4154,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     return o;
   }
 
-  const api = { DEFAULTS, hoodCut, cornerDoors, build, toSVG, toXLSX, parseMods, parseRequest };
+  const api = { DEFAULTS, hoodCut, cornerDoors, build, toSVG, toXLSX, parseMods, parseRequest, parseTalls, tallStr, tallCells, tallBody, TALL_KINDS, tallCellDefault };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SinkGen = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -3882,7 +4166,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   const $ = (id) => document.getElementById(id);
   const INFO = [['title','제목'],['no','번호'],['company','회사명'],['거래선','거래선'],['납기','납기'],['담당자','담당자'],['hp','연락처'],['시공주소','시공주소',1],['도어','도어'],['몸통','몸통'],['손잡이','손잡이'],['상판','상판'],['색상','색상'],['뒤선반','뒤선반'],['렌지','렌지'],['수전','수전'],['씽크볼','씽크볼'],['액세서리','액세서리',1],['후드정보','후드(정보란)']];
   const NUMS = ['W','Wu','side','sideUpper','cornerDoor','blindDoor','upperCornerDoor','upperH','molding','leg','gap','sinkW','cookAt','sideCookAt','sinkAt','sideSinkAt','leftFin','rightFin','sideFin','leftFinU','rightFinU','sideFinU','offMain','offSide',
-    'side2','side2Upper','side2Fin','side2FinU','offSide2','side2CookAt','side2SinkAt'];
+    'side2','side2Upper','side2Fin','side2FinU','offSide2','side2CookAt','side2SinkAt','tallH'];
   const SELS = ['leftEnd','rightEnd','corner','cornerIn','cornerDoors','blindDoors','upperCornerIn','upperCornerDoors','sideEnd','hood','cooktopS','cooktopL','side2End','cornerIn2','upperCornerIn2'];
   const MODS = ['lowerMods','upperMods','sideMods','sideUpperMods','side2Mods','side2UpperMods'];
   const RUNKEY = { upper: 'upperMods', lower: 'lowerMods', side: 'sideMods', uside: 'sideUpperMods', side2: 'side2Mods', uside2: 'side2UpperMods' };
@@ -3901,6 +4185,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     cookAt: '', sideCookAt: '', sinkAt: '', sideSinkAt: '', leftFin: '', rightFin: '', sideFin: '', leftFinU: '', rightFinU: '', sideFinU: '', offMain: '', offSide: '',
     side: '1700', sideEnd: '오픈', sideUpper: '', cornerDoor: '900', cornerDoors: '2', blindDoor: '450', blindDoors: '1', upperCornerIn: 'main', upperCornerDoor: '380', upperCornerDoors: '1', upperH: '700', molding: '70', leg: '170', gap: '50', sinkW: '900',
     side2: '1700', side2End: '오픈', side2Upper: '', side2Fin: '', side2FinU: '', offSide2: '', side2CookAt: '', side2SinkAt: '', cornerIn2: 'main', upperCornerIn2: 'main',
+    tallL: '', tallR: '', tallS: '', tallS2: '', tallH: '2300',
     hood: '한샘매입후드', dishwasher: false, lowerMods: '', upperMods: '', sideMods: '', sideUpperMods: '', side2Mods: '', side2UpperMods: '',
     title: '씽크대(600용)', no: '1', company: D.info.company, 거래선: '', 납기: '', 담당자: '', hp: '', 시공주소: '',
     도어: D.info.도어, 몸통: D.info.몸통, 손잡이: D.info.손잡이, 상판: D.info.상판, 색상: D.info.색상, 뒤선반: D.info.뒤선반,
@@ -3952,6 +4237,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const o = { layout: s.layout, upperLayout, only: s.only || '', cooktop: isL ? s.cooktopL : s.cooktopS, hood: s.hood, dishwasher: s.dishwasher,
       side2End: s.side2End, cornerIn2: s.cornerIn2 || 'main', upperCornerIn2: s.upperCornerIn2 || 'main', side2Mods: isU ? s.side2Mods : '', side2UpperMods: (isU && isUL) || upperLayout === 'ㄷ자' ? s.side2UpperMods : '',
       leftEnd: s.leftEnd, rightEnd: s.rightEnd, corner: s.corner, cornerIn: s.cornerIn || 'main', cornerDoors: s.cornerDoors || '2', blindDoors: s.blindDoors || '1', upperCornerIn: s.upperCornerIn || 'main', upperCornerDoors: s.upperCornerDoors || '1', sideEnd: s.sideEnd, title: s.title, no: s.no,
+      tallL: s.tallL || '', tallR: s.tallR || '', tallS: s.tallS || '', tallS2: s.tallS2 || '',
       lowerMods: s.lowerMods, upperMods: s.upperMods, sideMods: isL ? s.sideMods : '', sideUpperMods: isUL ? s.sideUpperMods : '', info: {} };
     for (const k of NUMS) o[k] = s[k] === '' ? (k === 'Wu' ? 0 : D[k]) : s[k];
     for (const [k] of INFO) if (!['title', 'no', '후드정보'].includes(k)) o.info[k] = s[k];
@@ -4105,7 +4391,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     } catch (e) { $('msg').textContent = '도면을 그리지 못했어요: ' + e.message; }
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
   }
-  const modStr = (run) => run.filter((m) => m.t !== 'end' && m.t !== 'cspace' && m.t !== 'gap').map((m) => (m.w0 ?? m.w) + ({ drawer: m.plain ? '서랍장' : '서랍', sink: m.plain ? '싱크장' : '싱크', dw: '식세기', open: '오픈', hood: '후드', corner: (m.label || '멍') + (m.sink ? '싱크' : '') + (m.doors ? (m.doors === 2 ? '투도어' : '원도어') : ''), door1: '', door2: '' }[m.t] ?? '') + (m.t === 'door1' || m.t === 'door2' ? (m.label || '') : '')).join(', ');
+  const TALLT = (m) => m.t === 'tall' || m.t === 'tallU' || m.tallEnd;
+  const modStr = (run) => run.filter((m) => m.t !== 'end' && m.t !== 'cspace' && m.t !== 'gap' && !TALLT(m)).map((m) => (m.w0 ?? m.w) + ({ drawer: m.plain ? '서랍장' : '서랍', sink: m.plain ? '싱크장' : '싱크', dw: '식세기', open: '오픈', hood: '후드', mang: '망장', appl: '가전장' + (m.label || ''), corner: (m.label || '멍') + (m.sink ? '싱크' : '') + (m.doors ? (m.doors === 2 ? '투도어' : '원도어') : ''), door1: '', door2: '' }[m.t] ?? '') + (m.t === 'door1' || m.t === 'door2' ? (m.label || '') : '')).join(', ');
 
   $('f').addEventListener('input', (e) => { if (SIZE_IDS.includes(e.target.id)) sizeAsk = true; fromForm(); render(); });
   $('f').addEventListener('change', (e) => {
@@ -4120,7 +4407,38 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   const showTool = () => {
     for (const b of $('toolSeg').children) b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
     $('paper').classList.toggle('tCorner', tool === 'corner');   // 상부장 클릭은 멍장 버튼일 때만
+    $('tallSeg').hidden = tool !== 'tall';
+    for (const b of $('tallSeg').children) b.setAttribute('aria-pressed', String(b.dataset.k === tallKind));
   };
+  // 키큰장 버튼: 넣을 종류(이 기기에 기억)
+  let tallKind = '키큰장';
+  try { tallKind = localStorage.getItem(KEY + '-tall') || '키큰장'; } catch (e) {}
+  $('tallSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    tallKind = b.dataset.k; showTool();
+    try { localStorage.setItem(KEY + '-tall', tallKind); } catch (e) {}
+    $('msg').textContent = `${tallKind}: 정면 하부 왼쪽·오른쪽 절반이나 측면 하부를 누르면 그쪽 끝에 넣어요.`;
+  });
+  const TNMX = { L: '정면 왼쪽', R: '정면 오른쪽', S: '측면', S2: '왼쪽 측면' };
+  const tallNm = (X) => (X === 'S' && state.layout === 'ㄷ자' ? '오른쪽 측면' : TNMX[X]);
+  // 키큰장 넣기: 누른 쪽 끝(벽·오픈 쪽)의 안쪽에. 정면은 왼쪽→오른쪽, 측면은 코너→바깥 순서로 적어 둠
+  function clickTall(run, mm) {
+    if (!model) return;
+    const X = run === 'side' || run === 'uside' ? 'S' : run === 'side2' || run === 'uside2' ? 'S2' : mm < model.o.W / 2 ? 'L' : 'R';
+    const key = 'tall' + X, was = state[key] || '';
+    const list = G.parseTalls(was);
+    const m = { w: tallKind === '냉장고장' ? 990 : 600, t: 'tall', kind: tallKind, cells: G.tallCellDefault(tallKind) };
+    if (X === 'L') list.push(m); else list.unshift(m);
+    state[key] = G.tallStr(list);
+    toForm(); render();
+    if (!(model.plan.talls || []).some((T) => T.X === X)) {
+      const why = model.warn.find((t) => /키큰장·냉장고장/.test(t)) || '그 자리에는 키큰장을 넣을 수 없어요.';
+      state[key] = was; toForm(); render();
+      $('msg').textContent = why;
+      return;
+    }
+    $('msg').textContent = `${tallNm(X)} 끝에 ${mmTxt(m.w)} ${tallKind}${tallKind === '냉장고장' ? '(냉장고 자리 950 + 측판 20×2)' : ''}을 넣었어요. 키큰장 위 폭 글자를 누르면 종류·폭·칸을 고치거나 뺄 수 있어요.`;
+  }
   $('zoomBtn').addEventListener('click', () => {
     const on = !$('paper').classList.contains('zoom');
     $('paper').classList.toggle('zoom', on);
@@ -4132,7 +4450,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const b = e.target.closest('button'); if (!b) return;
     tool = b.dataset.tool; showTool();
     try { localStorage.setItem(KEY + '-tool', tool); } catch (e) {}
-    $('msg').textContent = { sink: '하부장을 누르면 그 자리로 싱크장을 옮겨요. 멍장을 누르면 싱크가 멍장 안으로 들어가요.', cook: '하부장을 누르면 그 자리로 쿡탑(서랍장)을 옮겨요.', corner: state.layout === 'ㄷ자' ? '정면 하부 왼쪽·오른쪽 절반이나 왼쪽·오른쪽 측면 하부를 누르면 그쪽 멍장이 그 자리로 가요. 상부도 정면 상부 절반이나 측면 상부를 누르면 그쪽 상부 멍장이 가요. 싱크장 버튼으로 멍장을 누르면 싱크가 그 멍장 안으로 들어가요.'
+    $('msg').textContent = tool === 'tall' ? `위에서 종류(지금 ${tallKind})를 고르고, 정면 하부 왼쪽·오른쪽 절반이나 측면 하부를 누르면 그쪽 끝에 넣어요. 냉장고장은 990(자리 950 + 측판 20×2), 나머지는 600으로 들어가요.` : { sink: '하부장을 누르면 그 자리로 싱크장을 옮겨요. 멍장을 누르면 싱크가 멍장 안으로 들어가요.', cook: '하부장을 누르면 그 자리로 쿡탑(서랍장)을 옮겨요.', corner: state.layout === 'ㄷ자' ? '정면 하부 왼쪽·오른쪽 절반이나 왼쪽·오른쪽 측면 하부를 누르면 그쪽 멍장이 그 자리로 가요. 상부도 정면 상부 절반이나 측면 상부를 누르면 그쪽 상부 멍장이 가요. 싱크장 버튼으로 멍장을 누르면 싱크가 그 멍장 안으로 들어가요.'
         : (state.layout === 'ㄱ자' ? '정면 하부나 측면 하부를 누르면 멍장이 그쪽 코너로 가요.' : '하부 왼쪽·오른쪽 절반을 누르면 상부(벽장) 코너 멍장이 그쪽으로 가요.') + ((state.upperLayout || state.layout) === 'ㄱ자' ? ' 정면 상부나 측면 상부를 누르면 상부 멍장이 그쪽으로 가요.' : '') }[tool];
   });
   showTool();
@@ -4168,6 +4486,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const p = pt.matrixTransform(svg.getScreenCTM().inverse());
     const d = h.dataset, sc = Number(d.s);
     const mm = Math.round((Number(d.mm0) + (d.axis === 'x' ? p.x - Number(d.x) : p.y - Number(d.y)) / sc) / 10) * 10;
+    if (tool === 'tall') { clickTall(d.run, mm); return; }
     if (state.layout === 'ㄷ자') { clickU(d.run, mm); return; }
     if (state.upperLayout === 'ㄷ자' && tool === 'corner' && /^u/.test(d.run)) { clickMixUpper(d.run, mm); return; }
     const isL = state.layout === 'ㄱ자', side = d.run === 'side', up = d.run === 'umain' || d.run === 'uside';
@@ -4354,7 +4673,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   });
   // ── 도면에서 정면 상부·하부 장을 바로 고치기: 장 폭 글자 누르기, 왼쪽 + / − ──
   // 고치면 모듈 칸(직접 입력)으로 바뀌어요. 총 사이즈와 안 맞으면 주의·알림이 떠요
-  const TNM = { drawer: '서랍장', sink: '싱크장', dw: '식세기', hood: '후드장', corner: '멍장', open: '오픈장' };
+  const TNM = { drawer: '서랍장', sink: '싱크장', dw: '식세기', hood: '후드장', corner: '멍장', open: '오픈장', mang: '망장', appl: '가전장' };
   function editList(run) {           // 지금 도면을 모듈 칸으로 옮긴 뒤 그 런의 모듈 목록
     $('pull').click();
     return G.parseMods(state[RUNKEY[run]]);
@@ -4365,18 +4684,20 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     $('msg').textContent = msg;
   }
   let szAt = null;
-  function closeSz() { $('szPop').classList.remove('open'); szAt = null; if (window.scrollY) window.scrollTo(0, 0); document.querySelectorAll('#paper .sz.on').forEach((r) => r.classList.remove('on')); }
+  function closeSz() { $('szPop').classList.remove('open', 'tall'); szAt = null; if (window.scrollY) window.scrollTo(0, 0); document.querySelectorAll('#paper .sz.on, #paper .tl.on').forEach((r) => r.classList.remove('on')); }
   let szDoors = 2;
   function setDoors(n) { szDoors = n; for (const b of $('szDoors').children) b.setAttribute('aria-pressed', String(Number(b.dataset.d) === n)); }
   const pickDoors = (e) => { const b = e.target.closest('button'); if (!b) return; if (e.type === 'pointerdown') { if (e.pointerType === 'mouse') return; e.preventDefault(); } setDoors(Number(b.dataset.d)); };
   $('szDoors').addEventListener('click', pickDoors); $('szDoors').addEventListener('pointerdown', pickDoors);
   // 장 종류(하부만): 문짝장 / 서랍장 / 싱크장. 고르고 [적용]을 누르면 바뀜
   let szKind = null;
-  const kindOf = (t) => (t === 'drawer' ? 'drawer' : t === 'sink' ? 'sink' : t === 'dw' ? 'dw' : 'door');
+  const kindOf = (t) => (['drawer', 'sink', 'dw', 'mang', 'appl'].includes(t) ? t : 'door');
   function setKind(k) { szKind = k; for (const b of $('szType').children) b.setAttribute('aria-pressed', String(b.dataset.k === k)); }
   const pickKind = (e) => {
     const b = e.target.closest('button'); if (!b) return; if (e.type === 'pointerdown') { if (e.pointerType === 'mouse') return; e.preventDefault(); }
     if (b.dataset.k === 'dw' && szKind !== 'dw') $('szIn').value = 600;   // 식세기는 600이 기본(폭은 다시 고칠 수 있음)
+    if (b.dataset.k === 'mang' && szKind !== 'mang') $('szIn').value = 200;   // 망장 200(300도 씀)
+    if (b.dataset.k === 'appl' && szKind !== 'appl') $('szIn').value = 600;
     setKind(b.dataset.k);
   };
   $('szType').addEventListener('click', pickKind); $('szType').addEventListener('pointerdown', pickKind);
@@ -4403,8 +4724,33 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     if (c && c.w !== it.bl + door) msg += ` (길이에 맞추느라 지금 멍장은 ${mmTxt(c.w)}mm예요.)`;
     $('msg').textContent = msg;
   }
+  // 키큰장 고치기: 종류·폭·칸(위→아래)
+  let szTK = '키큰장';
+  function setTK(k) { szTK = k; for (const b of $('szTK').children) b.setAttribute('aria-pressed', String(b.dataset.k === k)); }
+  const pickTK = (e) => {
+    const b = e.target.closest('button'); if (!b) return; if (e.type === 'pointerdown') { if (e.pointerType === 'mouse') return; e.preventDefault(); }
+    const k = b.dataset.k; if (k === szTK) return;
+    $('szCells').value = G.tallCellDefault(k);                  // 종류를 바꾸면 그 종류 기본 칸
+    if (k === '냉장고장' && Number($('szIn').value) < 800) $('szIn').value = 990;
+    if (szTK === '냉장고장' && k !== '냉장고장') $('szIn').value = 600;
+    setTK(k);
+  };
+  $('szTK').addEventListener('click', pickTK); $('szTK').addEventListener('pointerdown', pickTK);
+  function applyTall() {
+    const { X, i } = szAt.tall;
+    const v = Math.round(Number($('szIn').value));
+    if (!(v >= 200)) { $('msg').textContent = '키큰장 폭은 200mm 이상으로 넣어 주세요.'; $('szIn').focus(); return; }
+    closeSz();
+    const list = G.parseTalls(state['tall' + X]), m = list[i]; if (!m) return;
+    const cells = $('szCells').value.replace(/[\[\],]/g, ' ').trim();
+    Object.assign(m, { w: v, kind: szTK, cells: cells || G.tallCellDefault(szTK) });
+    state['tall' + X] = G.tallStr(list);
+    toForm(); render();
+    $('msg').textContent = `${tallNm(X)} 끝 키큰장을 ${mmTxt(v)} ${szTK}(${m.cells})${szTK === '냉장고장' ? '' : ''}로 바꿨어요.`;
+  }
   function applySz() {
     if (!szAt) return;
+    if (szAt.tall) return applyTall();
     if (szAt.it && szAt.it.t === 'corner') return applyCorner();
     const v = Math.round(Number($('szIn').value));
     if (!(v >= 100)) { $('msg').textContent = '장 폭은 100mm 이상으로 넣어 주세요.'; $('szIn').focus(); return; }
@@ -4418,9 +4764,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const lost = m.t === 'drawer' && !m.plain ? ' 쿡탑이 빠졌어요. 쿡탑 버튼으로 다시 넣어 주세요.' : m.t === 'sink' && !m.plain ? ' 원래 싱크장이 빠졌어요. 싱크장 버튼으로 다시 넣을 수 있어요.' : '';
       delete m.plain; m.label = '';
       if (kind === 'door') m.t = G.parseMods(String(v))[0].t;
-      else if (kind === 'dw') m.t = 'dw';
+      else if (kind === 'dw' || kind === 'mang' || kind === 'appl') m.t = kind;
       else { m.t = kind; m.plain = true; }
-      msg = `${RUNNM[run]} ${i + 1}번째 장을 ${mmTxt(v)}mm ${TNM[kind] || '문짝장'}${kind === 'dw' ? '로' : '으로'} 바꿨어요.${lost}` + (was !== v ? ` (폭 ${mmTxt(was)} → ${mmTxt(v)})` : '');
+      msg = `${RUNNM[run]} ${i + 1}번째 장을 ${mmTxt(v)}mm ${TNM[kind] || '문짝장'}${kind === 'dw' ? '로' : '으로'} 바꿨어요.${lost}${kind === 'mang' ? ' 자재에 망장이 들어가요.' : kind === 'appl' ? ' 자재에 전자렌지프레임이 들어가요.' : ''}` + (was !== v ? ` (폭 ${mmTxt(was)} → ${mmTxt(v)})` : '');
     } else if (!msg) msg = `${RUNNM[run]} ${i + 1}번째 장은 그대로예요.`;
     if (m.t === 'corner') { const bl = run === 'upper' || run === 'uside' || run === 'uside2' ? 320 : 600; msg += ` 멍장 ${mmTxt(v)} = 막힌 ${bl} + 도어 ${mmTxt(v - bl)}`; }
     saveList(run, list, msg);
@@ -4440,6 +4786,14 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   }
   function delSz() {
     if (!szAt) return;
+    if (szAt.tall) {
+      const { X, i } = szAt.tall; closeSz();
+      const list = G.parseTalls(state['tall' + X]), m = list.splice(i, 1)[0]; if (!m) return;
+      state['tall' + X] = G.tallStr(list);
+      toForm(); render();
+      $('msg').textContent = `${tallNm(X)} 끝 ${mmTxt(m.w)} ${m.kind}을 뺐어요.`;
+      return;
+    }
     const { run, i } = szAt; closeSz();
     const list = editList(run), m = list[i]; if (!m) return;
     if (list.length <= 1) { $('msg').textContent = `${RUNNM[run]}의 마지막 장은 뺄 수 없어요. 폭을 고쳐 주세요.`; return; }
@@ -4460,9 +4814,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   let szGhost = false;
   document.addEventListener('click', (e) => { if (e.isTrusted && szGhost && Date.now() - szTapAt < 800) { szGhost = false; e.stopPropagation(); e.preventDefault(); } }, true);
   for (const [id, fn] of [['szOk', applySz], ['szDel', delSz]]) { $(id).addEventListener('pointerdown', szTap(fn)); $(id).addEventListener('click', szTap(fn)); }
-  for (const id of ['szIn', 'szDoor']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applySz(); } else if (e.key === 'Escape') closeSz(); });
+  for (const id of ['szIn', 'szDoor', 'szCells']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applySz(); } else if (e.key === 'Escape') closeSz(); });
   const inPop = (e) => { const r = $('szPop').getBoundingClientRect(); return e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY >= r.top - 12 && e.clientY <= r.bottom + 12; };
-  document.addEventListener('pointerdown', (e) => { if (szAt && !e.target.closest('#szPop') && !e.target.closest('#paper .sz') && !inPop(e)) closeSz(); });
+  document.addEventListener('pointerdown', (e) => { if (szAt && !e.target.closest('#szPop') && !e.target.closest('#paper .sz') && !e.target.closest('#paper .tl') && !inPop(e)) closeSz(); });
   // 장 폭 창 자리: 누른 글자 위(모자라면 아래), 휴대폰 자판이 올라와도 보이는 화면 안에. 스크롤·자판에 닫지 않고 따라가고, 글자가 도면 밖으로 나가면 닫음
   // 화면 가장자리 안전 영역(아이폰 상태 표시줄·홈 막대) 높이(px)
   let saEl = null;
@@ -4473,7 +4827,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   }
   function placeSz() {
     if (!szAt) return;
-    const sz = document.querySelector('#paper .sz.on');
+    const sz = document.querySelector('#paper .sz.on, #paper .tl.on');
     if (!sz) { closeSz(); return; }
     const r = sz.getBoundingClientRect(), pr = $('paper').getBoundingClientRect();
     const typingSz = document.activeElement && document.activeElement.closest && document.activeElement.closest('#szPop');
@@ -4498,7 +4852,20 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.addEventListener('resize', placeSz);
   if (window.visualViewport) { visualViewport.addEventListener('resize', placeSz); visualViewport.addEventListener('scroll', placeSz); }
   $('paper').addEventListener('click', (e) => {
-    const sz = e.target.closest('.sz'), pm = e.target.closest('.pm');
+    const sz = e.target.closest('.sz'), pm = e.target.closest('.pm'), tl = e.target.closest('.tl');
+    if (tl) {
+      const X = tl.dataset.x, i = Number(tl.dataset.i);
+      const m = G.parseTalls(state['tall' + X])[i]; if (!m) return;
+      closeSz(); szAt = { tall: { X, i } }; tl.classList.add('on');
+      $('szName').textContent = `${tallNm(X)} 끝 키큰장`;
+      $('szPlain').style.display = ''; $('szCorner').style.display = 'none'; $('szType').style.display = 'none';
+      $('szTall').style.display = ''; $('szDel').style.display = '';
+      $('szIn').value = m.w; $('szCells').value = m.cells; setTK(m.kind);
+      $('szPop').classList.add('open', 'tall');
+      placeSz();
+      $('szIn').focus({ preventScroll: true }); $('szIn').select();
+      return;
+    }
     if (sz) {
       const run = sz.dataset.run, i = Number(sz.dataset.i);
       const it = model.edit.find((x) => x.run === run).items[i];
@@ -4510,7 +4877,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       $('szCorner').style.display = isC ? '' : 'none';
       $('szDel').style.display = isC ? 'none' : '';
       const low = run === 'lower' || run === 'side' || run === 'side2';
-      $('szType').style.display = low && ['door1', 'door2', 'open', 'drawer', 'sink', 'dw'].includes(it.t) ? '' : 'none';
+      $('szType').style.display = low && ['door1', 'door2', 'open', 'drawer', 'sink', 'dw', 'mang', 'appl'].includes(it.t) ? '' : 'none';
+      $('szTall').style.display = 'none';
       setKind(kindOf(it.t));
       if (isC) { $('szBl').textContent = `막힌 ${it.bl}`; $('szDoor').value = it.mw - it.bl; setDoors(it.doors); }
       else $('szIn').value = it.mw;
@@ -4587,6 +4955,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       else state.cooktopS = r.cooktop;
     } else if (r.layout === 'ㄷ자') state.cooktopL = r.upperLayout === 'ㄱ자' ? 'main' : state.corner === 'L' ? 'side' : 'side2';
     for (const k of MODS) state[k] = '';
+    state.tallL = ''; state.tallR = ''; state.tallS = ''; state.tallS2 = '';
     toForm(); render(); $('msg').textContent = '';
   });
   $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('qgo').click(); } });
@@ -4721,6 +5090,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=675bbc38c6');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=a3efe8428a');</script>
 </body>
 </html>
