@@ -250,7 +250,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 h</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 i</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -3969,7 +3969,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     }
     if (rem > 0) {
       const l2 = G.parseMods(state[RUNKEY[run]]);
-      if (!fitDoors(l2, over, 100)) return `${RUNNM[run]}는 문짝장을 100mm까지 줄여도 ${mmTxt(over)}mm가 모자라요. 장을 빼거나 특수장 폭을 줄여 주세요`;
+      if (!fitDoors(l2, over, 100)) return `자동 배분으로는 못 맞췄어요. ${RUNNM[run]}는 문짝장을 100mm까지 줄여도 ${mmTxt(over)}mm를 줄일 수 없어요. 장 폭 글자를 눌러 싱크장·서랍장 폭을 줄이거나 [이 장 빼기]로 장을 빼 주세요`;
       state[RUNKEY[run]] = modStr(l2);
       return `${RUNNM[run]} 장 수는 그대로 두고 문짝장 폭을 고르게 다시 나눴어요`;
     }
@@ -3988,10 +3988,17 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const done = Object.entries(runs).map(([run, over]) => shrinkRun(run, over));
     overSeen = ''; toForm(); render();
     $('msg').textContent = done.join('. ') + '.';
+    // 배분해도 다 못 맞췄으면 같은 물음을 또 띄우지 않고(계속 떠서 안 꺼지는 것처럼 보임) 왜 안 되는지만 알림 → [확인]으로 닫힘
+    if (Object.keys(overRuns()).length) {
+      clearTimeout(overTimer);
+      overSeen = (model.over || []).join('\n'); sizeAsk = false;
+      showToast([done.join('. ') + '.'], null);
+    }
   }
   // 아이폰에서 알림 버튼 click이 안 오는 경우가 있어 손가락을 뗄 때(pointerup)도 받음
   for (const id of ['toastAuto', 'autoFit']) { $(id).addEventListener('click', autoFit); $(id).addEventListener('pointerup', autoFit); }
-  const hideToast = () => { $('toast').classList.remove('show'); pending = null; };
+  // 자동 배분 [확인]을 누른 직후 같은 자리로 온 click(버튼이 바뀌어 [확인]이 그 자리에 옴)은 버림
+  const hideToast = () => { if (Date.now() - fitAt < 700) return; $('toast').classList.remove('show'); pending = null; };
   $('toastOk').addEventListener('click', hideToast); $('toastOk').addEventListener('pointerup', hideToast);
   const flush = () => setTimeout(() => { if (pending && !typing()) showToast(...pending); }, 350);
   $('f').addEventListener('focusout', flush);
@@ -4614,6 +4621,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=0cdd13f7d0');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=f94b730e1b');</script>
 </body>
 </html>
