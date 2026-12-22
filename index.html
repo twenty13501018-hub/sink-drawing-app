@@ -59,7 +59,7 @@ button.link{border:0;background:none;color:var(--ink);text-decoration:underline;
 #szPop{color-scheme:light;color:#111;position:fixed;z-index:40;display:none;flex-wrap:wrap;box-sizing:border-box;max-width:calc(100vw - 16px);background:#fff;border:2px solid var(--ink);border-radius:8px;padding:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);gap:6px;align-items:center;font-size:13px}
 #szPop.open{display:flex}
 #szPop input{width:84px;padding:6px 8px;font-size:16px;border:1px solid #999;border-radius:6px;background:#fff;color:#111}
-#szPop button{border:0;border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;font-size:13px}
+#szPop button{touch-action:manipulation;border:0;border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;font-size:13px}
 #szOk{background:#e4002b;color:#fff;min-width:64px;font-size:15px!important}#szDel{background:#fbe3e6;color:#b3261e}
 #szPop .szp{display:flex;gap:6px;align-items:center}
 #szPop .dseg{display:flex;border:1.5px solid #111;border-radius:6px;overflow:hidden}
@@ -250,7 +250,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-21 e</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 a</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -4070,7 +4070,8 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   function closeSz() { $('szPop').classList.remove('open'); szAt = null; if (window.scrollY) window.scrollTo(0, 0); document.querySelectorAll('#paper .sz.on').forEach((r) => r.classList.remove('on')); }
   let szDoors = 2;
   function setDoors(n) { szDoors = n; for (const b of $('szDoors').children) b.setAttribute('aria-pressed', String(Number(b.dataset.d) === n)); }
-  $('szDoors').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setDoors(Number(b.dataset.d)); });
+  const pickDoors = (e) => { const b = e.target.closest('button'); if (!b) return; if (e.type === 'pointerdown') { if (e.pointerType === 'mouse') return; e.preventDefault(); } setDoors(Number(b.dataset.d)); };
+  $('szDoors').addEventListener('click', pickDoors); $('szDoors').addEventListener('pointerdown', pickDoors);
   // 멍장: 도어 폭·도어 수. 자동 배치면 기준값(싱크 넣음/따로/상부)을 바꿔 나머지 장이 다시 나눠지고, 고친 구성이면 그 장만
   function applyCorner() {
     const { run, i, it } = szAt;
@@ -4127,17 +4128,31 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     list.splice(i, 1);
     saveList(run, list, `${RUNNM[run]} ${i + 1}번째 장${TNM[m.t] ? `(${TNM[m.t]})` : ''} ${mmTxt(m.w)}mm를 뺐어요.`);
   }
-  $('szOk').addEventListener('click', applySz);
-  $('szDel').addEventListener('click', delSz);
+  // 아이폰: 자판이 열린 채 버튼을 누르면 자판이 닫히며 창이 움직여 click이 엉뚱한 데로 가거나 안 오는 일이 있어,
+  // 손가락이 닿는 순간(pointerdown)에 바로 처리하고 click은 마우스·키보드용으로 둠(한 번만 실행)
+  let szTapAt = 0;
+  function szTap(fn) {
+    return (e) => {
+      if (e.type === 'pointerdown') { if (e.pointerType === 'mouse') return; e.preventDefault(); }
+      else if (Date.now() - szTapAt < 800) return;
+      szTapAt = Date.now(); szGhost = e.type === 'pointerdown'; fn(e);
+    };
+  }
+  // 손가락으로 처리한 뒤 따라오는 click은 창이 닫힌 자리(도면 글자 등)에 떨어지므로 한 번 버림
+  let szGhost = false;
+  document.addEventListener('click', (e) => { if (e.isTrusted && szGhost && Date.now() - szTapAt < 800) { szGhost = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  for (const [id, fn] of [['szOk', applySz], ['szDel', delSz]]) { $(id).addEventListener('pointerdown', szTap(fn)); $(id).addEventListener('click', szTap(fn)); }
   for (const id of ['szIn', 'szDoor']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applySz(); } else if (e.key === 'Escape') closeSz(); });
-  document.addEventListener('pointerdown', (e) => { if (szAt && !e.target.closest('#szPop') && !e.target.closest('#paper .sz')) closeSz(); });
+  const inPop = (e) => { const r = $('szPop').getBoundingClientRect(); return e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY >= r.top - 12 && e.clientY <= r.bottom + 12; };
+  document.addEventListener('pointerdown', (e) => { if (szAt && !e.target.closest('#szPop') && !e.target.closest('#paper .sz') && !inPop(e)) closeSz(); });
   // 장 폭 창 자리: 누른 글자 위(모자라면 아래), 휴대폰 자판이 올라와도 보이는 화면 안에. 스크롤·자판에 닫지 않고 따라가고, 글자가 도면 밖으로 나가면 닫음
   function placeSz() {
     if (!szAt) return;
     const sz = document.querySelector('#paper .sz.on');
     if (!sz) { closeSz(); return; }
     const r = sz.getBoundingClientRect(), pr = $('paper').getBoundingClientRect();
-    if (r.bottom < pr.top || r.top > pr.bottom || r.right < pr.left || r.left > pr.right) { closeSz(); return; }
+    const typingSz = document.activeElement && document.activeElement.closest && document.activeElement.closest('#szPop');
+    if (!typingSz && (r.bottom < pr.top || r.top > pr.bottom || r.right < pr.left || r.left > pr.right)) { closeSz(); return; }
     const pop = $('szPop'), pw = pop.offsetWidth, ph = pop.offsetHeight, vv = window.visualViewport;
     const vx = vv ? vv.offsetLeft : 0, vy = vv ? vv.offsetTop : 0, vw = vv ? vv.width : window.innerWidth, vh = vv ? vv.height : window.innerHeight;
     let top = r.top - ph - 6;
@@ -4313,6 +4328,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=4e0f4fc75b');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=1b933e57ef');</script>
 </body>
 </html>
