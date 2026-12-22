@@ -136,7 +136,6 @@ form{overflow-y:auto;min-height:0;overscroll-behavior:contain}
 .gone{display:none!important}  /* 도면에서 바로 정하는 값: 칸은 숨기고 값만 둠 */
 form.isL .lsOnly,form.isUL .ulOnly,form.isL .cOnly,form.isUL .cOnly,form.isU .uOnly,form.isU.isUL .u2Up{display:flex}
 form.isU .nU{display:none!important}
-.seg button.uOnly{display:none}form.isU .seg button.uOnly{display:inline-block}   /* ㄷ자: 정면 하부 양 끝이 코너라 끝 처리 칸 없음 */
 form.isL .stOnly,form.isUL .stOnly2{display:none}
 label>span.lsOnly,label>span.ulOnly,label>span.stOnly,label>span.stOnly2{display:none}
 form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) label>span.stOnly2,form.isUL label>span.ulOnly{display:inline}
@@ -168,7 +167,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   <fieldset>
     <legend>형태</legend>
     <div class="segRow"><span id="lLow">하부</span><div class="seg" id="layoutSeg" role="group" aria-labelledby="lLow"><button type="button" data-v="일자">일자형</button><button type="button" data-v="ㄱ자">ㄱ자형</button><button type="button" data-v="ㄷ자">ㄷ자형</button></div></div>
-    <div class="segRow"><span id="lUp">상부<br>(벽장)</span><div class="seg" id="upperSeg" role="group" aria-labelledby="lUp"><button type="button" data-v="일자">일자형</button><button type="button" data-v="ㄱ자">ㄱ자형</button><button type="button" data-v="ㄷ자" class="uOnly">ㄷ자형</button></div></div>
+    <div class="segRow"><span id="lUp">상부<br>(벽장)</span><div class="seg" id="upperSeg" role="group" aria-labelledby="lUp"><button type="button" data-v="일자">일자형</button><button type="button" data-v="ㄱ자">ㄱ자형</button><button type="button" data-v="ㄷ자">ㄷ자형</button></div></div>
     <p class="hint">하부를 바꾸면 상부(벽장)도 같이 바뀌어요. 하부는 ㄱ자인데 벽장은 일자면, 하부를 ㄱ자로 누른 뒤 상부(벽장)에서 일자를 눌러 주세요.</p>
     <div class="row" style="margin-top:10px">
       <label><span class="stOnly">하부 총폭(mm)</span><span class="lsOnly" data-u="정면 하부 길이(mm)">하부 메인 길이(mm)</span><input id="W" inputmode="numeric"></label>
@@ -250,7 +249,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 a</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 b</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -4043,16 +4042,23 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     }
     $('msg').textContent = msg;
   }
+  function setLower(v) {
+    // ㄷ자로 바꾸면 쿡탑은 싱크 멍장 반대쪽 측면에(정면은 양쪽 멍장이 자리를 차지)
+    if (v === 'ㄷ자' && state.layout !== 'ㄷ자') { state.cooktopL = state.corner === 'L' ? 'side' : 'side2'; state.cookAt = ''; state.sideCookAt = ''; state.side2CookAt = ''; }
+    else if (v === 'ㄱ자' && state.cooktopL === 'side2') state.cooktopL = 'main';
+    state.layout = v;
+  }
   $('layoutSeg').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    // ㄷ자로 바꾸면 쿡탑은 싱크 멍장 반대쪽 측면에(정면은 양쪽 멍장이 자리를 차지)
-    if (b.dataset.v === 'ㄷ자' && state.layout !== 'ㄷ자') { state.cooktopL = state.corner === 'L' ? 'side' : 'side2'; state.cookAt = ''; state.sideCookAt = ''; state.side2CookAt = ''; }
-    else if (b.dataset.v === 'ㄱ자' && state.cooktopL === 'side2') state.cooktopL = 'main';
-    state.layout = b.dataset.v; state.upperLayout = b.dataset.v; toForm(); render();
+    setLower(b.dataset.v); state.upperLayout = b.dataset.v; toForm(); render(); $('msg').textContent = '';
   });
   $('upperSeg').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    state.upperLayout = b.dataset.v; toForm(); render();
+    // 상부 ㄷ자는 하부도 ㄷ자일 때만 그릴 수 있어서, 하부가 일자·ㄱ자면 하부도 ㄷ자로 바꿈
+    const toU = b.dataset.v === 'ㄷ자' && state.layout !== 'ㄷ자';
+    if (toU) setLower('ㄷ자');
+    state.upperLayout = b.dataset.v; toForm(); render(); $('msg').textContent = '';
+    if (toU) $('msg').textContent = '상부 ㄷ자는 하부도 ㄷ자일 때 그릴 수 있어서 하부도 ㄷ자형으로 바꿨어요. 왼쪽 측면 길이를 확인해 주세요.';
   });
   // ── 도면에서 정면 상부·하부 장을 바로 고치기: 장 폭 글자 누르기, 왼쪽 + / − ──
   // 고치면 모듈 칸(직접 입력)으로 바뀌어요. 총 사이즈와 안 맞으면 주의·알림이 떠요
@@ -4233,7 +4239,9 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   $('qgo').addEventListener('click', () => {
     const r = G.parseRequest($('q').value);
     if (r.W) state.W = String(r.W);
-    if (r.layout) { state.layout = r.layout; state.upperLayout = r.layout; }
+    // 형태: 적은 대로(주방/2700 = 일자, 2750x1690 = ㄱ자, 3000x1500x1700 = ㄷ자). 측면 길이만 따로 적었으면 지금 형태 그대로
+    const lay = r.layout || (r.side ? state.layout : '일자');
+    setLower(lay); state.upperLayout = lay;
     if (r.upperLayout) state.upperLayout = r.upperLayout;
     if (r.cornerIn) state.cornerIn = r.cornerIn;
     if (r.upperCornerIn) state.upperCornerIn = r.upperCornerIn;
@@ -4241,9 +4249,13 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     if (r.cookAt) state.cookAt = String(r.cookAt);
     if (r.side) state.side = String(r.side);
     if (r.side2) state.side2 = String(r.side2);
-    if (r.cooktop) state.cooktopS = r.cooktop;
+    if (r.cooktop) {   // ㄷ자: 쿡탑좌/우 = 왼쪽/오른쪽 측면, 쿡탑정면 = 정면
+      if (state.layout === 'ㄷ자') state.cooktopL = r.cooktop === 'L' ? 'side2' : r.cooktop === 'R' ? 'side' : 'main';
+      else if (r.cooktop === 'main') state.cooktopL = 'main';
+      else state.cooktopS = r.cooktop;
+    } else if (r.layout === 'ㄷ자') state.cooktopL = r.upperLayout === 'ㄱ자' ? 'main' : state.corner === 'L' ? 'side' : 'side2';
     for (const k of MODS) state[k] = '';
-    toForm(); render();
+    toForm(); render(); $('msg').textContent = '';
   });
   $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('qgo').click(); } });
 
@@ -4328,6 +4340,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=1b933e57ef');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=eabc21b83f');</script>
 </body>
 </html>
