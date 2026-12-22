@@ -152,7 +152,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
 <link rel="icon" href="icon-192.png">
 </head>
 <body>
-<div id="szPop" role="dialog" aria-label="장 폭 고치기"><span id="szName"></span><span id="szPlain" class="szp"><input id="szIn" type="number" inputmode="numeric" min="100" step="10"><span>mm</span></span><span id="szCorner" class="szp"><span id="szBl"></span><span>+ 도어</span><input id="szDoor" type="number" inputmode="numeric" min="150" step="10"><span class="dseg" id="szDoors"><button type="button" data-d="1">원도어</button><button type="button" data-d="2">투도어</button></span></span><button type="button" id="szOk">적용</button><button type="button" id="szDel">이 장 빼기</button></div>
+<div id="szPop" role="dialog" aria-label="장 폭 고치기"><span id="szName"></span><span id="szPlain" class="szp"><input id="szIn" type="number" inputmode="numeric" min="100" step="10"><span>mm</span></span><span class="dseg" id="szType" aria-label="장 종류"><button type="button" data-k="door">문짝장</button><button type="button" data-k="drawer">서랍장</button><button type="button" data-k="sink">싱크장</button></span><span id="szCorner" class="szp"><span id="szBl"></span><span>+ 도어</span><input id="szDoor" type="number" inputmode="numeric" min="150" step="10"><span class="dseg" id="szDoors"><button type="button" data-d="1">원도어</button><button type="button" data-d="2">투도어</button></span></span><button type="button" id="szOk">적용</button><button type="button" id="szDel">이 장 빼기</button></div>
 <div id="toast" role="alert" aria-live="assertive"><div><b>⚠ 장 사이즈가 총 사이즈를 넘어갔어요</b><span id="toastMsg"></span><span id="toastQ" hidden>장 사이즈를 자동으로 배분할까요? [확인]을 누르면 바로 배분해요.</span></div><div class="tb"><button type="button" id="toastAuto" hidden>확인</button><button type="button" id="toastOk">확인</button></div></div>
 <header>
   <h1>씽크대 도면 생성기<small>주방 / 600용 · 치수만 넣으면 엑셀 도면이 나와요</small></h1>
@@ -250,7 +250,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 e</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 f</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -1866,7 +1866,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
             baseC.position.copy(wpt(runName, c, 55, TOP + 20)); baseC.castShadow = P; group.add(baseC);
           }
           const cookHere = isU ? (plan.cook || 'main') === { main: 'main', side: 'R', side2: 'L' }[runName] : (runName === 'main' ? plan.cookMain : !plan.cookMain);
-          if (!cookDone && m.t === 'drawer' && (!isL || cookHere)) {
+          if (!cookDone && m.t === 'drawer' && !m.plain && (!isL || cookHere)) {
             cookDone = true;
             const c = (a + b) / 2;
             box(runName, c - 290, c + 290, 70, 580, TOP, TOP + 6, GLASS, { edges: true });
@@ -2193,7 +2193,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   const NOMOD = (m) => m.t === 'end' || m.t === 'cspace' || m.t === 'gap';
 
   const TYPE_WORDS = [
-    ['좌멍', 'corner'], ['우멍', 'corner'], ['멍', 'corner'], ['서랍', 'drawer'], ['싱크', 'sink'],
+    ['좌멍', 'corner'], ['우멍', 'corner'], ['멍', 'corner'], ['서랍장', 'drawer', 1], ['서랍', 'drawer'], ['싱크장', 'sink', 1], ['싱크', 'sink'],   // 서랍장·싱크장 = 더 넣은 장(plain: 쿡탑 없음 / 싱크장 버튼으로 안 옮김)
     ['식세기', 'dw'], ['오픈', 'open'], ['후드', 'hood'], ['문1', 'door1'], ['문2', 'door2'],
     ['외문', 'door1'], ['양문', 'door2'],
   ];
@@ -2209,10 +2209,11 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       if (!m) continue;
       const w = Number(m[1].replace(/,/g, ''));
       const rest = m[2].trim();
-      let t = null, label = '';
-      for (const [k, v] of TYPE_WORDS) if (rest.startsWith(k)) { t = v; label = rest.slice(k.length).trim(); break; }
+      let t = null, label = '', plain = 0;
+      for (const [k, v, pl] of TYPE_WORDS) if (rest.startsWith(k)) { t = v; plain = pl; label = rest.slice(k.length).trim(); break; }
       if (!t) { t = autoDoor(w); label = rest; }
       const mod = { w, t, label };
+      if (plain) mod.plain = true;
       if (t === 'corner') {
         mod.label = rest.startsWith('좌') ? '좌멍' : rest.startsWith('우') ? '우멍' : '멍';
         if (/싱크/.test(rest)) mod.sink = true;
@@ -2276,10 +2277,10 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     if (total - before < 150) before = total;
     return [before, total - before];
   }
-  /** 런(끝판 포함)에서 첫 서랍의 시작 위치(mm) */
+  /** 런(끝판 포함)에서 첫 쿡탑 서랍의 시작 위치(mm). 더 넣은 서랍장(plain)은 건너뜀 */
   function drawerStart(run) {
     let x = 0;
-    for (const m of run) { if (m.t === 'drawer') return x; x += m.w; }
+    for (const m of run) { if (m.t === 'drawer' && !m.plain) return x; x += m.w; }
     return null;
   }
   /** 모듈 목록에서 at(mm, 모듈 시작 기준, 중심) 자리에 있는 모듈을 쪼개 폭 w짜리 새 모듈을 넣음 */
@@ -2309,17 +2310,17 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   }
   /** 직접 입력한 모듈에서 서랍을 at(mm, 모듈 시작 기준) 자리로 옮김 */
   function moveDrawer(mods, at, warn) {
-    const a = mods.map((m) => (m.t === 'drawer' ? { w: m.w, t: autoDoor(m.w), label: m.label } : { ...m }));
+    const a = mods.map((m) => (m.t === 'drawer' && !m.plain ? { w: m.w, t: autoDoor(m.w), label: m.label } : { ...m }));
     return putAt(a, at, 600, { t: 'drawer' }, warn, '쿡탑');
   }
   /** 싱크장을 뺌: 싱크 모듈은 문짝으로, 멍장 안 싱크는 빼기 */
-  const dropSink = (mods) => mods.map((m) => (m.t === 'sink' ? { w: m.w, t: autoDoor(m.w), label: m.label || '' } : m.t === 'corner' && m.sink ? { ...m, sink: false } : { ...m }));
+  const dropSink = (mods) => mods.map((m) => (m.t === 'sink' && !m.plain ? { w: m.w, t: autoDoor(m.w), label: m.label || '' } : m.t === 'corner' && m.sink ? { ...m, sink: false } : { ...m }));
   /** 직접 입력한 모듈에서 싱크장을 at(중심) 자리로 옮김. 멍장 위면 멍장 안으로 */
   function moveSink(mods, at, w, warn) {
     let x = 0, hit = null;
     for (const m of mods) { if (at < x + m.w) { hit = m; break; } x += m.w; }
-    if (hit && ['drawer', 'dw', 'cspace', 'hood', 'end'].includes(hit.t)) {
-      warn.push(`그 자리(${{ drawer: '쿡탑 서랍장', dw: '식세기', cspace: '측면 코너', hood: '후드', end: '마감재' }[hit.t]})에는 싱크장을 넣을 수 없어요.`);
+    if (hit && (['drawer', 'dw', 'cspace', 'hood', 'end'].includes(hit.t) || (hit.t === 'sink' && hit.plain))) {
+      warn.push(`그 자리(${{ drawer: hit.plain ? '서랍장' : '쿡탑 서랍장', sink: '더 넣은 싱크장', dw: '식세기', cspace: '측면 코너', hood: '후드', end: '마감재' }[hit.t]})에는 싱크장을 넣을 수 없어요.`);
       return mods;
     }
     const a = dropSink(mods);
@@ -3164,7 +3165,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const ckY = yU + uh + band / 2 + 2;
     let ckX = null;
     for (const p of lowPos) {
-      if (p.m.t === 'drawer' && (!isL || plan.cookMain)) { ckX = p.x + p.w / 2; cooktop(ckX, ckY, Math.min(p.w * 0.9, 84)); }
+      if (p.m.t === 'drawer' && !p.m.plain && ckX == null && (!isL || plan.cookMain)) { ckX = p.x + p.w / 2; cooktop(ckX, ckY, Math.min(p.w * 0.9, 84)); }
       if (p.m.t === 'sink' || p.m.sink) {
         const bc = p.x + (p.m.t === 'corner' ? p.w * 0.55 : p.w / 2);
         faucet(bc + Math.min(p.w * 0.28, 150 * s * 2), yL);
@@ -3205,7 +3206,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       const dOff = Math.max(62, sideLbW + 34);
       if (!oneDim) dimV(K === 'L' ? stripX - dOff : stripX + sw + dOff, yL, yEnd, fmt(o.side));
       let inner = K === 'L' ? stripX + sw + 20 : stripX - 20;   // 측면 안쪽 경계
-      if (!plan.cookMain) for (const p of sp) if (p.m.t === 'drawer') {
+      if (!plan.cookMain) for (const p of sp) if (p.m.t === 'drawer' && !p.m.plain) {
         const cw = Math.min(p.h * 0.95, 84);
         const cx = K === 'L' ? stripX + sw + 20 + cw / 2 : stripX - 20 - cw / 2;
         cooktop(cx, p.y + p.h / 2, cw, true);
@@ -3335,7 +3336,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
         const sb = X === 'L' ? { x1: stripX - dOff - 20, x2: stripX + sw + 10, y1: yL, y2: yEnd + 46 } : { x1: stripX - 10, x2: stripX + sw + dOff + 20, y1: yL, y2: yEnd + 46 };
         box.push(sb);
         let inn = X === 'L' ? stripX + sw + 20 : stripX - 20;     // 측면 안쪽 경계
-        if (sd.cook) for (const p of sp) if (p.m.t === 'drawer') {
+        if (sd.cook) for (const p of sp) if (p.m.t === 'drawer' && !p.m.plain) {
           const cw = Math.min(p.h * 0.95, 84);
           const cx = X === 'L' ? stripX + sw + 20 + cw / 2 : stripX - 20 - cw / 2;
           cooktop(cx, p.y + p.h / 2, cw, true);
@@ -4017,7 +4018,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     } catch (e) { $('msg').textContent = '도면을 그리지 못했어요: ' + e.message; }
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
   }
-  const modStr = (run) => run.filter((m) => m.t !== 'end' && m.t !== 'cspace' && m.t !== 'gap').map((m) => (m.w0 ?? m.w) + ({ drawer: '서랍', sink: '싱크', dw: '식세기', open: '오픈', hood: '후드', corner: (m.label || '멍') + (m.sink ? '싱크' : '') + (m.doors ? (m.doors === 2 ? '투도어' : '원도어') : ''), door1: '', door2: '' }[m.t] ?? '') + (m.t === 'door1' || m.t === 'door2' ? (m.label || '') : '')).join(', ');
+  const modStr = (run) => run.filter((m) => m.t !== 'end' && m.t !== 'cspace' && m.t !== 'gap').map((m) => (m.w0 ?? m.w) + ({ drawer: m.plain ? '서랍장' : '서랍', sink: m.plain ? '싱크장' : '싱크', dw: '식세기', open: '오픈', hood: '후드', corner: (m.label || '멍') + (m.sink ? '싱크' : '') + (m.doors ? (m.doors === 2 ? '투도어' : '원도어') : ''), door1: '', door2: '' }[m.t] ?? '') + (m.t === 'door1' || m.t === 'door2' ? (m.label || '') : '')).join(', ');
 
   $('f').addEventListener('input', (e) => { if (SIZE_IDS.includes(e.target.id)) sizeAsk = true; fromForm(); render(); });
   $('f').addEventListener('change', (e) => {
@@ -4060,6 +4061,19 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   const ro = (n) => (/[036]$/.test(String(n)) ? '으로' : '로');
   // 클릭한 자리에 있는 모듈
   function modAt(run, start, mm) { let x = start; for (const m of run || []) { if (mm < x + m.w) return m; x += m.w; } return null; }
+  // 고친 구성에서 쿡탑·싱크장을 옮길 때 덮으면 안 되는 자리(덮으면 그 장이 없어짐)
+  const isManual = () => MODS.some((k) => String(state[k] || '').trim());
+  function cookNo(hit) {
+    if (!hit || !isManual()) return '';
+    if (hit.t === 'drawer') return hit.plain ? '서랍장' : '';
+    return { sink: hit.plain ? '더 넣은 싱크장' : '싱크장', dw: '식세기', corner: '멍장', cspace: '측면 코너', end: '마감재', gap: '띄움 자리' }[hit.t] || '';
+  }
+  function sinkNo(hit) {
+    if (!hit || !isManual()) return '';
+    if (hit.t === 'drawer') return hit.plain ? '서랍장' : '쿡탑 서랍장';
+    if (hit.t === 'sink' && hit.plain) return '더 넣은 싱크장';
+    return { dw: '식세기', cspace: '측면 코너', end: '마감재', gap: '띄움 자리' }[hit.t] || '';
+  }
   $('paper').addEventListener('click', (e) => {
     const h = e.target.closest('.hit'); if (!h) return;
     const svg = h.ownerSVGElement, pt = svg.createSVGPoint();
@@ -4073,16 +4087,17 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const isUL = (state.upperLayout || state.layout) === 'ㄱ자';
     const plan = model && model.plan;
     let msg = '';
-    if (tool === 'cook') {
+    const cHit = tool === 'cook' && plan ? (side ? modAt(plan.sideRun, plan.sideStart ?? 600, mm) : modAt(plan.lowerRun, 0, mm)) : null;
+    if (tool === 'cook' && cookNo(cHit)) msg = `그 자리(${cookNo(cHit)})에는 쿡탑을 넣을 수 없어요. 문짝 자리를 눌러 주세요.`;
+    else if (tool === 'cook') {
       if (side) { state.sideCookAt = String(mm); state.cooktopL = 'side'; }
       else { state.cookAt = String(mm); if (isL) state.cooktopL = 'main'; }
       applyManual(['cookAt', 'sideCookAt']);
       msg = side ? `측면 쿡탑을 바깥 모서리에서 ${mmTxt(mm)}mm 자리로 옮겼어요.` : `쿡탑을 왼쪽 끝에서 ${mmTxt(mm)}mm 자리로 옮겼어요.`;
     } else if (tool === 'sink') {
       const hit = plan && (side ? modAt(plan.sideRun, plan.sideStart ?? 600, mm) : modAt(plan.lowerRun, 0, mm));
-      const NO = { drawer: '쿡탑 서랍장', dw: '식세기', cspace: '측면 코너', end: '마감재', gap: '띄움 자리' };
-      if (hit && NO[hit.t] && MODS.some((k) => state[k].trim())) {
-        msg = `그 자리(${NO[hit.t]})에는 싱크장을 넣을 수 없어요. 문짝 자리를 눌러 주세요.`;
+      if (sinkNo(hit)) {
+        msg = `그 자리(${sinkNo(hit)})에는 싱크장을 넣을 수 없어요. 문짝 자리를 눌러 주세요.`;
       } else if (hit && hit.t === 'corner') {
         state.sinkAt = ''; state.sideSinkAt = '';
         if (MODS.some((k) => state[k].trim())) { state[side ? 'sideSinkAt' : 'sinkAt'] = String(mm); applyManual(['sinkAt', 'sideSinkAt']); }
@@ -4162,15 +4177,16 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const manual = () => MODS.some((k) => String(state[k] || '').trim());
     const SINKS = ['sinkAt', 'sideSinkAt', 'side2SinkAt'], COOKS = ['cookAt', 'sideCookAt', 'side2CookAt'];
     let msg = '', X = null;
-    if (tool === 'cook' && !up) {
+    const cHit = tool === 'cook' && !up ? (sk ? modAt(plan[sk === 'side' ? 'sideRun' : 'side2Run'], plan[sk === 'side' ? 'sideStart' : 'side2Start'] ?? 600, mm) : modAt(plan.lowerRun, 0, mm)) : null;
+    if (tool === 'cook' && !up && cookNo(cHit)) msg = `그 자리(${cookNo(cHit)})에는 쿡탑을 넣을 수 없어요. 문짝 자리를 눌러 주세요.`;
+    else if (tool === 'cook' && !up) {
       for (const k of COOKS) state[k] = '';
       if (sk) { state[sk + 'CookAt'] = String(mm); state.cooktopL = sk; } else { state.cookAt = String(mm); state.cooktopL = 'main'; }
       applyManual(COOKS);
       msg = sk ? `쿡탑을 ${NM[sk]} 뒷벽 모서리에서 ${mmTxt(mm)}mm 자리로 옮겼어요.` : `쿡탑을 정면 왼쪽 끝에서 ${mmTxt(mm)}mm 자리로 옮겼어요.`;
     } else if (tool === 'sink' && !up) {
       const hit = sk ? modAt(plan[sk === 'side' ? 'sideRun' : 'side2Run'], plan[sk === 'side' ? 'sideStart' : 'side2Start'] ?? 600, mm) : modAt(plan.lowerRun, 0, mm);
-      const NO = { drawer: '쿡탑 서랍장', dw: '식세기', cspace: '측면 코너', end: '마감재', gap: '띄움 자리' };
-      if (hit && NO[hit.t] && manual()) msg = `그 자리(${NO[hit.t]})에는 싱크장을 넣을 수 없어요. 문짝 자리를 눌러 주세요.`;
+      if (sinkNo(hit)) msg = `그 자리(${sinkNo(hit)})에는 싱크장을 넣을 수 없어요. 문짝 자리를 눌러 주세요.`;
       else if (hit && hit.t === 'corner') {
         const k = sk ? (sk === 'side2' ? 'L' : 'R') : hit.label === '좌멍' ? 'L' : 'R';
         state.corner = k;                                                // 싱크 멍장 코너
@@ -4259,6 +4275,12 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   function setDoors(n) { szDoors = n; for (const b of $('szDoors').children) b.setAttribute('aria-pressed', String(Number(b.dataset.d) === n)); }
   const pickDoors = (e) => { const b = e.target.closest('button'); if (!b) return; if (e.type === 'pointerdown') { if (e.pointerType === 'mouse') return; e.preventDefault(); } setDoors(Number(b.dataset.d)); };
   $('szDoors').addEventListener('click', pickDoors); $('szDoors').addEventListener('pointerdown', pickDoors);
+  // 장 종류(하부만): 문짝장 / 서랍장 / 싱크장. 고르고 [적용]을 누르면 바뀜
+  let szKind = null;
+  const kindOf = (t) => (t === 'drawer' ? 'drawer' : t === 'sink' ? 'sink' : 'door');
+  function setKind(k) { szKind = k; for (const b of $('szType').children) b.setAttribute('aria-pressed', String(b.dataset.k === k)); }
+  const pickKind = (e) => { const b = e.target.closest('button'); if (!b) return; if (e.type === 'pointerdown') { if (e.pointerType === 'mouse') return; e.preventDefault(); } setKind(b.dataset.k); };
+  $('szType').addEventListener('click', pickKind); $('szType').addEventListener('pointerdown', pickKind);
   // 멍장: 도어 폭·도어 수. 자동 배치면 기준값(싱크 넣음/따로/상부)을 바꿔 나머지 장이 다시 나눠지고, 고친 구성이면 그 장만
   function applyCorner() {
     const { run, i, it } = szAt;
@@ -4290,7 +4312,16 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const { run, i } = szAt; closeSz();
     const list = editList(run), m = list[i]; if (!m) return;
     const was = m.w; m.w = v;
-    let msg = `${RUNNM[run]} ${i + 1}번째 장${TNM[m.t] ? `(${TNM[m.t]})` : ''} 폭을 ${mmTxt(was)} → ${mmTxt(v)}mm로 바꿨어요.`;
+    let msg = was === v ? '' : `${RUNNM[run]} ${i + 1}번째 장${TNM[m.t] ? `(${TNM[m.t]})` : ''} 폭을 ${mmTxt(was)} → ${mmTxt(v)}mm로 바꿨어요.`;
+    // 종류 바꾸기: 더 넣은 서랍장(쿡탑 없음)·싱크장(싱크장 버튼으로 안 옮김)은 plain
+    const kind = $('szType').style.display === 'none' ? null : szKind;
+    if (kind && kind !== kindOf(m.t)) {
+      const lost = m.t === 'drawer' && !m.plain ? ' 쿡탑이 빠졌어요. 쿡탑 버튼으로 다시 넣어 주세요.' : m.t === 'sink' && !m.plain ? ' 원래 싱크장이 빠졌어요. 싱크장 버튼으로 다시 넣을 수 있어요.' : '';
+      delete m.plain; m.label = '';
+      if (kind === 'door') m.t = G.parseMods(String(v))[0].t;
+      else { m.t = kind; m.plain = true; }
+      msg = `${RUNNM[run]} ${i + 1}번째 장을 ${mmTxt(v)}mm ${TNM[kind] || '문짝장'}으로 바꿨어요.${lost}` + (was !== v ? ` (폭 ${mmTxt(was)} → ${mmTxt(v)})` : '');
+    } else if (!msg) msg = `${RUNNM[run]} ${i + 1}번째 장은 그대로예요.`;
     if (m.t === 'corner') { const bl = run === 'upper' || run === 'uside' || run === 'uside2' ? 320 : 600; msg += ` 멍장 ${mmTxt(v)} = 막힌 ${bl} + 도어 ${mmTxt(v - bl)}`; }
     saveList(run, list, msg);
     // 늘려서 넘어가면: 싱크·서랍(쿡탑)·식세기·후드·멍장을 뺀 가장 가까운 옆 문짝장(오른쪽 먼저, 없으면 왼쪽)을 넘어간 만큼 줄임
@@ -4362,6 +4393,9 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       $('szPlain').style.display = isC ? 'none' : '';
       $('szCorner').style.display = isC ? '' : 'none';
       $('szDel').style.display = isC ? 'none' : '';
+      const low = run === 'lower' || run === 'side' || run === 'side2';
+      $('szType').style.display = low && ['door1', 'door2', 'open', 'drawer', 'sink'].includes(it.t) ? '' : 'none';
+      setKind(kindOf(it.t));
       if (isC) { $('szBl').textContent = `막힌 ${it.bl}`; $('szDoor').value = it.mw - it.bl; setDoors(it.doors); }
       else $('szIn').value = it.mw;
       $('szPop').classList.add('open');
@@ -4564,6 +4598,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=69107f1c49');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=d5f0aab6bc');</script>
 </body>
 </html>
