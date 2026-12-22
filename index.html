@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 d</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 e</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -4403,8 +4403,39 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   if (window.visualViewport) visualViewport.addEventListener('resize', flush);   // 자판이 닫힐 때
   let model = null, lastSvg = '', v3 = false, viewer = null, loading3 = null;
   let jpgTimer = null;
+  // 키큰장·냉장고장 자리 맞추기: 형태·코너를 바꿔 넣을 수 없는 끝(코너 자리)에 있으면
+  //  - 냉장고장을 넣거나 형태를 바꿀 때(tallFlip): ㄱ자는 멍장(코너)을 반대쪽으로 옮겨 정면 그 끝에 그대로 둠(원본 도면처럼 정면에 그려짐)
+  //  - 그 밖(멍장을 직접 옮긴 때 등)이나 반대쪽에도 키큰장이 있으면: 같은 쪽 측면 바깥 끝으로 옮김. ㄷ자 정면 끝은 양쪽 측면 바깥 끝으로
+  //  - 일자로 바꾸면 측면 끝 키큰장은 정면 같은 쪽 끝으로
+  let tallFlip = false, tallNote = '';
+  function normTalls() {
+    const s = state, L = s.layout, U = s.upperLayout || L, notes = [];
+    const has = (X) => G.parseTalls(s['tall' + X]).length > 0;
+    const mv = (from, to) => {
+      const a = G.parseTalls(s['tall' + from]); if (!a.length) return;
+      const b = G.parseTalls(s['tall' + to]);
+      s['tall' + to] = G.tallStr(to === 'L' ? [...a, ...b] : [...b, ...a]);   // 바깥 끝 쪽으로
+      s['tall' + from] = '';
+      notes.push(`${tallNm(from)} 끝 키큰장을 ${tallNm(to)} 끝으로 옮겼어요.`);
+    };
+    const K = s.corner === 'L' ? 'L' : 'R', F = K === 'L' ? 'R' : 'L';
+    if (L === 'ㄷ자') { mv('L', 'S2'); mv('R', 'S'); }
+    else if (L === 'ㄱ자' || U === 'ㄱ자') {
+      if (has(K)) {
+        if (tallFlip && !has(F) && U !== 'ㄷ자') {
+          s.corner = F; s.cookAt = ''; s.sinkAt = ''; s.sideCookAt = ''; s.sideSinkAt = '';
+          for (const k of MODS) s[k] = '';
+          notes.push(`냉장고장을 정면 ${K === 'L' ? '왼쪽' : '오른쪽'} 끝에 두려고 멍장(코너)을 ${F === 'L' ? '왼쪽' : '오른쪽'}으로 옮겼어요.`);
+        } else if (L === 'ㄱ자') mv(K, 'S');
+      }
+      if (L === 'ㄱ자') mv('S2', F);
+    } else { mv('S', K); mv('S2', F); }
+    tallFlip = false;
+    if (notes.length) tallNote = notes.join(' ');
+  }
   function render() {
     try {
+      normTalls();
       model = G.build(input());
       const svg = G.toSVG(model, { controls: true });
       if (svg !== lastSvg) { $('paper').innerHTML = svg; lastSvg = svg; }
@@ -4463,7 +4494,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const m = { w: tallKind === '냉장고장' ? 990 : 600, t: 'tall', kind: tallKind, cells: G.tallCellDefault(tallKind) };
     if (X === 'L') list.push(m); else list.unshift(m);
     state[key] = G.tallStr(list);
-    toForm(); render();
+    tallFlip = true; tallNote = ''; toForm(); render();
+    const moved = tallNote;
+    if (moved) { const fit = refitTall(); $('msg').textContent = `${mmTxt(m.w)} ${tallKind}을 넣었어요. ${moved}${fit}`; return; }
     if (!(model.plan.talls || []).some((T) => T.X === X)) {
       const why = model.warn.find((t) => /키큰장·냉장고장/.test(t)) || '그 자리에는 키큰장을 넣을 수 없어요.';
       state[key] = was; toForm(); render();
@@ -4722,8 +4755,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const b = e.target.closest('button'); if (!b) return;
     const ch = b.dataset.v !== state.layout || b.dataset.v !== (state.upperLayout || state.layout);
     const had = ch && clearMods(MODS);
-    setLower(b.dataset.v); state.upperLayout = b.dataset.v; overSeen = ''; toForm(); render();
-    $('msg').textContent = had ? '형태를 바꿔서 고친 장 구성을 지우고 자동 배치로 새로 그렸어요.' : '';
+    setLower(b.dataset.v); state.upperLayout = b.dataset.v; overSeen = ''; tallFlip = true; tallNote = ''; toForm(); render();
+    $('msg').textContent = (had ? '형태를 바꿔서 고친 장 구성을 지우고 자동 배치로 새로 그렸어요.' : '') + (tallNote ? (had ? ' ' : '') + tallNote : '');
   });
   $('onlySeg').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -4733,7 +4766,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   $('upperSeg').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const had = b.dataset.v !== (state.upperLayout || state.layout) && clearMods(UMODS);
-    state.upperLayout = b.dataset.v; overSeen = '';
+    state.upperLayout = b.dataset.v; overSeen = ''; tallFlip = true; tallNote = '';
     // 쿡탑이 있는 측면에 상부장이 없어지면 쿡탑은 정면으로(후드장을 쿡탑 위에 그리려고)
     const ck = state.cooktopL, U = state.upperLayout;
     const hasUp = state.layout === '일자' || ck === 'main' || U === 'ㄷ자'
@@ -4872,7 +4905,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const tl = G.parseTalls(was), f = { w: fw, t: 'tall', kind: '냉장고장', cells: G.tallCellDefault('냉장고장') };
     if (X === 'L') tl.push(f); else tl.unshift(f);
     state[key] = G.tallStr(tl);
-    toForm(); render();
+    tallFlip = true; tallNote = ''; toForm(); render();
+    const moved = tallNote;
+    if (moved) { const fit = refitTall(); $('msg').textContent = `${RUNNM[run]} ${mmTxt(m.w)} 장을 ${mmTxt(fw)} 냉장고장으로 바꿨어요. ${moved}${fit}`; return; }
     if (!(model.plan.talls || []).some((T) => T.X === X)) {
       const why = model.warn.find((t) => /키큰장·냉장고장/.test(t)) || '그 자리에는 냉장고장을 넣을 수 없어요.';
       state[key] = was; state[RUNKEY[run]] = wasUp; toForm(); render();
@@ -5190,6 +5225,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=9fea2f1b13');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=56eaad16e1');</script>
 </body>
 </html>
