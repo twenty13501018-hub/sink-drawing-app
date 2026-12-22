@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 a</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 b</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -4373,7 +4373,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     if (!Object.keys(runs).length) { render(); return; }
     const done = Object.entries(runs).map(([run, over]) => shrinkRun(run, over));
     overSeen = ''; toForm(); render();
-    $('msg').textContent = done.map((d) => d.text).join('. ') + '.';
+    const cf = cornerFallback();
+    $('msg').textContent = cf ? cf.trim() : done.map((d) => d.text).join('. ') + '.';
     // 배분해도 다 못 맞췄으면 같은 물음을 또 띄우지 않고(계속 떠서 안 꺼지는 것처럼 보임) 남는 길이만 짧게 알림 → [확인]으로 닫힘
     if (Object.keys(overRuns()).length) {
       clearTimeout(overTimer);
@@ -4491,7 +4492,23 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     overSeen = ''; toForm(); render();
     for (const run of ['lower', 'upper', 'side', 'uside', 'side2', 'uside2']) if (gone.has(run)) reset.push(RUNNM[run]);
     if (reset.length) out.push(`${reset.join('·')}는 장을 길이에 맞춰 다시 나눴어요`);
-    return ' ' + out.join('. ') + '.';
+    const cf = cornerFallback();
+    return cf || ' ' + out.join('. ') + '.';
+  }
+  // 측면 끝에 키큰장·냉장고장이 있어 측면이 멍장보다 짧아지면(줄여도 못 맞춤) 그쪽 멍장을 정면으로 옮기고 장 구성을 길이에 맞춰 다시 나눔
+  function cornerFallback() {
+    const runs = overRuns(), T = ((model && model.plan.talls) || []).map((t) => t.X), sw = [];
+    const chk = (X, low, up, lk, uk, nm) => {
+      if (!T.includes(X)) return;
+      if (runs[low] && state[lk] === 'side') { state[lk] = 'main'; sw.push(`${nm} 하부 멍장`); }
+      if (runs[up] && state[uk] === 'side') { state[uk] = 'main'; sw.push(`${nm} 상부 멍장`); }
+    };
+    chk('S', 'side', 'uside', 'cornerIn', 'upperCornerIn', state.layout === 'ㄷ자' ? '오른쪽' : '측면');
+    chk('S2', 'side2', 'uside2', 'cornerIn2', 'upperCornerIn2', '왼쪽');
+    if (!sw.length) return '';
+    for (const k of MODS) state[k] = '';
+    overSeen = ''; toForm(); render();
+    return ` 측면이 키큰장 자리만큼 짧아서 ${sw.join('·')}을 정면으로 옮기고 장을 길이에 맞춰 다시 나눴어요.`;
   }
   $('zoomBtn').addEventListener('click', () => {
     const on = !$('paper').classList.contains('zoom');
@@ -5145,6 +5162,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=516f16febc');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=282a9ec25e');</script>
 </body>
 </html>
