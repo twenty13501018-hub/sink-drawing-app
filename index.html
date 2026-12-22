@@ -96,6 +96,17 @@ form{overflow-y:auto;min-height:0;overscroll-behavior:contain}
   #clickHint{display:none}
   #view #msg{font-size:12px;min-height:1.2em;margin-top:4px}
   #view #warn{max-height:4.2em}#view #warn li{padding:3px 8px;font-size:12px;margin-bottom:3px}
+  #paper{min-height:90px}
+  #view #autoFit{width:auto;min-height:32px;margin:0;font-size:13px;padding:0 10px}#autoFit .lg{display:none}
+  .tools .seg button,#zoomBtn,#view #autoFit{white-space:nowrap}.tools .seg button{padding:0 8px}#zoomBtn{padding:0 9px}
+  #view #msg{max-height:2.5em;overflow-y:auto}#view #warn{max-height:2.9em}
+}
+/* 아주 좁은 휴대폰(아이폰 SE·mini 등): 버튼 이름을 줄이고, 그래도 넘치면 위 칸을 밀어서 보게(도면이 잘리지 않게) */
+@media(max-width:400px){
+  .quick{flex-wrap:nowrap}.quick input{width:auto;flex:1 1 0;min-width:0}.quick label{font-size:13px}
+  .bar .btn{padding:0 8px;font-size:12.5px}.bar .lg{display:none}
+  .tools .seg button{padding:0 5px;font-size:13px}#zoomBtn,#view #autoFit{padding:0 7px;font-size:12.5px}
+  #view{overflow-y:auto}#paper{min-height:140px}
 }
 /* 낮은 화면: 머리말·버튼 줄을 줄여 도면을 크게 */
 @media(min-width:861px) and (max-height:860px){
@@ -250,15 +261,15 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 k</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 l</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
     <div class="total" id="total">2,700<span>mm</span></div>
     <div class="acts">
       <button class="btn" id="b3d" type="button" aria-pressed="false">3D로 보기</button>
-      <button class="btn main" id="save" type="button">엑셀 파일로 저장</button>
-      <button class="btn main" id="saveJpg" type="button">사진(JPG)으로 저장</button>
+      <button class="btn main" id="save" type="button">엑셀<span class="lg"> 파일로</span> 저장</button>
+      <button class="btn main" id="saveJpg" type="button">사진<span class="lg">(JPG)으로</span> 저장</button>
     </div>
   </div>
   <div class="views" role="group" aria-label="3D 시점">
@@ -269,9 +280,8 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     <label class="v3sel">도어<select id="r3door"><option value="auto">정보란대로</option><option value="oak">내추럴 오크</option><option value="walnut">월넛</option><option value="white">화이트</option><option value="sand">샌드 베이지</option><option value="twotone">투톤(하부 화이트·상부 월넛)</option></select></label>
     <label class="v3sel">벽 마감<select id="r3splash"><option value="tile">화이트 타일</option><option value="marble">대리석</option><option value="none">벽 그대로</option></select></label>
   </div>
-  <div class="tools"><span id="lTool">도면 클릭으로 넣기</span><div class="seg" id="toolSeg" role="group" aria-labelledby="lTool"><button type="button" data-tool="sink">싱크장</button><button type="button" data-tool="cook">쿡탑</button><button type="button" data-tool="corner">멍장</button></div><button type="button" class="btn" id="zoomBtn" aria-pressed="false">도면 크게</button></div>
-  <button type="button" class="btn" id="autoFit" hidden>넘어간 만큼 장 사이즈 자동 배분</button>
-  <div id="paper"></div>
+  <div class="tools"><span id="lTool">도면 클릭으로 넣기</span><div class="seg" id="toolSeg" role="group" aria-labelledby="lTool"><button type="button" data-tool="sink">싱크장</button><button type="button" data-tool="cook">쿡탑</button><button type="button" data-tool="corner">멍장</button></div><button type="button" class="btn" id="zoomBtn" aria-pressed="false">도면 크게</button><button type="button" class="btn" id="autoFit" hidden><span class="lg">넘어간 만큼 장 사이즈 </span>자동 배분</button></div>
+    <div id="paper"></div>
   <div id="three"></div>
   <p class="hint" id="hint3" hidden>마우스로 끌면 돌아가고, 휠(손가락 두 개)로 확대·축소, 오른쪽 버튼으로 끌면 옮겨져요. 치수나 모듈을 바꾸면 바로 반영돼요.</p>
   <p class="hint" id="clickHint" style="margin:6px 0 0">버튼을 고르고 도면을 누르면 그 장이 그 자리로 옮겨져요(싱크장을 멍장 위에 누르면 멍장 안으로). 장 폭 숫자를 누르면 고치고, <b style="color:#e4002b">+ / −</b> 로 장을 넣고 빼요.</p>
@@ -3958,38 +3968,36 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     idx.forEach((i, k) => { const add = k === n - 1 ? rem : Math.min(10, Math.floor(rem / 10) * 10); list[i].w = base + add; rem -= add; });
     return true;
   }
+  // 넘어간 만큼 줄이기. 순서: 문짝장(150까지) → 장 수 그대로 문짝장 고르게(100까지) → 싱크장·서랍장 → 멍장 도어.
+  // 다 못 맞춰도 줄일 수 있는 만큼은 줄이고 남는 길이를 알려 줌. 돌려줌: { ok, text, rem }
   function shrinkRun(run, over) {
-    const list = G.parseMods(state[RUNKEY[run]]);
-    const idx = list.map((m, i) => (m.t === 'door1' || m.t === 'door2' || m.t === 'open' ? i : -1)).filter((i) => i >= 0);
+    const src = state[RUNKEY[run]], up = run === 'upper' || run === 'uside' || run === 'uside2';
+    const list = G.parseMods(src), was = list.map((m) => m.w);
     let rem = over;
-    while (rem > 0) {
-      const ds = idx.filter((i) => list[i].w > 150).sort((a, b) => list[b].w - list[a].w);
-      if (!ds.length) break;
-      for (const i of ds) { if (rem <= 0) break; const d = Math.min(10, rem, list[i].w - 150); list[i].w -= d; rem -= d; }
-    }
-    if (rem > 0) {
-      const l2 = G.parseMods(state[RUNKEY[run]]);
-      if (fitDoors(l2, over, 100)) {
-        state[RUNKEY[run]] = modStr(l2);
-        return `${RUNNM[run]} 장 수는 그대로 두고 문짝장 폭을 고르게 다시 나눴어요`;
-      }
-      // 문짝장만으로 모자라면(문짝장은 150까지 줄인 채로) 싱크장·서랍장도 큰 장부터 10mm씩 줄임.
-      // 최소: 쿡탑 서랍·원래 싱크장 600, 더 넣은 서랍장·싱크장 300. 식세기·후드·멍장은 그대로
-      const MIN = (m) => (m.t === 'drawer' || m.t === 'sink' ? (m.plain ? 300 : 600) : 0);
-      const was = l2.map((m) => m.w), sp = list.map((m, i) => (MIN(m) && m.w > MIN(m) ? i : -1)).filter((i) => i >= 0);
+    const step = (idx, min) => {
       while (rem > 0) {
-        const ds = sp.filter((i) => list[i].w > MIN(list[i])).sort((a, b) => list[b].w - list[a].w);
+        const ds = idx.filter((i) => list[i].w > min(list[i])).sort((a, b) => list[b].w - list[a].w);
         if (!ds.length) break;
-        for (const i of ds) { if (rem <= 0) break; const d = Math.min(10, rem, list[i].w - MIN(list[i])); list[i].w -= d; rem -= d; }
+        for (const i of ds) { if (rem <= 0) break; const d = Math.min(10, rem, list[i].w - min(list[i])); list[i].w -= d; rem -= d; }
       }
-      if (rem > 0) return `자동 배분으로는 못 맞췄어요. ${RUNNM[run]}는 문짝장을 150mm, 싱크장·서랍장을 최소 폭(쿡탑 서랍·싱크장 600, 더 넣은 장 300)까지 줄여도 ${mmTxt(rem)}mm가 남아요. [이 장 빼기]로 장을 빼 주세요`;
-      state[RUNKEY[run]] = modStr(list);
-      const ch = sp.filter((i) => list[i].w !== was[i]).map((i) => `${TNM[list[i].t]} ${mmTxt(was[i])}→${mmTxt(list[i].w)}`);
-      const dsum = list.reduce((a, m, i) => a + (isDoor(m) ? was[i] - m.w : 0), 0);
-      return `${RUNNM[run]} 장 수는 그대로 두고 ${dsum ? `문짝장을 ${mmTxt(dsum)}mm 줄이고 ` : ''}${ch.join(', ')}mm로 줄여 맞췄어요`;
-    }
-    state[RUNKEY[run]] = modStr(list);
-    return `${RUNNM[run]} 문짝장을 ${over.toLocaleString('en-US')}mm 줄였어요`;
+    };
+    const all = list.map((m, i) => i);
+    step(all.filter((i) => isDoor(list[i])), () => 150);
+    if (rem <= 0) { state[RUNKEY[run]] = modStr(list); return { ok: true, text: `${RUNNM[run]} 문짝장을 ${mmTxt(over)}mm 줄였어요` }; }
+    const l2 = G.parseMods(src);
+    if (fitDoors(l2, over, 100)) { state[RUNKEY[run]] = modStr(l2); return { ok: true, text: `${RUNNM[run]} 장 수는 그대로 두고 문짝장 폭을 고르게 다시 나눴어요` }; }
+    // 싱크장·서랍장: 쿡탑 서랍·원래 싱크장 600, 더 넣은 장 300까지. 식세기·후드장은 그대로
+    step(all.filter((i) => list[i].t === 'drawer' || list[i].t === 'sink'), (m) => (m.plain ? 300 : 600));
+    // 멍장: 도어를 300까지(하부 600 + 300 = 900, 상부 320 + 300 = 620). 도어 500 이하면 원도어
+    const bl = up ? 320 : 600;
+    step(all.filter((i) => list[i].t === 'corner'), () => bl + 300);
+    for (const i of all) if (list[i].t === 'corner' && list[i].w !== was[i] && list[i].w - bl <= 500) list[i].doors = 1;
+    const dsum = all.reduce((a, i) => a + (isDoor(list[i]) ? was[i] - list[i].w : 0), 0);
+    const ch = all.filter((i) => !isDoor(list[i]) && list[i].w !== was[i]).map((i) => `${list[i].t === 'corner' ? '멍장' : TNM[list[i].t]} ${mmTxt(was[i])}→${mmTxt(list[i].w)}`);
+    const did = [dsum ? `문짝장을 ${mmTxt(dsum)}mm` : '', ch.length ? ch.join(', ') + 'mm로' : ''].filter(Boolean).join(' 줄이고 ');
+    if (did) state[RUNKEY[run]] = modStr(list);
+    if (rem > 0) return { ok: false, rem, text: `${RUNNM[run]}${did ? `는 ${did} 줄였지만` : '는 더 줄일 장이 없어서'} ${mmTxt(rem)}mm가 남아요` };
+    return { ok: true, text: `${RUNNM[run]} 장 수는 그대로 두고 ${did} 줄여 맞췄어요` };
   }
   let fitAt = 0;
   function autoFit(e) {
@@ -4002,16 +4010,26 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     if (!Object.keys(runs).length) { render(); return; }
     const done = Object.entries(runs).map(([run, over]) => shrinkRun(run, over));
     overSeen = ''; toForm(); render();
-    $('msg').textContent = done.join('. ') + '.';
-    // 배분해도 다 못 맞췄으면 같은 물음을 또 띄우지 않고(계속 떠서 안 꺼지는 것처럼 보임) 왜 안 되는지만 알림 → [확인]으로 닫힘
+    $('msg').textContent = done.map((d) => d.text).join('. ') + '.';
+    // 배분해도 다 못 맞췄으면 같은 물음을 또 띄우지 않고(계속 떠서 안 꺼지는 것처럼 보임) 남는 길이만 짧게 알림 → [확인]으로 닫힘
     if (Object.keys(overRuns()).length) {
       clearTimeout(overTimer);
       overSeen = (model.over || []).join('\n'); sizeAsk = false;
-      showToast([done.join('. ') + '.'], null);
+      const bad = done.filter((d) => !d.ok).map((d) => d.text);
+      showToast([`자동 배분으로 다 못 맞췄어요. ${bad.join('. ')}. 장 폭 글자를 눌러 [이 장 빼기]로 장을 빼거나 길이를 늘려 주세요.`], null);
     }
   }
   // 아이폰에서 알림 버튼 click이 안 오는 경우가 있어 손가락을 뗄 때(pointerup)도 받음
   for (const id of ['toastAuto', 'autoFit']) { $(id).addEventListener('click', autoFit); $(id).addEventListener('pointerup', autoFit); }
+  // 아이폰: 알림 버튼을 손가락으로 누르면 pointerup에서 알림이 닫히고, 뒤따르는 click이 알림 밑에 있던 버튼·칸을 누름
+  // (형태·그리기 버튼이 눌려 상태가 바뀌고 알림이 또 뜸) → 알림 버튼은 touchend에서 click을 막고, 잠깐 동안 알림 밖 click도 버림
+  let swallowUntil = 0;
+  for (const id of ['toastAuto', 'toastOk', 'autoFit']) {
+    $(id).addEventListener('touchend', (e) => { e.preventDefault(); swallowUntil = Date.now() + 350; }, { passive: false });
+  }
+  document.addEventListener('click', (e) => {
+    if (Date.now() < swallowUntil && !e.target.closest('#toast')) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
   // 자동 배분 [확인]을 누른 직후 같은 자리로 온 click(버튼이 바뀌어 [확인]이 그 자리에 옴)은 버림
   const hideToast = () => { if (Date.now() - fitAt < 700) return; $('toast').classList.remove('show'); pending = null; };
   $('toastOk').addEventListener('click', hideToast); $('toastOk').addEventListener('pointerup', hideToast);
@@ -4259,9 +4277,15 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     else if (v === 'ㄱ자' && state.cooktopL === 'side2') state.cooktopL = 'main';
     state.layout = v;
   }
+  // 형태를 바꾸면 전 형태에서 고친 장 구성(멍장 자리·런 길이가 다름)은 맞지 않으니 지우고 자동 배치로 새로 그림
+  const clearMods = (keys) => { const had = keys.some((k) => String(state[k] || '').trim()); for (const k of keys) state[k] = ''; return had; };
+  const UMODS = ['upperMods', 'sideUpperMods', 'side2UpperMods'];
   $('layoutSeg').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    setLower(b.dataset.v); state.upperLayout = b.dataset.v; toForm(); render(); $('msg').textContent = '';
+    const ch = b.dataset.v !== state.layout || b.dataset.v !== (state.upperLayout || state.layout);
+    const had = ch && clearMods(MODS);
+    setLower(b.dataset.v); state.upperLayout = b.dataset.v; overSeen = ''; toForm(); render();
+    $('msg').textContent = had ? '형태를 바꿔서 고친 장 구성을 지우고 자동 배치로 새로 그렸어요.' : '';
   });
   $('onlySeg').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -4270,13 +4294,15 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   });
   $('upperSeg').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    state.upperLayout = b.dataset.v;
+    const had = b.dataset.v !== (state.upperLayout || state.layout) && clearMods(UMODS);
+    state.upperLayout = b.dataset.v; overSeen = '';
     // 쿡탑이 있는 측면에 상부장이 없어지면 쿡탑은 정면으로(후드장을 쿡탑 위에 그리려고)
     const ck = state.cooktopL, U = state.upperLayout;
     const hasUp = state.layout === '일자' || ck === 'main' || U === 'ㄷ자'
       || (U === 'ㄱ자' && (state.layout === 'ㄱ자' ? ck === 'side' : ck === (state.corner === 'L' ? 'side2' : 'side')));
     if (!hasUp) { state.cooktopL = 'main'; state.cookAt = ''; state.sideCookAt = ''; state.side2CookAt = ''; }
     toForm(); render(); $('msg').textContent = hasUp ? '' : '쿡탑이 있던 측면에 상부장이 없어서 쿡탑을 정면으로 옮겼어요.';
+    if (had) $('msg').textContent = ($('msg').textContent ? $('msg').textContent + ' ' : '') + '상부 형태를 바꿔서 고친 상부장 구성을 지우고 자동 배치로 새로 그렸어요.';
     if (b.dataset.v === 'ㄷ자' && state.layout !== 'ㄷ자') $('msg').textContent = `상부만 ㄷ자예요. 양쪽 측면 상부 길이(${state.corner === 'L' ? '왼쪽' : '오른쪽'}은 코너 방향 쪽)를 확인해 주세요.`;
   });
   // ── 도면에서 정면 상부·하부 장을 바로 고치기: 장 폭 글자 누르기, 왼쪽 + / − ──
@@ -4643,6 +4669,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=cb3d79a400');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=34a7b56e56');</script>
 </body>
 </html>
