@@ -261,7 +261,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 l</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 m</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -2816,6 +2816,10 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     return [...sideMods, sEnd];
   }
 
+  // 측면 상부에 놓인 상부 멍장은 측면 장을 마주 보고 부르는 이름(사용자 확인): 오른쪽 코너 → 좌멍, 왼쪽 코너 → 우멍.
+  // 안에서는 코너 방향(좌멍=왼쪽 코너, 우멍=오른쪽 코너)으로 그대로 두고 도면 글자만 바꿈. 측면 하부 멍장 이름은 그대로.
+  const sideUpperLabel = (lb) => (lb === '좌멍' ? '우멍' : lb === '우멍' ? '좌멍' : lb);
+
   // 측면 상부 런이 시작하는 자리(벽 모서리에서): 멍장이 측면 상부에 있으면 0, 아니면 코너 320 뒤
   const suStart = (run) => (run && run.some((m) => m.t === 'corner') ? 0 : SIDE_UPPER_OVERLAP);
 
@@ -3477,7 +3481,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
         } else {
           moduleV(m, bodyX, cy, h, hh, K, isUpper, tr);
           const lowCorner = m.t === 'corner';   // 멍장은 도어 표기 한 줄 더
-          text(K === 'L' ? x - 8 : x + h + legH + 8, cy + hh / 2 - (lowCorner ? 7 : 0), m.t === 'corner' ? `${fmt(m.w)} ${m.label}` : fmt(m.w), { size: 9, align: K === 'L' ? 'r' : 'l' });
+          text(K === 'L' ? x - 8 : x + h + legH + 8, cy + hh / 2 - (lowCorner ? 7 : 0), m.t === 'corner' ? `${fmt(m.w)} ${isUpper ? sideUpperLabel(m.label) : m.label}` : fmt(m.w), { size: 9, align: K === 'L' ? 'r' : 'l' });
           if (lowCorner) text(K === 'L' ? x - 8 : x + h + legH + 8, cy + hh / 2 + 8, `(${cornerDoorText(m)})`, { size: 8, bold: false, align: K === 'L' ? 'r' : 'l' });
         }
         pos.push({ m, y: cy, h: hh });
@@ -3504,8 +3508,8 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
       }
       if (t === 'corner') {                                // 멍장 도어 표기(막힌 600·320 빼고 문짝 쪽 아래)
         const bl = Math.min(blindOf(m) * s, w * 0.6), left = m.label === '좌멍';
-        const urw = Math.min(w * 0.35, 120 * s * 3) + 4;     // 상부 멍장 안쪽 네모(왼쪽) 옆 빈자리에
-        const dcx = isUpper ? x + urw + (w - urw) / 2 : left ? x + bl + (w - bl) / 2 : x + (w - bl) / 2;
+        const urw = Math.min(w * 0.35, 120 * s * 3) + 4;     // 상부 멍장 안쪽 네모(멍 쪽) 옆 빈자리에
+        const dcx = isUpper ? (m.label === '우멍' ? x + (w - urw) / 2 : x + urw + (w - urw) / 2) : left ? x + bl + (w - bl) / 2 : x + (w - bl) / 2;
         text(dcx, y + h * 0.9, cornerDoorText(m), { size: 8, bold: false });
       }
       if (t === 'sink' || m.sink) {
@@ -3536,7 +3540,10 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
         else { const hx = left ? dl + dw * 0.85 : dl + dw * 0.15; line(hx, y + h * 0.35, hx, y + h * 0.6, { lw: 0.75 }); }
         text(left ? (x + bx) / 2 : (bx + x + w) / 2, y + h / 2, '멍', { size: 9, bold: false });
       }
-      if (t === 'corner' && isUpper) rect(x + 4, y + 4, Math.min(w * 0.35, 120 * s * 3), h - 8, { lw: 0.75 });
+      if (t === 'corner' && isUpper) {                      // 상부 멍장 안쪽 네모 = 막힌(멍) 쪽: 좌멍은 왼쪽, 우멍은 오른쪽(코너 쪽)
+        const rw = Math.min(w * 0.35, 120 * s * 3);
+        rect(m.label === '우멍' ? x + w - 4 - rw : x + 4, y + 4, rw, h - 8, { lw: 0.75 });
+      }
       if (m.label && !['hood', 'corner', 'drawer'].includes(t)) text(x + w / 2, y + h / 2, m.label, { size: 9 });
     }
     function moduleV(m, x, y, h, len, K, isUpper, ov) {
@@ -4669,6 +4676,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=34a7b56e56');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=a22a0850f4');</script>
 </body>
 </html>
