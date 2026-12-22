@@ -203,7 +203,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
 <link rel="icon" href="icon-192.png">
 </head>
 <body>
-<div id="szPop" role="dialog" aria-label="장 폭 고치기"><span id="szName"></span><span id="szPlain" class="szp"><input id="szIn" type="number" inputmode="numeric" min="100" step="10"><span>mm</span></span><span class="dseg" id="szType" aria-label="장 종류"><button type="button" data-k="door">문짝장</button><button type="button" data-k="drawer">서랍장</button><button type="button" data-k="sink">싱크장</button></span><span id="szCorner" class="szp"><span id="szBl"></span><span>+ 도어</span><input id="szDoor" type="number" inputmode="numeric" min="150" step="10"><span class="dseg" id="szDoors"><button type="button" data-d="1">원도어</button><button type="button" data-d="2">투도어</button></span></span><button type="button" id="szOk">적용</button><button type="button" id="szDel">이 장 빼기</button></div>
+<div id="szPop" role="dialog" aria-label="장 폭 고치기"><span id="szName"></span><span id="szPlain" class="szp"><input id="szIn" type="number" inputmode="numeric" min="100" step="10"><span>mm</span></span><span class="dseg" id="szType" aria-label="장 종류"><button type="button" data-k="door">문짝장</button><button type="button" data-k="drawer">서랍장</button><button type="button" data-k="sink">싱크장</button><button type="button" data-k="dw">식세기</button></span><span id="szCorner" class="szp"><span id="szBl"></span><span>+ 도어</span><input id="szDoor" type="number" inputmode="numeric" min="150" step="10"><span class="dseg" id="szDoors"><button type="button" data-d="1">원도어</button><button type="button" data-d="2">투도어</button></span></span><button type="button" id="szOk">적용</button><button type="button" id="szDel">이 장 빼기</button></div>
 <div id="toast" role="alert" aria-live="assertive"><div><b>⚠ 장 사이즈가 총 사이즈를 넘어갔어요</b><span id="toastMsg"></span><span id="toastQ" hidden>장 사이즈를 자동으로 배분할까요? [확인]을 누르면 바로 배분해요.</span></div><div class="tb"><button type="button" id="toastAuto" hidden>확인</button><button type="button" id="toastOk">확인</button></div></div>
 <header>
   <h1>씽크대 도면 생성기<small>주방 / 600용 · 치수만 넣으면 엑셀 도면이 나와요</small></h1>
@@ -301,7 +301,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 n</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 o</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -4372,9 +4372,13 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   $('szDoors').addEventListener('click', pickDoors); $('szDoors').addEventListener('pointerdown', pickDoors);
   // 장 종류(하부만): 문짝장 / 서랍장 / 싱크장. 고르고 [적용]을 누르면 바뀜
   let szKind = null;
-  const kindOf = (t) => (t === 'drawer' ? 'drawer' : t === 'sink' ? 'sink' : 'door');
+  const kindOf = (t) => (t === 'drawer' ? 'drawer' : t === 'sink' ? 'sink' : t === 'dw' ? 'dw' : 'door');
   function setKind(k) { szKind = k; for (const b of $('szType').children) b.setAttribute('aria-pressed', String(b.dataset.k === k)); }
-  const pickKind = (e) => { const b = e.target.closest('button'); if (!b) return; if (e.type === 'pointerdown') { if (e.pointerType === 'mouse') return; e.preventDefault(); } setKind(b.dataset.k); };
+  const pickKind = (e) => {
+    const b = e.target.closest('button'); if (!b) return; if (e.type === 'pointerdown') { if (e.pointerType === 'mouse') return; e.preventDefault(); }
+    if (b.dataset.k === 'dw' && szKind !== 'dw') $('szIn').value = 600;   // 식세기는 600이 기본(폭은 다시 고칠 수 있음)
+    setKind(b.dataset.k);
+  };
   $('szType').addEventListener('click', pickKind); $('szType').addEventListener('pointerdown', pickKind);
   // 멍장: 도어 폭·도어 수. 자동 배치면 기준값(싱크 넣음/따로/상부)을 바꿔 나머지 장이 다시 나눠지고, 고친 구성이면 그 장만
   function applyCorner() {
@@ -4414,8 +4418,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const lost = m.t === 'drawer' && !m.plain ? ' 쿡탑이 빠졌어요. 쿡탑 버튼으로 다시 넣어 주세요.' : m.t === 'sink' && !m.plain ? ' 원래 싱크장이 빠졌어요. 싱크장 버튼으로 다시 넣을 수 있어요.' : '';
       delete m.plain; m.label = '';
       if (kind === 'door') m.t = G.parseMods(String(v))[0].t;
+      else if (kind === 'dw') m.t = 'dw';
       else { m.t = kind; m.plain = true; }
-      msg = `${RUNNM[run]} ${i + 1}번째 장을 ${mmTxt(v)}mm ${TNM[kind] || '문짝장'}으로 바꿨어요.${lost}` + (was !== v ? ` (폭 ${mmTxt(was)} → ${mmTxt(v)})` : '');
+      msg = `${RUNNM[run]} ${i + 1}번째 장을 ${mmTxt(v)}mm ${TNM[kind] || '문짝장'}${kind === 'dw' ? '로' : '으로'} 바꿨어요.${lost}` + (was !== v ? ` (폭 ${mmTxt(was)} → ${mmTxt(v)})` : '');
     } else if (!msg) msg = `${RUNNM[run]} ${i + 1}번째 장은 그대로예요.`;
     if (m.t === 'corner') { const bl = run === 'upper' || run === 'uside' || run === 'uside2' ? 320 : 600; msg += ` 멍장 ${mmTxt(v)} = 막힌 ${bl} + 도어 ${mmTxt(v - bl)}`; }
     saveList(run, list, msg);
@@ -4505,7 +4510,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       $('szCorner').style.display = isC ? '' : 'none';
       $('szDel').style.display = isC ? 'none' : '';
       const low = run === 'lower' || run === 'side' || run === 'side2';
-      $('szType').style.display = low && ['door1', 'door2', 'open', 'drawer', 'sink'].includes(it.t) ? '' : 'none';
+      $('szType').style.display = low && ['door1', 'door2', 'open', 'drawer', 'sink', 'dw'].includes(it.t) ? '' : 'none';
       setKind(kindOf(it.t));
       if (isC) { $('szBl').textContent = `막힌 ${it.bl}`; $('szDoor').value = it.mw - it.bl; setDoors(it.doors); }
       else $('szIn').value = it.mw;
@@ -4716,6 +4721,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=63e1920604');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=675bbc38c6');</script>
 </body>
 </html>
