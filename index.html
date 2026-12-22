@@ -152,6 +152,46 @@ label>span.lsOnly,label>span.ulOnly,label>span.stOnly,label>span.stOnly2{display
 form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) label>span.stOnly2,form.isUL label>span.ulOnly{display:inline}
 .segRow{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:8px;margin-top:8px}
 .segRow>span{font-weight:700;font-size:15px;line-height:1.2}
+
+/* ===== 디자인 A: 화이트 미니멀 (색·선·모서리·글꼴만. 크기와 배치·기능은 위 규칙 그대로) ===== */
+:root{--bg:light-dark(#fff,#1c1c1e);--ink:light-dark(#1d1d1f,#f5f5f7);--mut:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#e2e0db,#3a3a3c);--soft:light-dark(#f4f3f0,#2c2c2e);--red:light-dark(#d0233a,#ff4d5e);
+  --page:light-dark(#f6f5f2,#000);--field:light-dark(#dad8d3,#48484a);--segbg:light-dark(#efeeea,#2c2c2e);--segon:light-dark(#fff,#5a5a5e);--segtx:light-dark(#3a3a3c,#d1d1d6);
+  --prim:light-dark(#1d1d1f,#f5f5f7);--primtx:light-dark(#fff,#1d1d1f);--warnbg:light-dark(#fdf0f1,#3b1a1f);--warntx:light-dark(#8e1b2a,#ff9aa4)}
+body,input,select,textarea,button,h1,h1 small,legend,.bar .total,.bar .total span,#toast,#szPop{font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',Pretendard,'Malgun Gothic','Noto Sans KR',system-ui,sans-serif}
+body{background:var(--page)}
+header{border-top:0;background:var(--bg);border-bottom:1px solid var(--line)}
+h1{font-weight:700;letter-spacing:-.025em;font-stretch:100%}
+.bar .total{font-weight:700;letter-spacing:-.025em;font-stretch:100%}
+main{border-top:0}
+form{background:var(--bg);border-right:1px solid var(--line)}
+#view{background:var(--page)}
+fieldset{border-top:1px solid var(--line)}
+legend{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--mut)}
+input,select,textarea{border:1px solid var(--field);border-radius:10px;background:var(--bg)}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.seg{border:0;background:var(--segbg);border-radius:11px;padding:3px;gap:2px}
+.seg button{background:transparent;border-radius:8px;font-weight:600;color:var(--segtx)}
+.seg button[aria-pressed=true]{background:var(--segon);color:var(--ink);font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.05)}
+button.btn{border:1px solid var(--field);border-radius:10px;background:var(--bg);color:var(--ink);font-weight:600}
+button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--primtx)}
+#zoomBtn[aria-pressed=true]{background:var(--prim);color:var(--primtx)}
+#paper{border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px rgba(0,0,0,.07)}
+#three{border:1px solid var(--line);border-radius:14px}
+#autoFit,#view #autoFit{background:var(--red);border-color:var(--red);color:#fff;border-radius:10px}
+#warn li{border-left:0;border-radius:10px;background:var(--warnbg);color:var(--warntx)}
+#warn li.over{color:var(--red)}
+#toast{border-radius:16px;background:#1d1d1f;box-shadow:0 14px 40px rgba(0,0,0,.28)}#toast:not(.show){box-shadow:none}
+#toast b{color:#ff7584}
+#toast button,#toast #toastAuto{border-radius:10px;color:#1d1d1f;background:#fff}
+#toast #toastOk.sec{color:#fff;background:transparent;border-color:rgba(255,255,255,.45)}
+#szPop{border:1px solid #e2e0db;border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.18)}
+#szPop input{border-color:#d6d4cf;border-radius:8px}
+#szPop button{border-radius:8px}
+#szOk{background:#1d1d1f}
+#szPop .dseg{border:0;background:#efeeea;border-radius:9px;padding:2px}
+#szPop .dseg button{background:transparent;border-radius:7px}
+#szPop .dseg button[aria-pressed=true]{background:#fff;color:#1d1d1f;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+@media(max-width:860px){#view{border-bottom:1px solid var(--line)}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#141414">
@@ -261,7 +301,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 m</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 n</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -4676,6 +4716,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=a22a0850f4');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=63e1920604');</script>
 </body>
 </html>
