@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 b</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 c</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -3702,6 +3702,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
           else if (m.w > 0) rect(cx + (m.wall ? 0 : w * 0.15), tallTop, Math.max(w * (m.wall ? 1 : 0.7), 3), y + h + legH - tallTop, { lw: 0.75 });
         } else if (m.t === 'tall') {
           tallFront(m, cx, w, tallTop, y + h, legH);
+          tallEd.push({ X: m.tx, i: m.ti, x: cx + 1, y: tallTop, w: Math.max(w - 2, 6), h: y + h + legH - tallTop });   // 키큰장 몸통을 눌러도 고치기
         } else if (m.t === 'end') {
           if (m.w > 0) {
             rect(cx + (m.wall ? 0 : w * 0.15), y, Math.max(w * (m.wall ? 1 : 0.7), 3), h + legH, { lw: 0.75 });
@@ -5162,6 +5163,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=282a9ec25e');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=d3942407ed');</script>
 </body>
 </html>
