@@ -63,7 +63,7 @@ button.link{border:0;background:none;color:var(--ink);text-decoration:underline;
 #szPop.open{display:flex}
 #szPop input{width:84px;padding:6px 8px;font-size:16px;border:1px solid #999;border-radius:6px;background:#fff;color:#111}
 #szPop button{touch-action:manipulation;border:0;border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;font-size:13px}
-#szOk{background:#e4002b;color:#fff;min-width:64px;font-size:15px!important}#szDel{background:#fbe3e6;color:#b3261e}
+#szOk{background:#e4002b;color:#fff;min-width:64px;font-size:15px!important}#szDel{background:#fbe3e6;color:#b3261e}#szFridge{background:#e7effb;color:#1d4f91}
 #szPop .szp{display:flex;gap:6px;align-items:center}
 #szPop .dseg{display:flex;border:1.5px solid #111;border-radius:6px;overflow:hidden}
 #szPop .dseg button{border-radius:0;background:#fff;color:#111;padding:6px 9px}
@@ -206,7 +206,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
 <link rel="icon" href="icon-192.png">
 </head>
 <body>
-<div id="szPop" role="dialog" aria-label="장 폭 고치기"><span id="szName"></span><span id="szPlain" class="szp"><input id="szIn" type="number" inputmode="numeric" min="100" step="10"><span>mm</span></span><span class="dseg" id="szType" aria-label="장 종류"><button type="button" data-k="door">문짝장</button><button type="button" data-k="drawer">서랍장</button><button type="button" data-k="sink">싱크장</button><button type="button" data-k="dw">식세기</button><button type="button" data-k="mang">망장</button><button type="button" data-k="appl">가전장</button></span><span id="szCorner" class="szp"><span id="szBl"></span><span>+ 도어</span><input id="szDoor" type="number" inputmode="numeric" min="150" step="10"><span class="dseg" id="szDoors"><button type="button" data-d="1">원도어</button><button type="button" data-d="2">투도어</button></span></span><span id="szTall" class="szp"><span class="dseg" id="szTK" aria-label="키큰장 종류"><button type="button" data-k="일반키큰장">일반</button><button type="button" data-k="키큰장">키큰장</button><button type="button" data-k="오븐장">오븐장</button><button type="button" data-k="청소기장">청소기</button><button type="button" data-k="냉장고장">냉장고</button></span><input id="szCells" type="text" aria-label="칸(위→아래)"><small>칸: 위→아래, / 로 나눔. 숫자 없는 칸이 남는 높이를 가져요</small></span><button type="button" id="szOk">적용</button><button type="button" id="szDel">이 장 빼기</button></div>
+<div id="szPop" role="dialog" aria-label="장 폭 고치기"><span id="szName"></span><span id="szPlain" class="szp"><input id="szIn" type="number" inputmode="numeric" min="100" step="10"><span>mm</span></span><span class="dseg" id="szType" aria-label="장 종류"><button type="button" data-k="door">문짝장</button><button type="button" data-k="drawer">서랍장</button><button type="button" data-k="sink">싱크장</button><button type="button" data-k="dw">식세기</button><button type="button" data-k="mang">망장</button><button type="button" data-k="appl">가전장</button></span><span id="szCorner" class="szp"><span id="szBl"></span><span>+ 도어</span><input id="szDoor" type="number" inputmode="numeric" min="150" step="10"><span class="dseg" id="szDoors"><button type="button" data-d="1">원도어</button><button type="button" data-d="2">투도어</button></span></span><span id="szTall" class="szp"><span class="dseg" id="szTK" aria-label="키큰장 종류"><button type="button" data-k="일반키큰장">일반</button><button type="button" data-k="키큰장">키큰장</button><button type="button" data-k="오븐장">오븐장</button><button type="button" data-k="청소기장">청소기</button><button type="button" data-k="냉장고장">냉장고</button></span><input id="szCells" type="text" aria-label="칸(위→아래)"><small>칸: 위→아래, / 로 나눔. 숫자 없는 칸이 남는 높이를 가져요</small></span><button type="button" id="szOk">적용</button><button type="button" id="szFridge">냉장고장으로</button><button type="button" id="szDel">이 장 빼기</button></div>
 <div id="toast" role="alert" aria-live="assertive"><div><b>⚠ 장 사이즈가 총 사이즈를 넘어갔어요</b><span id="toastMsg"></span><span id="toastQ" hidden>장 사이즈를 자동으로 배분할까요? [확인]을 누르면 바로 배분해요.</span></div><div class="tb"><button type="button" id="toastAuto" hidden>확인</button><button type="button" id="toastOk">확인</button></div></div>
 <header>
   <h1>씽크대 도면 생성기<small>주방 / 600용 · 치수만 넣으면 엑셀 도면이 나와요</small></h1>
@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 c</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 d</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -4857,6 +4857,31 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     for (let d = 1; d < list.length; d++) for (const j of [i + d, i - d]) if (isDoor(list[j]) && list[j].w - over >= 150) return j;
     return -1;
   }
+  // 상부장을 냉장고장으로: 줄 끝(벽·오픈 쪽) 상부장이면 그 자리에 냉장고장(폭 = 그 장 폭, 800보다 좁으면 990)을 넣고 하부·상부를 다시 나눔
+  function toFridge() {
+    if (!szAt || szAt.tall || !['upper', 'uside', 'uside2'].includes(szAt.run) || !szAt.it || ['hood', 'corner'].includes(szAt.it.t)) return;
+    const { run, i } = szAt; closeSz();
+    const list = editList(run), m = list[i]; if (!m) return;
+    const n = list.length;
+    const X = run === 'uside' ? (i === n - 1 ? 'S' : null) : run === 'uside2' ? (i === n - 1 ? 'S2' : null) : i === 0 && list[0].t !== 'corner' ? 'L' : i === n - 1 ? 'R' : null;
+    if (!X) { $('msg').textContent = `냉장고장은 줄 끝(벽·오픈 쪽) 상부장만 바꿀 수 있어요. ${RUNNM[run]} 맨 끝 상부장을 눌러 주세요.`; render(); return; }
+    const key = 'tall' + X, was = state[key] || '', wasUp = state[RUNKEY[run]];
+    const fw = m.w >= 800 ? m.w : 990;
+    list.splice(i, 1);
+    state[RUNKEY[run]] = modStr(list);
+    const tl = G.parseTalls(was), f = { w: fw, t: 'tall', kind: '냉장고장', cells: G.tallCellDefault('냉장고장') };
+    if (X === 'L') tl.push(f); else tl.unshift(f);
+    state[key] = G.tallStr(tl);
+    toForm(); render();
+    if (!(model.plan.talls || []).some((T) => T.X === X)) {
+      const why = model.warn.find((t) => /키큰장·냉장고장/.test(t)) || '그 자리에는 냉장고장을 넣을 수 없어요.';
+      state[key] = was; state[RUNKEY[run]] = wasUp; toForm(); render();
+      $('msg').textContent = why;
+      return;
+    }
+    const fit = refitTall();
+    $('msg').textContent = `${RUNNM[run]} ${mmTxt(m.w)} 장을 ${mmTxt(fw)} 냉장고장(냉장고 자리 ${mmTxt(fw - 40)} + 마감재 20×2)으로 바꿨어요.${fit} 냉장고장을 누르면 폭·칸을 고치거나 뺄 수 있어요.`;
+  }
   function delSz() {
     if (!szAt) return;
     if (szAt.tall) {
@@ -4886,7 +4911,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   // 손가락으로 처리한 뒤 따라오는 click은 창이 닫힌 자리(도면 글자 등)에 떨어지므로 한 번 버림
   let szGhost = false;
   document.addEventListener('click', (e) => { if (e.isTrusted && szGhost && Date.now() - szTapAt < 800) { szGhost = false; e.stopPropagation(); e.preventDefault(); } }, true);
-  for (const [id, fn] of [['szOk', applySz], ['szDel', delSz]]) { $(id).addEventListener('pointerdown', szTap(fn)); $(id).addEventListener('click', szTap(fn)); }
+  for (const [id, fn] of [['szOk', applySz], ['szDel', delSz], ['szFridge', toFridge]]) { $(id).addEventListener('pointerdown', szTap(fn)); $(id).addEventListener('click', szTap(fn)); }
   for (const id of ['szIn', 'szDoor', 'szCells']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applySz(); } else if (e.key === 'Escape') closeSz(); });
   const inPop = (e) => { const r = $('szPop').getBoundingClientRect(); return e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY >= r.top - 12 && e.clientY <= r.bottom + 12; };
   document.addEventListener('pointerdown', (e) => { if (szAt && !e.target.closest('#szPop') && !e.target.closest('#paper .sz') && !e.target.closest('#paper .tl') && !inPop(e)) closeSz(); });
@@ -4932,7 +4957,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       closeSz(); szAt = { tall: { X, i } }; tl.classList.add('on');
       $('szName').textContent = `${tallNm(X)} 끝 키큰장`;
       $('szPlain').style.display = ''; $('szCorner').style.display = 'none'; $('szType').style.display = 'none';
-      $('szTall').style.display = ''; $('szDel').style.display = '';
+      $('szTall').style.display = ''; $('szDel').style.display = ''; $('szFridge').style.display = 'none';
       $('szIn').value = m.w; $('szCells').value = m.cells; setTK(m.kind);
       $('szPop').classList.add('open', 'tall');
       placeSz();
@@ -4952,6 +4977,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const low = run === 'lower' || run === 'side' || run === 'side2';
       $('szType').style.display = low && ['door1', 'door2', 'open', 'drawer', 'sink', 'dw', 'mang', 'appl'].includes(it.t) ? '' : 'none';
       $('szTall').style.display = 'none';
+      // 상부장은 냉장고장으로 바꾸기(냉장고장 = 상부장 + 아래 냉장고 자리 + 양쪽 마감재)
+      $('szFridge').style.display = !low && !isC && it.t !== 'hood' ? '' : 'none';
       setKind(kindOf(it.t));
       if (isC) { $('szBl').textContent = `막힌 ${it.bl}`; $('szDoor').value = it.mw - it.bl; setDoors(it.doors); }
       else $('szIn').value = it.mw;
@@ -5163,6 +5190,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=d3942407ed');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=9fea2f1b13');</script>
 </body>
 </html>
