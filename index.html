@@ -56,7 +56,7 @@ button.link{border:0;background:none;color:var(--ink);text-decoration:underline;
 #paper:not(.tCorner) .hit.up{pointer-events:none}
 #paper .sz{cursor:text}#paper .sz:hover,#paper .sz.on{fill:rgba(228,0,43,.12);stroke:#e4002b;stroke-dasharray:3 2}
 #paper .pm{cursor:pointer}#paper .pm:hover circle{fill:#e4002b}#paper .pm:hover path{stroke:#fff}
-#szPop{color-scheme:light;color:#111;position:fixed;z-index:40;display:none;flex-wrap:wrap;box-sizing:border-box;max-width:calc(100vw - 16px);background:#fff;border:2px solid var(--ink);border-radius:8px;padding:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);gap:6px;align-items:center;font-size:13px}
+#szPop{color-scheme:light;color:#111;position:fixed;z-index:40;display:none;width:max-content;flex-wrap:wrap;box-sizing:border-box;max-width:calc(100vw - 16px);background:#fff;border:2px solid var(--ink);border-radius:8px;padding:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);gap:6px;align-items:center;font-size:13px}
 #szPop.open{display:flex}
 #szPop input{width:84px;padding:6px 8px;font-size:16px;border:1px solid #999;border-radius:6px;background:#fff;color:#111}
 #szPop button{touch-action:manipulation;border:0;border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;font-size:13px}
@@ -250,7 +250,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 f</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 g</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -4371,12 +4371,17 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     const r = sz.getBoundingClientRect(), pr = $('paper').getBoundingClientRect();
     const typingSz = document.activeElement && document.activeElement.closest && document.activeElement.closest('#szPop');
     if (!typingSz && (r.bottom < pr.top || r.top > pr.bottom || r.right < pr.left || r.left > pr.right)) { closeSz(); return; }
-    const pop = $('szPop'), pw = pop.offsetWidth, ph = pop.offsetHeight, vv = window.visualViewport;
+    const pop = $('szPop'), vv = window.visualViewport;
+    // 손가락으로 화면을 확대해 둔 상태(아이폰)면 창도 같이 커져 화면 밖으로 나가므로, 확대한 만큼 줄여서 늘 화면 크기에 맞게 보임
+    const sc = vv && vv.scale > 1.01 ? vv.scale : 1;
+    pop.style.transformOrigin = '0 0';
+    pop.style.transform = sc > 1 ? `scale(${1 / sc})` : '';
+    const pw = pop.offsetWidth / sc, ph = pop.offsetHeight / sc, m = 8 / sc;
     const vx = vv ? vv.offsetLeft : 0, vy = vv ? vv.offsetTop : 0, vw = vv ? vv.width : window.innerWidth, vh = vv ? vv.height : window.innerHeight;
-    let top = r.top - ph - 6;
-    if (top < vy + 8) top = r.bottom + 6;
-    pop.style.left = Math.max(vx + 8, Math.min(vx + vw - pw - 8, r.left + r.width / 2 - pw / 2)) + 'px';
-    pop.style.top = Math.max(vy + 8, Math.min(vy + vh - ph - 8, top)) + 'px';
+    let top = r.top - ph - 6 / sc;
+    if (top < vy + m) top = r.bottom + 6 / sc;
+    pop.style.left = Math.max(vx + m, Math.min(vx + vw - pw - m, r.left + r.width / 2 - pw / 2)) + 'px';
+    pop.style.top = Math.max(vy + m, Math.min(vy + vh - ph - m, top)) + 'px';
   }
   window.addEventListener('scroll', placeSz, true);
   window.addEventListener('resize', placeSz);
@@ -4598,6 +4603,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=d5f0aab6bc');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=762e178d63');</script>
 </body>
 </html>
