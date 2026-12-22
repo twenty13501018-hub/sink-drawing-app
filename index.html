@@ -250,7 +250,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 j</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 k</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -4558,6 +4558,13 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   const baseName = () => [model.o.title, model.o.info.거래선, model.o.W].filter(Boolean).join('_').replace(/[\\/:*?"<>|]/g, '');
   async function saveFile(name, data, type, kind) {
     const msg = $('msg');
+    // 갤럭시 앱(APK): 앱이 넣어 준 저장 기능으로 바로 저장(사진은 갤러리, 엑셀은 다운로드 폴더)
+    if (!dl && window.AndroidApp && AndroidApp.save) {
+      let bin = '';
+      for (let i = 0; i < data.length; i += 0x8000) bin += String.fromCharCode.apply(null, data.subarray(i, i + 0x8000));
+      try { msg.textContent = AndroidApp.save(name, type, btoa(bin)); } catch (e) { msg.textContent = '저장하지 못했어요 (' + e.message + ').'; }
+      return;
+    }
     if (!dl) {
       if (ios && navigator.canShare) {
         const file = new File([data], name, { type });
@@ -4636,6 +4643,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=fc42b6a8da');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=cb3d79a400');</script>
 </body>
 </html>
