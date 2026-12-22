@@ -56,7 +56,7 @@ button.link{border:0;background:none;color:var(--ink);text-decoration:underline;
 #paper:not(.tCorner) .hit.up{pointer-events:none}
 #paper .sz{cursor:text}#paper .sz:hover,#paper .sz.on{fill:rgba(228,0,43,.12);stroke:#e4002b;stroke-dasharray:3 2}
 #paper .pm{cursor:pointer}#paper .pm:hover circle{fill:#e4002b}#paper .pm:hover path{stroke:#fff}
-#szPop{color-scheme:light;color:#111;position:fixed;z-index:40;display:none;width:max-content;flex-wrap:wrap;box-sizing:border-box;max-width:calc(100vw - 16px);background:#fff;border:2px solid var(--ink);border-radius:8px;padding:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);gap:6px;align-items:center;font-size:13px}
+#szPop{color-scheme:light;color:#111;position:fixed;z-index:60;display:none;width:max-content;flex-wrap:wrap;box-sizing:border-box;max-width:calc(100vw - 16px);background:#fff;border:2px solid var(--ink);border-radius:8px;padding:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);gap:6px;align-items:center;font-size:13px}
 #szPop.open{display:flex}
 #szPop input{width:84px;padding:6px 8px;font-size:16px;border:1px solid #999;border-radius:6px;background:#fff;color:#111}
 #szPop button{touch-action:manipulation;border:0;border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;font-size:13px}
@@ -250,7 +250,7 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 g</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-22 h</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -4364,6 +4364,13 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   const inPop = (e) => { const r = $('szPop').getBoundingClientRect(); return e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY >= r.top - 12 && e.clientY <= r.bottom + 12; };
   document.addEventListener('pointerdown', (e) => { if (szAt && !e.target.closest('#szPop') && !e.target.closest('#paper .sz') && !inPop(e)) closeSz(); });
   // 장 폭 창 자리: 누른 글자 위(모자라면 아래), 휴대폰 자판이 올라와도 보이는 화면 안에. 스크롤·자판에 닫지 않고 따라가고, 글자가 도면 밖으로 나가면 닫음
+  // 화면 가장자리 안전 영역(아이폰 상태 표시줄·홈 막대) 높이(px)
+  let saEl = null;
+  function safeArea() {
+    if (!saEl) { saEl = document.createElement('div'); saEl.style.cssText = 'position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'; document.body.append(saEl); }
+    const cs = getComputedStyle(saEl);
+    return { t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
+  }
   function placeSz() {
     if (!szAt) return;
     const sz = document.querySelector('#paper .sz.on');
@@ -4378,10 +4385,14 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
     pop.style.transform = sc > 1 ? `scale(${1 / sc})` : '';
     const pw = pop.offsetWidth / sc, ph = pop.offsetHeight / sc, m = 8 / sc;
     const vx = vv ? vv.offsetLeft : 0, vy = vv ? vv.offsetTop : 0, vw = vv ? vv.width : window.innerWidth, vh = vv ? vv.height : window.innerHeight;
-    let top = r.top - ph - 6 / sc;
-    if (top < vy + m) top = r.bottom + 6 / sc;
+    // 아이폰 앱은 화면 맨 위가 시계·카메라(다이내믹 아일랜드)에 가려 눌리지 않으므로 그만큼 비움.
+    // 창은 누른 글자 아래(글자와 자판 사이)에 먼저, 자리가 없으면 위에
+    const sa = safeArea(), minTop = vy + (sa.t + 8) / sc, maxBot = vy + vh - (sa.b + 8) / sc;
+    let top = r.bottom + 6 / sc;
+    if (top + ph > maxBot) top = r.top - ph - 6 / sc;
+    if (top < minTop) top = Math.min(maxBot - ph, r.bottom + 6 / sc);   // 위도 모자라면 아래로(자판 위까지)
     pop.style.left = Math.max(vx + m, Math.min(vx + vw - pw - m, r.left + r.width / 2 - pw / 2)) + 'px';
-    pop.style.top = Math.max(vy + m, Math.min(vy + vh - ph - m, top)) + 'px';
+    pop.style.top = Math.max(minTop, Math.min(maxBot - ph, top)) + 'px';
   }
   window.addEventListener('scroll', placeSz, true);
   window.addEventListener('resize', placeSz);
@@ -4603,6 +4614,6 @@ form:not(.isL) label>span.stOnly,form.isL label>span.lsOnly,form:not(.isUL) labe
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=762e178d63');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=0cdd13f7d0');</script>
 </body>
 </html>
