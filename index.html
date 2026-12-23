@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 w</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 x</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -3363,6 +3363,23 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       items.forEach((a, i) => { if (i) rows.push(null); rows.push(...a); });
       return rows;
     }
+    // ㄷ자에서 측면이 길어 노트 자리 때문에 그림이 많이 작아지면 노트를 두 칸(왼쪽·오른쪽)으로 나눔
+    let noteTwo = false;
+    const NOTE_GAP = 2;   // 두 칸 사이(CELL)
+    function noteCols() {
+      const rows = noteLines();
+      if (!noteTwo) return [rows];
+      const cuts = rows.map((v, i) => (v === null ? i : -1)).filter((i) => i >= 0);
+      if (!cuts.length) return [rows];
+      let k = cuts[0], best = Infinity;
+      for (const c of cuts) { const m = Math.max(c, rows.length - c - 1); if (m < best) { best = m; k = c; } }
+      return [rows.slice(0, k), rows.slice(k + 1)];
+    }
+    const noteColW = (rows) => Math.max(0, ...rows.filter(Boolean).map((v) => textW(v) * 1.1));   // 글자 폭 어림이 조금 작아서 넉넉히
+    const noteBlock = () => {
+      const cols = noteCols(), ws = cols.map(noteColW);
+      return { cols, ws, w: ws.reduce((a, b) => a + b, 0) + (cols.length - 1) * NOTE_GAP * CELL, n: Math.max(...cols.map((c) => c.length)) };
+    };
     // 노트 글자 폭 어림(px, 굵은 10pt)
     const textW = (t) => [...String(t || '')].reduce((w, c) => w + (c === ' ' ? 3.7 : /[가-힣]/.test(c) ? 12.5 : 7.2), 0);
     const hoodDetail = /매입/.test(o.hood || '');
@@ -3406,7 +3423,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     ] : [];
     for (const sd of SIDES) { sd.oneDim = !o.noUpper && !!sd.urun && sd.ulen === sd.len; sd.lb = sideLbOf(sd.run); sd.suMargin = Math.max(50, suLbOf(sd.urun) + 16); }
     const padU = (sd, s) => (sd.oneDim ? 70 : 100) + (sd.urun ? uhOf(s) + 40 + sd.suMargin : 0) + Math.max(0, sd.lb - 28);
-    const notesH = (noteLines().length + 2) * CELL;
+    let notesH = (noteLines().length + 2) * CELL;
     let s = 0.26;
     for (let i = 0; i < 3; i++) {
       if (isU) {
@@ -3414,12 +3431,20 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         const fits = (v) => {
           if (runW * v > AREA.x2 - AREA.x - padU(SIDES[0], v) - padU(SIDES[1], v)) return false;
           const top0 = yU + uhOf(v) + band;
-          return SIDES.every((sd) => (!sd.run || (sd.cs ? top0 + sd.len * v : top0 + lhOf(v) + leghOf(v) + (sd.len - LOWER_DEPTH) * v) <= AREA.y2 - 40 - notesH)   // 띠 아래에 노트 자리
-            && (!sd.urun || top0 + (sd.ulen - (sd.ust ?? SIDE_UPPER_OVERLAP)) * v <= AREA.y2 - 40));
+          const bot = (sd) => (!sd.run ? top0 + lhOf(v) + leghOf(v) : sd.cs ? top0 + sd.len * v : top0 + lhOf(v) + leghOf(v) + (sd.len - LOWER_DEPTH) * v);
+          const upOK = SIDES.every((sd) => !sd.urun || top0 + (sd.ulen - (sd.ust ?? SIDE_UPPER_OVERLAP)) * v <= AREA.y2 - 40);
+          if (!upOK) return false;
+          return SIDES.every((sd) => !sd.run || bot(sd) <= AREA.y2 - 40 - notesH);   // 띠 아래에 노트 자리
         };
-        let lo = 0.02, hi = 0.26;
-        if (fits(hi)) lo = hi; else for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
-        s = lo;
+        const best = () => { let lo = 0.02, hi = 0.26; if (fits(hi)) return hi; for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; } return lo; };
+        s = best();
+        if (s < 0.26) {
+          // 노트 자리 때문에 그림이 작아졌으면 노트를 두 칸으로: 그림이 눈에 띄게(8% 넘게) 커지고, 두 칸이 종이 폭에 들어갈 때만
+          noteTwo = true; const nb = noteBlock(), h1 = notesH;
+          notesH = (nb.n + 2) * CELL;
+          const s2 = nb.w <= AREA.x2 - AREA.x - 60 ? best() : 0;
+          if (s2 > s * 1.08) s = s2; else { noteTwo = false; notesH = h1; }
+        }
         break;
       }
       s = Math.min(0.26, (AREA.x2 - AREA.x - padOf(s) - (isL ? 70 : rightPad(s))) / runW);
@@ -3628,7 +3653,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         else if (q.k === 'text') { const w = textW(q.s) * (q.size || 9) / 10, a = q.align === 'r' ? q.x - w : q.align === 'l' ? q.x : q.x - w / 2; ext(a, a + w); }
         else ext(q.x, q.x + q.w);
       }
-      const nw = Math.max(0, ...noteRows.filter(Boolean).map((v) => textW(v) * 0.9));
+      const nw = noteTwo ? noteBlock().w + CELL : Math.max(0, ...noteRows.filter(Boolean).map((v) => textW(v) * 0.9));
       if (noteRows.length) ext(notesX, notesX + nw);
       let dx = Math.round(((AREA.x + AREA.x2) / 2 - (bx1 + bx2) / 2) / CELL) * CELL;
       dx = Math.max(AREA.x - bx1, Math.min(AREA.x2 - bx2, dx));
@@ -3644,8 +3669,15 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     // 노트(자재) → 셀
     const nc = Math.round(notesX / CELL);
     let nr = Math.round(notesY / CELL);
-    nr = Math.min(nr, ROWS - 2 - noteRows.length);
-    noteRows.forEach((v, i) => { if (v) cells.push({ c: nc, r: nr + i, v, st: 'note' }); });
+    if (noteTwo) {
+      const nb = noteBlock();
+      nr = Math.min(nr, ROWS - 2 - nb.n);
+      let cc = nc;
+      nb.cols.forEach((col, j) => { col.forEach((v, i) => { if (v) cells.push({ c: cc, r: nr + i, v, st: 'note' }); }); cc += Math.ceil(nb.ws[j] / CELL) + NOTE_GAP; });
+    } else {
+      nr = Math.min(nr, ROWS - 2 - noteRows.length);
+      noteRows.forEach((v, i) => { if (v) cells.push({ c: nc, r: nr + i, v, st: 'note' }); });
+    }
 
     return { o, plan, P, cells, hits, edit, tallEdit: tallEd, warn, over: warn.over || [], parts: pt, page: { w: PAGE_W, h: PAGE_H, cell: CELL, cols: COLS, rows: ROWS } };
 
@@ -3760,9 +3792,10 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       }
       layer = null;
       // 노트: 양쪽 띠 사이에 들어가면 거기, 아니면 띠 아래
-      const nr = noteLines(), nW = Math.max(...nr.map(textW)), nEndOf = (y) => y + (nr.length + 1) * CELL;
+      const nb = noteBlock(), nW = nb.w, nEndOf = (y) => y + (nb.n + 1) * CELL;
       if (inner.R - inner.L - 20 >= nW) { notesX = inner.L + 10; notesY = yL + lh + legh + 40; }
       else { notesX = Math.max(xLow, AREA.x + 30); notesY = stripBottom; }
+      if (noteTwo) notesX = Math.max(AREA.x + 30, Math.min(notesX, AREA.x2 - 20 - nW));   // 두 칸 노트는 종이 안에
       if (hoodDetail) {
         // 후드 상세(약 190×230): 노트 옆 → 노트 아래 → 위 왼쪽·오른쪽 빈자리 순서로, 그림과 겹치지 않는 곳
         // 그림 자리(hoodBox(x, y)): 가로 x-25 ~ x+160, 세로 y-30 ~ y+170. 빈자리 중 노트 오른쪽 위에 가까운 곳
@@ -5552,6 +5585,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=24a391769a');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=44ed87a23f');</script>
 </body>
 </html>
