@@ -53,7 +53,7 @@ button.link{border:0;background:none;color:var(--ink);text-decoration:underline;
 .tools .seg{flex:0 1 360px}
 .tools .seg button{min-height:40px;padding:0 14px}
 #paper .hit{cursor:crosshair}
-#paper:not(.tCorner):not(.tTall) .hit.up{pointer-events:none}#paper:not(.tTall) .hit.tonly{pointer-events:none}
+#paper:not(.tCorner):not(.tTall) .hit.up{pointer-events:none}#paper.tNone .hit{pointer-events:none}#paper:not(.tTall) .hit.tonly{pointer-events:none}
 #paper .sz{cursor:text}#paper .sz:hover,#paper .sz.on{fill:rgba(228,0,43,.12);stroke:#e4002b;stroke-dasharray:3 2}
 #paper .tl{cursor:pointer}#paper .tl:hover,#paper .tl.on{fill:rgba(228,0,43,.10);stroke:#e4002b;stroke-dasharray:3 2}
 #szPop.tall{width:min(470px,calc(100vw - 16px))}#szTall{flex-wrap:wrap}#szCells{width:250px!important;font-size:14px!important}#szTall small{flex-basis:100%;color:#666;font-size:11px}#szFTop{display:none;align-items:center;gap:4px;font-size:14px}#szFTopIn{width:80px!important}#szTall.fr #szCells,#szTall.fr #szCellsHint{display:none}#szTall.fr #szFTop{display:inline-flex}
@@ -305,13 +305,14 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 z8</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 z9</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
     <div class="total" id="total">2,700<span>mm</span></div>
     <div class="acts">
       <button class="btn" id="b3d" type="button" aria-pressed="false">3D로 보기</button>
+      <button type="button" class="btn" id="zoomBtn" aria-pressed="false">도면 크게</button>
       <button class="btn main" id="save" type="button">엑셀<span class="lg"> 파일로</span> 저장</button>
       <button class="btn main" id="saveJpg" type="button">사진<span class="lg">(JPG)으로</span> 저장</button>
     </div>
@@ -324,7 +325,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <label class="v3sel">도어<select id="r3door"><option value="auto">정보란대로</option><option value="oak">내추럴 오크</option><option value="walnut">월넛</option><option value="white">화이트</option><option value="sand">샌드 베이지</option><option value="twotone">투톤(하부 화이트·상부 월넛)</option></select></label>
     <label class="v3sel">벽 마감<select id="r3splash"><option value="tile">화이트 타일</option><option value="marble">대리석</option><option value="none">벽 그대로</option></select></label>
   </div>
-  <div class="tools"><span id="lTool">도면 클릭으로 넣기</span><div class="seg" id="toolSeg" role="group" aria-labelledby="lTool"><button type="button" data-tool="sink">싱크장</button><button type="button" data-tool="cook">쿡탑</button><button type="button" data-tool="corner">멍장</button><button type="button" data-tool="tall">키큰장</button></div><div class="seg" id="tallSeg" role="group" aria-label="넣을 키큰장 종류" hidden><button type="button" data-k="일반키큰장">일반키큰장</button><button type="button" data-k="키큰장">키큰장</button><button type="button" data-k="오븐장">오븐장</button><button type="button" data-k="청소기장">청소기장</button><button type="button" data-k="냉장고장">냉장고장</button></div><button type="button" class="btn" id="zoomBtn" aria-pressed="false">도면 크게</button><button type="button" class="btn" id="autoFit" hidden><span class="lg">넘어간 만큼 장 사이즈 </span>자동 배분</button></div>
+  <div class="tools"><span id="lTool">도면 클릭으로 넣기</span><div class="seg" id="toolSeg" role="group" aria-labelledby="lTool"><button type="button" data-tool="none">일반장</button><button type="button" data-tool="sink">싱크장</button><button type="button" data-tool="cook">쿡탑</button><button type="button" data-tool="corner">멍장</button><button type="button" data-tool="tall">키큰장</button></div><div class="seg" id="tallSeg" role="group" aria-label="넣을 키큰장 종류" hidden><button type="button" data-k="일반키큰장">일반키큰장</button><button type="button" data-k="키큰장">키큰장</button><button type="button" data-k="오븐장">오븐장</button><button type="button" data-k="청소기장">청소기장</button><button type="button" data-k="냉장고장">냉장고장</button></div><button type="button" class="btn" id="autoFit" hidden><span class="lg">넘어간 만큼 장 사이즈 </span>자동 배분</button></div>
     <div id="paper"></div>
   <div id="three"></div>
   <p class="hint" id="hint3" hidden>마우스로 끌면 돌아가고, 휠(손가락 두 개)로 확대·축소, 오른쪽 버튼으로 끌면 옮겨져요. 치수나 모듈을 바꾸면 바로 반영돼요.</p>
@@ -5113,6 +5114,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     for (const b of $('toolSeg').children) b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
     $('paper').classList.toggle('tCorner', tool === 'corner');   // 상부장 클릭은 멍장·키큰장 버튼일 때만
     $('paper').classList.toggle('tTall', tool === 'tall');
+    $('paper').classList.toggle('tNone', tool === 'none');   // 일반장: 도면을 눌러도 장을 옮기지 않음(2026-12-23 z9)
     $('tallSeg').hidden = tool !== 'tall';
     for (const b of $('tallSeg').children) b.setAttribute('aria-pressed', String(b.dataset.k === tallKind));
   };
@@ -5198,7 +5200,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const b = e.target.closest('button'); if (!b) return;
     tool = b.dataset.tool; showTool();
     try { localStorage.setItem(KEY + '-tool', tool); } catch (e) {}
-    $('msg').textContent = tool === 'tall' ? `위에서 종류(지금 ${tallKind})를 고르고, 정면 하부 왼쪽·오른쪽 절반이나 측면 하부를 누르면 그쪽 끝에 넣어요. 냉장고장은 냉장고 950 + 양쪽 마감재 20 = 990, 나머지는 600으로 들어가요. 냉장고장을 눌러 냉장고 폭을 적으면 양쪽 20씩 더한 자리로 상부·하부가 맞춰져요.` : { sink: '하부장을 누르면 그 자리로 싱크장을 옮겨요. 멍장을 누르면 싱크가 멍장 안으로 들어가요.', cook: '하부장을 누르면 그 자리로 쿡탑(서랍장)을 옮겨요.', corner: state.layout === 'ㄷ자' ? '정면 하부 왼쪽·오른쪽 절반이나 왼쪽·오른쪽 측면 하부를 누르면 그쪽 멍장이 그 자리로 가요. 상부도 정면 상부 절반이나 측면 상부를 누르면 그쪽 상부 멍장이 가요. 싱크장 버튼으로 멍장을 누르면 싱크가 그 멍장 안으로 들어가요.'
+    $('msg').textContent = tool === 'none' ? '일반장: 도면을 눌러도 장이 옮겨지지 않아요. 장 폭 숫자는 그대로 고칠 수 있어요.' : tool === 'tall' ? `위에서 종류(지금 ${tallKind})를 고르고, 정면 하부 왼쪽·오른쪽 절반이나 측면 하부를 누르면 그쪽 끝에 넣어요. 냉장고장은 냉장고 950 + 양쪽 마감재 20 = 990, 나머지는 600으로 들어가요. 냉장고장을 눌러 냉장고 폭을 적으면 양쪽 20씩 더한 자리로 상부·하부가 맞춰져요.` : { sink: '하부장을 누르면 그 자리로 싱크장을 옮겨요. 멍장을 누르면 싱크가 멍장 안으로 들어가요.', cook: '하부장을 누르면 그 자리로 쿡탑(서랍장)을 옮겨요.', corner: state.layout === 'ㄷ자' ? '정면 하부 왼쪽·오른쪽 절반이나 왼쪽·오른쪽 측면 하부를 누르면 그쪽 멍장이 그 자리로 가요. 상부도 정면 상부 절반이나 측면 상부를 누르면 그쪽 상부 멍장이 가요. 싱크장 버튼으로 멍장을 누르면 싱크가 그 멍장 안으로 들어가요.'
         : (state.layout === 'ㄱ자' ? '정면 하부나 측면 하부를 누르면 멍장이 그쪽 코너로 가요.' : '하부 왼쪽·오른쪽 절반을 누르면 상부(벽장) 코너 멍장이 그쪽으로 가요.') + ((state.upperLayout || state.layout) === 'ㄱ자' ? ' 정면 상부나 측면 상부를 누르면 상부 멍장이 그쪽으로 가요.' : '') }[tool];
   });
   showTool();
@@ -5228,6 +5230,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     return { dw: '식세기', cspace: '측면 코너', end: '마감재', gap: '띄움 자리' }[hit.t] || '';
   }
   $('paper').addEventListener('click', (e) => {
+    if (tool === 'none') return;   // 일반장: 장 옮기기 안 함
     const h = e.target.closest('.hit'); if (!h) return;
     const svg = h.ownerSVGElement, pt = svg.createSVGPoint();
     pt.x = e.clientX; pt.y = e.clientY;
@@ -5916,6 +5919,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=4a6a4c591b');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=93b642e284');</script>
 </body>
 </html>

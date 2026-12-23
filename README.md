@@ -4,4 +4,4 @@
 
 이 저장소의 파일은 `furniture-drawings` 저장소에서 `node build-standalone.js && node build-app.js`로 만든 `app/` 폴더를 그대로 복사한 것입니다. 여기서 직접 고치지 마세요.
 
-지금 버전: 2026-12-23 z8 (되돌릴 자리: before-z8-2026-12-23 브랜치, 초안3 브랜치)
+지금 버전: 2026-12-23 z9 (되돌릴 자리: before-z9-2026-12-23 브랜치, 초안3 브랜치)
