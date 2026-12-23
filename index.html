@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 o</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 p</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -2462,6 +2462,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       // 바깥 끝이 벽이고 맨 바깥이 냉장고장이면 벽 쪽 마감재 20은 빼고 한쪽만(자리 = 냉장고 폭 + 20)
       const outM = X === 'L' ? mods[0] : mods[mods.length - 1];
       if (outer.wall && isFridge(outM) && !outM.wallFin) { outM.wallFin = true; outM.w -= FRIDGE_EP; }
+      // 바깥 끝이 오픈이고 맨 바깥이 냉장고장이면 냉장고장 양쪽 기둥(EP 20)이 마감이라 바깥 EP를 따로 겹쳐 넣지 않음(그림·자재 모두)
+      if (!outer.wall && isFridge(outM)) { outer.w = 0; outer.label = ''; }
       const lenK = main ? 'W' : X === 'S' ? 'side' : 'side2', upK = X === 'S' ? 'sideUpper' : 'side2Upper';
       const tw = sum(mods), off = tw + outer.w;
       if (o[lenK] - off < (main ? 600 : LOWER_DEPTH)) { warn.push(`${nm[X]} 키큰장·냉장고장(${fmt(tw)})이 길이에 비해 너무 넓어서 넣지 않았어요.`); continue; }
@@ -3427,11 +3429,12 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       if (hasSU) s = Math.min(s, (AREA.y2 - 40 - (yU + uhOf(s) + band)) / Math.max(o.sideUpper - (plan.sideUpperStart ?? SIDE_UPPER_OVERLAP), 1));
     }
     // ㄱ자 측면 끝 키큰장: 측면 입면 자리. shrink = 정면을 줄여 정면 옆에, hood = 오른쪽(코너 쪽) 위 후드 상세 자리에
-    const elevAt = isL && !isU && (plan.talls || []).some((T) => T.X === 'S') && plan.sideUpperRun && !o.noUpper && !o.noLower ? (o.sideElevAt || 'replace') : null;   // 기본: 정면 코너 끝에 측면 줄을 바로 이어 그림(원본 일자 도면 방식)
+    const elevAt = isL && !isU && (plan.talls || []).some((T) => T.X === 'S') && plan.sideUpperRun && !o.noUpper && !o.noLower ? (o.sideElevAt || 'none') : null;   // 기본: 정면 코너 끝에 측면 줄을 바로 이어 그림(원본 일자 도면 방식)
     if (elevAt === 'shrink') s *= 0.7;
     if (elevAt === 'replace') s = Math.min(0.26, (AREA.x2 - AREA.x - 170) / (runW + o.side));   // 정면 + 펼친 측면이 한 줄(오른쪽에 +/− 자리)
     // ㄷ자 측면 끝 키큰장: 왼쪽 측면 + 정면 + 오른쪽 측면을 한 줄로 펼쳐 그림(ㄱ자와 같은 방식)
-    const elevU = o.layout === 'ㄷ자' && (plan.talls || []).some((T) => T.X === 'S' || T.X === 'S2') && !o.noUpper && !o.noLower && (o.sideElevAt || 'replace') === 'replace';
+    const fridgeLow = {};   // 측면 하부 띠의 냉장고 자리(기존 배치에서 상부 띠와 기둥으로 잇기)
+    const elevU = o.layout === 'ㄷ자' && (plan.talls || []).some((T) => T.X === 'S' || T.X === 'S2') && !o.noUpper && !o.noLower && (o.sideElevAt || 'none') === 'replace';
     const uLen = (X) => (X === 'R' ? (plan.sideRun ? o.side : 0) : (plan.side2Run ? o.side2 : 0));
     if (elevU) s = Math.min(0.26, (AREA.x2 - AREA.x - 190) / (runW + uLen('L') + uLen('R')));
     const uh = uhOf(s), lh = lhOf(s), legh = leghOf(s);
@@ -3536,6 +3539,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const y0 = (cs ? yL : yL + lh + legh) + offMpx;
       if (offMpx) text(stripX + sw / 2, y0 - offMpx / 2, `띄움${plan.offMain}`, { size: 8, bold: false });
       const sp = drawRunV(plan.sideRun, stripX, y0, hS, legh, K, false, cs ? { hide: lh + legh, top: lh } : null);
+      fridgeLowAt('side', sp, stripX, sw);
       edit.push(editRunV('side', sp, stripX, hS, legh, y0));
       hits.push({ run: 'side', x: stripX - 4, y: y0, w: sw + 8, h: (sum(plan.sideRun) - tallW(plan.sideRun, true)) * s, mm0: plan.sideStart ?? LOWER_DEPTH, s, axis: 'y' });
       const yEnd = y0 + sum(plan.sideRun) * s;
@@ -3593,15 +3597,16 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     }
     if (hasSU && !isU && elevAt !== 'replace') {
       layer = 'U';
-      const sx = K === 'L' ? AREA.x + suMargin : AREA.x2 - suMargin - uh;
+      const sx = fridgeSX('side', K) ?? (K === 'L' ? AREA.x + suMargin : AREA.x2 - suMargin - uh);
       const st = plan.sideUpperStart ?? SIDE_UPPER_OVERLAP;
-      const sy0 = yL + st * s;
+      const sy0 = fridgeAlign('side', plan.sideUpperRun, yL + st * s);
       // 멍장이 측면 상부에 있으면 벽 모서리부터 그리고, 정면 상부와 겹치는 320은 안쪽 네모로
       const sup = drawRunV(plan.sideUpperRun, sx, sy0, uh, 0, K, true, st ? null : { hide: SIDE_UPPER_OVERLAP * s, top: SIDE_UPPER_OVERLAP * s });
+      fridgeColumn('side', sup, sx, K);
       edit.push(editRunV('uside', sup, sx, uh, 0, sy0));
       hits.push({ run: 'uside', x: sx - 4, y: sy0, w: uh + 8, h: (sum(plan.sideUpperRun) - tallW(plan.sideUpperRun, true)) * s, mm0: st, s, axis: 'y' });
       text(sx + uh / 2, st ? yL - 4 : yL - 14, `상부장고 : ${o.upperH}`, { size: 9 });
-      dimV(K === 'L' ? sx + uh + 40 : sx - 40, yL + 14, sy0 + sum(plan.sideUpperRun) * s, fmt(o.sideUpper), oneDim ? '' : '(상부)');
+      dimV(fridgeLow.side ? (K === 'L' ? Math.max(AREA.x + 22, sx - 80) : Math.min(AREA.x2 - 22, sx + uh + 80)) : K === 'L' ? sx + uh + 40 : sx - 40, yL + 14, sy0 + sum(plan.sideUpperRun) * s, fmt(o.sideUpper), oneDim ? '' : '(상부)');
       if (!isL && K === 'L') notesX = Math.max(notesX, sx + uh + 80);
     }
     layer = 'H';
@@ -3686,6 +3691,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         const y0 = (cs ? yL : yL + lh + legh) + offMpx;
         if (offMpx) text(stripX + sw / 2, y0 - offMpx / 2, `띄움${plan.offMain}`, { size: 8, bold: false });
         const sp = drawRunV(sd.run, stripX, y0, hS, legh, X, false, cs ? { hide: lh + legh, top: lh } : null);
+        fridgeLowAt(sd.key, sp, stripX, sw);
         edit.push(editRunV(sd.key, sp, stripX, hS, legh, y0, X));
         hits.push({ run: sd.key, x: stripX - 4, y: y0, w: sw + 8, h: (sum(sd.run) - tallW(sd.run, true)) * s, mm0: sd.start ?? LOWER_DEPTH, s, axis: 'y' });
         const yEnd = y0 + sum(sd.run) * s;
@@ -3707,15 +3713,16 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         }
         layer = 'U';
         if (sd.urun) {
-          const sx = X === 'L' ? AREA.x + sd.suMargin : AREA.x2 - sd.suMargin - uh;
+          const sx = fridgeSX(sd.key, X) ?? (X === 'L' ? AREA.x + sd.suMargin : AREA.x2 - sd.suMargin - uh);
           const st = sd.ust ?? SIDE_UPPER_OVERLAP;
-          const sy0 = yL + st * s;
+          const sy0 = fridgeAlign(sd.key, sd.urun, yL + st * s);
           const sup = drawRunV(sd.urun, sx, sy0, uh, 0, X, true, st ? null : { hide: SIDE_UPPER_OVERLAP * s, top: SIDE_UPPER_OVERLAP * s });
+          fridgeColumn(sd.key, sup, sx, X);
           edit.push(editRunV(sd.ukey, sup, sx, uh, 0, sy0, X));
           hits.push({ run: sd.ukey, x: sx - 4, y: sy0, w: uh + 8, h: (sum(sd.urun) - tallW(sd.urun, true)) * s, mm0: st, s, axis: 'y' });
           text(sx + uh / 2, st ? yL - 4 : yL - 14, `상부장고 : ${o.upperH}`, { size: 9 });
           const suEnd = sy0 + sum(sd.urun) * s;
-          dimV(X === 'L' ? sx + uh + 40 : sx - 40, yL + 14, suEnd, fmt(sd.ulen), sd.oneDim ? '' : '(상부)');
+          dimV(fridgeLow[sd.key] ? (X === 'L' ? Math.max(AREA.x + 22, sx - 80) : Math.min(AREA.x2 - 22, sx + uh + 80)) : X === 'L' ? sx + uh + 40 : sx - 40, yL + 14, suEnd, fmt(sd.ulen), sd.oneDim ? '' : '(상부)');
           box.push(X === 'L' ? { x1: AREA.x, x2: sx + uh + 60, y1: yL - 30, y2: suEnd + 60 } : { x1: sx - 60, x2: AREA.x2, y1: yL - 30, y2: suEnd + 60 });
         }
       }
@@ -3805,6 +3812,57 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const tot = sum(run) * s;
       if (first.t === 'end' && cornerSide !== 'L' && cornerSide !== 'B') text(x - 30, y + h / 2, first.wall ? '벽' : '오픈', { size: 9 });
       if (last.t === 'end' && cornerSide !== 'R' && cornerSide !== 'B') text(x + tot + 30, y + h / 2, last.wall ? '벽' : '오픈', { size: 9 });
+    }
+    // 측면 끝 냉장고장(기존 ㄱ/ㄷ 배치): 측면 상부 띠의 냉장고장 칸과 측면 하부 띠의 냉장고 자리를 양쪽 기둥(마감재)으로 이어 한 기둥으로
+    function fridgeLowAt(key, sp, x, w) {
+      const p = sp.find((q) => q.m.t === 'tall' && q.m.kind === '냉장고장');
+      if (p) fridgeLow[key] = { y: p.y, h: p.h, xa: x, xb: x + w, m: p.m };
+    }
+    function fridgeAlign(key, urun, y) {   // 상부 띠를 냉장고 칸이 하부 냉장고 자리와 같은 줄에 오게 옮김
+      const fl = fridgeLow[key]; if (!fl) return y;
+      const i = urun.findIndex((m) => m.t === 'tallU' && m.kind === '냉장고장'); if (i < 0) return y;
+      return fl.y - sum(urun.slice(0, i)) * s;
+    }
+    // 냉장고장 쪽 측면 상부 띠는 측면 하부 띠 바로 바깥(위쪽)에 정면과 같은 간격으로 붙여, 원본 일자 도면의 냉장고장 부분을 옆으로 눕힌 모양이 되게
+    function fridgeSX(key, K) {
+      const fl = fridgeLow[key]; if (!fl) return null;
+      return K === 'L' ? fl.xa - band - uh : fl.xb + band;
+    }
+    function fridgeColumn(key, sup, sx, K) {
+      const fl = fridgeLow[key]; if (!fl) return;
+      const p = sup.find((q) => q.m.t === 'tallU' && q.m.kind === '냉장고장'); if (!p) return;
+      const m = fl.m, y = fl.y, w = fl.h;
+      const xTop = K === 'L' ? sx : sx + uh, xBot = K === 'L' ? fl.xb : fl.xa, dir = K === 'L' ? 1 : -1;
+      const x1 = Math.min(xTop, xBot), x2 = Math.max(xTop, xBot);
+      // 띠에 그려 둔 냉장고 칸과 그 글자는 지우고 한 기둥으로 다시 그림
+      for (let i = P.length - 1; i >= 0; i--) {
+        const q = P[i];
+        const inBox = (X1, Y1, X2, Y2) => X1 >= x1 - 1 && X2 <= x2 + 1 && Y1 >= y - 1 && Y2 <= y + w + 1;
+        if (q.k === 'rect' ? inBox(q.x, q.y, q.x + q.w, q.y + q.h)
+          : q.k === 'line' ? inBox(Math.min(q.x1, q.x2), Math.min(q.y1, q.y2), Math.max(q.x1, q.x2), Math.max(q.y1, q.y2))
+          : q.k === 'text' ? q.x >= x1 - 70 && q.x <= x2 + 70 && q.y > y + 2 && q.y < y + w - 2 : false) P.splice(i, 1);
+      }
+      const ep = Math.max(20 * s, 2), ep2 = m.wallFin ? 0 : ep, y0 = y + ep, iw = w - ep - ep2;
+      rect(x1, y, x2 - x1, ep, { lw: 0.75 }); if (ep2) rect(x1, y + w - ep2, x2 - x1, ep2, { lw: 0.75 });
+      const body = tallBody(o, m), cs = tallCells(m, body), k = (x2 - x1) / body;
+      let xx = xTop;
+      for (const c of cs) {
+        const hh = c.h * k, a = Math.min(xx, xx + dir * hh);
+        if (/냉장고/.test(c.name)) {
+          rect(a, y0, hh, iw, { lw: 0.75, fill: '#eef3fb' });
+          text(a + hh / 2 - 7, y0 + iw / 2, '냉장고', { size: 10, rot: 270 });
+          text(a + hh / 2 + 9, y0 + iw / 2, `자리 ${fmt(m.net ?? m.w - (m.wallFin ? 20 : 40))}`, { size: 8, bold: false, rot: 270 });
+        } else {
+          rect(a, y0, hh, iw, { lw: 1.25 });
+          text(a + hh / 2, y0 + iw / 2, `${c.name} ${fmt(c.h)}`, { size: 8, bold: false, rot: 270 });
+        }
+        xx += dir * hh;
+      }
+      const lx = K === 'L' ? x1 - 8 : x2 + 8, al = K === 'L' ? 'r' : 'l';
+      const ex = K === 'L' ? x2 + 4 : x1 - 4, eal = K === 'L' ? 'l' : 'r';   // 양쪽 기둥 = 마감재 EP20
+      text(ex, y + ep / 2, 'EP20', { size: 7, bold: false, align: eal }); if (ep2) text(ex, y + w - ep2 / 2, 'EP20', { size: 7, bold: false, align: eal });
+      text(lx, y + w / 2 - 7, '냉장고장', { size: 8, bold: false, align: al });
+      text(lx, y + w / 2 + 8, fmt(m.w), { size: 9, align: al });
     }
     // 세로(회전) 런: 위에서 아래로, K는 코너 쪽(몸통이 바깥)
     // ov: 측면 코너장(멍)이 정면 하부 위(코너 600 자리)까지 올라올 때 { hide: 정면에 겹치는 길이(px), top: 정면 몸통 높이(px) }
@@ -5406,6 +5464,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=02da8fa75a');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=463549d64f');</script>
 </body>
 </html>
