@@ -56,7 +56,7 @@ button.link{border:0;background:none;color:var(--ink);text-decoration:underline;
 #paper:not(.tCorner):not(.tTall) .hit.up{pointer-events:none}#paper:not(.tTall) .hit.tonly{pointer-events:none}
 #paper .sz{cursor:text}#paper .sz:hover,#paper .sz.on{fill:rgba(228,0,43,.12);stroke:#e4002b;stroke-dasharray:3 2}
 #paper .tl{cursor:pointer}#paper .tl:hover,#paper .tl.on{fill:rgba(228,0,43,.10);stroke:#e4002b;stroke-dasharray:3 2}
-#szPop.tall{width:min(470px,calc(100vw - 16px))}#szTall{flex-wrap:wrap}#szCells{width:250px!important;font-size:14px!important}#szTall small{flex-basis:100%;color:#666;font-size:11px}
+#szPop.tall{width:min(470px,calc(100vw - 16px))}#szTall{flex-wrap:wrap}#szCells{width:250px!important;font-size:14px!important}#szTall small{flex-basis:100%;color:#666;font-size:11px}#szFTop{display:none;align-items:center;gap:4px;font-size:14px}#szFTopIn{width:80px!important}#szTall.fr #szCells,#szTall.fr #szCellsHint{display:none}#szTall.fr #szFTop{display:inline-flex}
 #tallSeg[hidden]{display:none}.tools #tallSeg{flex:1 1 100%;order:9}.tools #tallSeg button{white-space:nowrap;padding:0 6px;min-width:0}
 #paper .pm{cursor:pointer}#paper .pm:hover circle{fill:#e4002b}#paper .pm:hover path{stroke:#fff}
 #szPop{color-scheme:light;color:#111;position:fixed;z-index:60;display:none;width:max-content;flex-wrap:wrap;box-sizing:border-box;max-width:calc(100vw - 16px);background:#fff;border:2px solid var(--ink);border-radius:8px;padding:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);gap:6px;align-items:center;font-size:13px}
@@ -206,7 +206,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
 <link rel="icon" href="icon-192.png">
 </head>
 <body>
-<div id="szPop" role="dialog" aria-label="장 폭 고치기"><span id="szName"></span><span id="szPlain" class="szp"><input id="szIn" type="number" inputmode="numeric" min="100" step="10"><span>mm</span></span><span class="dseg" id="szType" aria-label="장 종류"><button type="button" data-k="door">문짝장</button><button type="button" data-k="drawer">서랍장</button><button type="button" data-k="sink">싱크장</button><button type="button" data-k="dw">식세기</button><button type="button" data-k="mang">망장</button><button type="button" data-k="appl">가전장</button></span><span id="szCorner" class="szp"><span id="szBl"></span><span>+ 도어</span><input id="szDoor" type="number" inputmode="numeric" min="150" step="10"><span class="dseg" id="szDoors"><button type="button" data-d="1">원도어</button><button type="button" data-d="2">투도어</button></span></span><span id="szTall" class="szp"><span class="dseg" id="szTK" aria-label="키큰장 종류"><button type="button" data-k="일반키큰장">일반</button><button type="button" data-k="키큰장">키큰장</button><button type="button" data-k="오븐장">오븐장</button><button type="button" data-k="청소기장">청소기</button><button type="button" data-k="냉장고장">냉장고</button></span><input id="szCells" type="text" aria-label="칸(위→아래)"><small>칸: 위→아래, / 로 나눔. 숫자 없는 칸이 남는 높이를 가져요</small></span><button type="button" id="szOk">적용</button><button type="button" id="szFridge">냉장고장으로</button><button type="button" id="szDel">이 장 빼기</button></div>
+<div id="szPop" role="dialog" aria-label="장 폭 고치기"><span id="szName"></span><span id="szPlain" class="szp"><input id="szIn" type="number" inputmode="numeric" min="100" step="10"><span>mm</span></span><span class="dseg" id="szType" aria-label="장 종류"><button type="button" data-k="door">문짝장</button><button type="button" data-k="drawer">서랍장</button><button type="button" data-k="sink">싱크장</button><button type="button" data-k="dw">식세기</button><button type="button" data-k="mang">망장</button><button type="button" data-k="appl">가전장</button></span><span id="szCorner" class="szp"><span id="szBl"></span><span>+ 도어</span><input id="szDoor" type="number" inputmode="numeric" min="150" step="10"><span class="dseg" id="szDoors"><button type="button" data-d="1">원도어</button><button type="button" data-d="2">투도어</button></span></span><span id="szTall" class="szp"><span class="dseg" id="szTK" aria-label="키큰장 종류"><button type="button" data-k="일반키큰장">일반</button><button type="button" data-k="키큰장">키큰장</button><button type="button" data-k="오븐장">오븐장</button><button type="button" data-k="청소기장">청소기</button><button type="button" data-k="냉장고장">냉장고</button></span><input id="szCells" type="text" aria-label="칸(위→아래)"><small id="szCellsHint">칸: 위→아래, / 로 나눔. 숫자 없는 칸이 남는 높이를 가져요</small><span id="szFTop">냉장고 위 상부장 높이 <input id="szFTopIn" type="number" inputmode="numeric" min="100" max="1200" step="10" aria-label="냉장고 위 상부장 높이"> mm</span></span><button type="button" id="szOk">적용</button><button type="button" id="szFridge">냉장고장으로</button><button type="button" id="szDel">이 장 빼기</button></div>
 <div id="toast" role="alert" aria-live="assertive"><div><b>⚠ 장 사이즈가 총 사이즈를 넘어갔어요</b><span id="toastMsg"></span><span id="toastQ" hidden>장 사이즈를 자동으로 배분할까요? [확인]을 누르면 바로 배분해요.</span></div><div class="tb"><button type="button" id="toastAuto" hidden>확인</button><button type="button" id="toastOk">확인</button></div></div>
 <header>
   <h1>씽크대 도면 생성기<small>주방 / 600용 · 치수만 넣으면 엑셀 도면이 나와요</small></h1>
@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 r</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 s</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -5072,7 +5072,13 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   }
   // 키큰장 고치기: 종류·폭·칸(위→아래)
   let szTK = '키큰장';
-  function setTK(k) { szTK = k; for (const b of $('szTK').children) b.setAttribute('aria-pressed', String(b.dataset.k === k)); }
+  // 냉장고장: 칸 글자 대신 '냉장고 위 상부장 높이'만 숫자로(칸 = 상부장N/냉장고)
+  const fridgeTopOf = (cells) => { const mm = String(cells || '').match(/상부장\s*(\d+)/); return mm ? Number(mm[1]) : 400; };
+  function setTK(k) {
+    szTK = k; for (const b of $('szTK').children) b.setAttribute('aria-pressed', String(b.dataset.k === k));
+    $('szTall').classList.toggle('fr', k === '냉장고장');
+    if (k === '냉장고장' && !$('szFTopIn').value) $('szFTopIn').value = fridgeTopOf($('szCells').value);
+  }
   const pickTK = (e) => {
     const b = e.target.closest('button'); if (!b) return; if (e.type === 'pointerdown') { if (e.pointerType === 'mouse') return; e.preventDefault(); }
     const k = b.dataset.k; if (k === szTK) return;
@@ -5088,12 +5094,18 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     if (!(v >= 200)) { $('msg').textContent = '키큰장 폭은 200mm 이상으로 넣어 주세요.'; $('szIn').focus(); return; }
     closeSz();
     const list = G.parseTalls(state['tall' + X]), m = list[i]; if (!m) return;
-    const cells = $('szCells').value.replace(/[\[\],]/g, ' ').trim();
+    let cells = $('szCells').value.replace(/[\[\],]/g, ' ').trim();
+    let topH = null;
+    if (szTK === '냉장고장') {
+      topH = Math.round(Number($('szFTopIn').value) / 10) * 10;
+      if (!(topH >= 100 && topH <= 1200)) { $('msg').textContent = '냉장고 위 상부장 높이는 100~1,200mm로 넣어 주세요.'; return; }
+      cells = `상부장${topH}/냉장고`;
+    }
     Object.assign(m, { w: szTK === '냉장고장' ? v + 40 : v, kind: szTK, cells: cells || G.tallCellDefault(szTK) });   // 냉장고장: 적은 값 = 냉장고 폭, 자리 = + 마감재 20×2
     state['tall' + X] = G.tallStr(list);
     toForm(); render();
     const fit = refitTall() + fillTallRuns(X);
-    $('msg').textContent = szTK === '냉장고장' ? `${tallNm(X)} 끝 냉장고장의 냉장고 폭을 ${mmTxt(v)}mm로 바꿨어요. 양쪽 마감재 20씩 더해 상부·하부 모두 ${mmTxt(v + 40)} 자리예요.${fit}` : `${tallNm(X)} 끝 키큰장을 ${mmTxt(v)} ${szTK}(${m.cells})로 바꿨어요.${fit}`;
+    $('msg').textContent = szTK === '냉장고장' ? `${tallNm(X)} 끝 냉장고장을 냉장고 폭 ${mmTxt(v)}mm, 위 상부장 높이 ${mmTxt(topH)}mm로 바꿨어요. 양쪽 마감재 20씩 더해 상부·하부 모두 ${mmTxt(v + 40)} 자리예요.${fit}` : `${tallNm(X)} 끝 키큰장을 ${mmTxt(v)} ${szTK}(${m.cells})로 바꿨어요.${fit}`;
   }
   function applySz() {
     if (!szAt) return;
@@ -5263,7 +5275,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       $('szName').textContent = `${tallNm(X)} 끝 키큰장`;
       $('szPlain').style.display = ''; $('szCorner').style.display = 'none'; $('szType').style.display = 'none';
       $('szTall').style.display = ''; $('szDel').style.display = ''; $('szFridge').style.display = 'none';
-      $('szIn').value = m.kind === '냉장고장' ? m.w - 40 : m.w; $('szCells').value = m.cells; setTK(m.kind);
+      $('szIn').value = m.kind === '냉장고장' ? m.w - 40 : m.w; $('szCells').value = m.cells; $('szFTopIn').value = fridgeTopOf(m.cells); setTK(m.kind);
       $('szPop').classList.add('open', 'tall');
       placeSz();
       $('szIn').focus({ preventScroll: true }); $('szIn').select();
@@ -5497,6 +5509,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=7ce24f5894');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=5eba0e2e04');</script>
 </body>
 </html>
