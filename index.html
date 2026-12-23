@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 f</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 g</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -3221,11 +3221,36 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   function build(input) {
     const o = merge(input);
     const warn = [];
+    // 측면 끝에 키큰장(냉장고장)이 있으면 원본 도면처럼 측면 상부를 하부에 딱 맞춤: 상부 멍장을 측면 상부로 옮겨
+    // 폭을 하부 시작 자리(코너 600 + 띄움)와 같게 하고, 그 뒤 상부장은 아래 하부장과 같은 폭으로(상부·하부 끝선과 장 폭이 같음)
+    const mirror = [];
+    if ((o.layout === 'ㄱ자' || o.layout === 'ㄷ자') && !String(o.upperMods || '').trim()) {
+      for (const [X, cK, ucK, lenK, upLenK, upModsK] of [['S', 'cornerIn', 'upperCornerIn', 'side', 'sideUpper', 'sideUpperMods'], ['S2', 'cornerIn2', 'upperCornerIn2', 'side2', 'side2Upper', 'side2UpperMods']]) {
+        if (X === 'S2' && o.layout !== 'ㄷ자') continue;
+        if (!parseTalls(o['tall' + X]).length || !(o[upLenK] > 0) || o[upLenK] !== o[lenK] || String(o[upModsK] || '').trim() || o[cK] === 'side') continue;
+        o[ucK] = 'side'; mirror.push(X);
+      }
+    }
     const TL = applyTalls(o, warn);          // 키큰장 자리만큼 런을 줄여서 계산하고, 계산 뒤 다시 붙임
     curTall = TL.list.length ? TL : null;
     let tallTop = 0;
     const tallEd = [];                       // 웹 화면: 키큰장 고치기 자리                         // 키큰장 윗선(정면 상부 윗선) — 상부를 그린 뒤 정함
     const plan = o.layout === 'ㄷ자' ? planU(o, warn) : o.upperLayout === 'ㄷ자' ? planMixU(o, warn) : o.layout === 'ㄱ자' ? planL(o, warn) : planStraight(o, warn);
+    for (const X of mirror) {
+      const low = X === 'S' ? plan.sideRun : plan.side2Run, up = X === 'S' ? plan.sideUpperRun : plan.side2UpperRun;
+      const start = X === 'S' ? plan.sideStart : plan.side2Start;
+      if (!low || !up || !(start >= SIDE_UPPER_OVERLAP + 150) || !(TL.list || []).some((T) => T.X === X)) continue;
+      const lm = low.filter((m) => !NOMOD(m)), le = low[low.length - 1], ue = up[up.length - 1];
+      const c0 = up.find((m) => m.t === 'corner');
+      if (!c0 || le.t !== 'end' || ue.t !== 'end') continue;
+      const cookHere = X === 'S' ? o.cooktop === 'side' : o.cooktop === 'side2';
+      const hasHood = o.hood && o.hood !== '없음';
+      const next = [{ ...c0, w: start, doors: start - SIDE_UPPER_OVERLAP <= 500 ? 1 : c0.doors },
+        ...lm.map((m) => ({ w: m.w, t: m.t === 'drawer' && !m.plain && cookHere && hasHood ? 'hood' : autoDoor(m.w), label: '' })), ue];
+      if (sum(next) !== (X === 'S' ? o.sideUpper : o.side2Upper)) continue;   // 상부 길이(키큰장 자리를 뺀)와 맞을 때만
+      up.splice(0, up.length, ...next);
+      if (X === 'S') plan.sideUpperStart = 0; else plan.side2UpperStart = 0;
+    }
     openEp20(plan.lowerRun, '하부', warn); openEp20(plan.upperRun, '상부', warn);
     const isU = o.layout === 'ㄷ자' || o.upperLayout === 'ㄷ자';   // ㄷ자 그림(양쪽 측면). 하부 일자·ㄱ자 + 상부 ㄷ자도
     const mixU = !!plan.mixU;                                       // 하부 일자·ㄱ자 + 상부 ㄷ자: side* = 코너 쪽, side2* = 반대쪽
@@ -5233,6 +5258,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=a20ee123b9');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=cc888088c5');</script>
 </body>
 </html>
