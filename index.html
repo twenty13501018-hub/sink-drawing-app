@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 z7</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 z8</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -3289,6 +3289,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       for (const [X, cK, ucK, lenK, upLenK, upModsK] of [['S', 'cornerIn', 'upperCornerIn', 'side', 'sideUpper', 'sideUpperMods'], ['S2', 'cornerIn2', 'upperCornerIn2', 'side2', 'side2Upper', 'side2UpperMods']]) {
         if (X === 'S2' && o.layout !== 'ㄷ자') continue;
         if (!parseTalls(o['tall' + X]).length || !(o[upLenK] > 0) || o[upLenK] !== o[lenK] || String(o[upModsK] || '').trim() || o[cK] === 'side') continue;
+        if (o[ucK + 'Fix']) continue;   // 사용자가 상부 멍장 자리를 직접 고르면 그대로(2026-12-23 z8)
         o[ucK] = 'side'; mirror.push(X);
       }
     }
@@ -3824,7 +3825,11 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         return o(ax, ay, bx, by, cx, cy) * o(ax, ay, bx, by, dx, dy) < 0 && o(cx, cy, dx, dy, ax, ay) * o(cx, cy, dx, dy, bx, by) < 0;
       };
       // 글자를 옮길 때 선을 넘어 건너편으로 가지 않게(원래 장 옆에 남게)
-      const jumps = (q, dx, dy) => { const b = box(q), cx = (b.x1 + b.x2) / 2, cy = (b.y1 + b.y2) / 2; return S.some((sg) => inter(cx, cy, cx + dx, cy + dy, sg)); };
+      // 글자 가운데가 남의 칸(예: 쿡탑 그림) 안에 걸쳐 들어가 있으면 그 칸 테두리는 넘어 나와도 됨(2026-12-23 z8)
+      const jumps = (q, dx, dy) => { const b = box(q), cx = (b.x1 + b.x2) / 2, cy = (b.y1 + b.y2) / 2;
+        const trap = R.filter((r) => cx > r.x1 && cx < r.x2 && cy > r.y1 && cy < r.y2 && !inside(b, r));
+        const edge = (sg, r) => (sg[0] === sg[2] && (Math.abs(sg[0] - r.x1) < 0.01 || Math.abs(sg[0] - r.x2) < 0.01) && Math.min(sg[1], sg[3]) >= r.y1 - 0.01 && Math.max(sg[1], sg[3]) <= r.y2 + 0.01) || (sg[1] === sg[3] && (Math.abs(sg[1] - r.y1) < 0.01 || Math.abs(sg[1] - r.y2) < 0.01) && Math.min(sg[0], sg[2]) >= r.x1 - 0.01 && Math.max(sg[0], sg[2]) <= r.x2 + 0.01);
+        return S.some((sg) => !trap.some((r) => edge(sg, r)) && inter(cx, cy, cx + dx, cy + dy, sg)); };
       const crossed = (b, skip = null) => S.some((sg) => !(skip && skip.has(sg)) && segX(b, sg));
       const CAND = [];   // 옮길 자리 후보: 가까운 곳부터(옆으로보다 위아래로)
       for (let dy = -200; dy <= 200; dy += 2) for (let dx = -70; dx <= 70; dx += 2) if (dx || dy) CAND.push([dx, dy]);
@@ -4875,8 +4880,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const s = state, isL = s.layout !== '일자', isU = s.layout === 'ㄷ자';
     const upperLayout = s.upperLayout || s.layout, isUL = upperLayout !== '일자';
     const o = { layout: s.layout, upperLayout, only: s.only || '', cooktop: isL ? s.cooktopL : s.cooktopS, hood: s.hood, dishwasher: s.dishwasher,
-      side2End: s.side2End, cornerIn2: s.cornerIn2 || 'main', upperCornerIn2: s.upperCornerIn2 || 'main', side2Mods: isU ? s.side2Mods : '', side2UpperMods: (isU && isUL) || upperLayout === 'ㄷ자' ? s.side2UpperMods : '',
-      leftEnd: s.leftEnd, rightEnd: s.rightEnd, corner: s.corner, cornerIn: s.cornerIn || 'main', cornerDoors: s.cornerDoors || '2', blindDoors: s.blindDoors || '1', upperCornerIn: s.upperCornerIn || 'main', upperCornerDoors: s.upperCornerDoors || '1', sideEnd: s.sideEnd, title: s.title, no: s.no,
+      side2End: s.side2End, cornerIn2: s.cornerIn2 || 'main', upperCornerIn2: s.upperCornerIn2 || 'main', upperCornerIn2Fix: s.upperCornerIn2Fix || '', side2Mods: isU ? s.side2Mods : '', side2UpperMods: (isU && isUL) || upperLayout === 'ㄷ자' ? s.side2UpperMods : '',
+      leftEnd: s.leftEnd, rightEnd: s.rightEnd, corner: s.corner, cornerIn: s.cornerIn || 'main', cornerDoors: s.cornerDoors || '2', blindDoors: s.blindDoors || '1', upperCornerIn: s.upperCornerIn || 'main', upperCornerInFix: s.upperCornerInFix || '', upperCornerDoors: s.upperCornerDoors || '1', sideEnd: s.sideEnd, title: s.title, no: s.no,
       tallL: s.tallL || '', tallR: s.tallR || '', tallS: s.tallS || '', tallS2: s.tallS2 || '',
       lowerMods: s.lowerMods, upperMods: s.upperMods, sideMods: isL ? s.sideMods : '', sideUpperMods: isUL ? s.sideUpperMods : '', info: {} };
     for (const k of NUMS) o[k] = s[k] === '' ? (k === 'Wu' ? 0 : ['offMain', 'offSide', 'offSide2'].includes(k) ? '' : D[k]) : s[k];   // 정면 하부 띄움은 비우면 생성기가 띄우기 값을 씀
@@ -5354,8 +5359,10 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       else {
         const key = X === 'L' ? 'upperCornerIn2' : 'upperCornerIn', to = run === 'umain' ? 'main' : 'side';
         const where = to === 'side' ? `${lr(X)} 측면 상부` : '정면 상부';
-        if (state[key] !== to) {
-          state[key] = to;
+        // 지금 그려진 자리로 판단(측면 끝 냉장고장·키큰장이 있으면 상부 멍장이 자동으로 측면 상부에 가 있을 수 있음, 2026-12-23 z8)
+        const now = (X === 'L' ? plan.side2UpperRun : plan.sideUpperRun).some((m) => m.t === 'corner') ? 'side' : 'main';
+        if (now !== to) {
+          state[key] = to; state[key + 'Fix'] = '1';
           if (['upperMods', 'sideUpperMods', 'side2UpperMods'].some((k) => state[k].trim())) { state.upperMods = ''; state.sideUpperMods = ''; state.side2UpperMods = ''; toForm(); render(); $('pull').click(); }
           msg = `${lr(X)} 상부 멍장을 ${where} 코너로 옮겼어요.`;
         } else msg = `${lr(X)} 상부 멍장은 이미 ${where}에 있어요.`;
@@ -5909,6 +5916,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=608ca11d98');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=4a6a4c591b');</script>
 </body>
 </html>
