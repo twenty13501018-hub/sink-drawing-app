@@ -262,7 +262,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       <label class="cOnly"><span data-u="오른쪽 측면 끝" data-m="{K} 측면 끝">측면 끝</span><select id="sideEnd"><option>오픈</option><option>벽</option></select></label>
       <label class="cOnly"><span data-u="오른쪽 측면 마감재(mm)" data-m="{K} 측면 마감재(mm)">측면 마감재(mm)</span><input id="sideFin" inputmode="numeric"></label>
       <label class="ulOnly"><span data-u="오른쪽 측면 상부 마감재(mm)" data-m="{K} 측면 상부 마감재(mm)">측면 상부 마감재(mm)</span><input id="sideFinU" inputmode="numeric" placeholder="비우면 측면과 같음"></label>
-      <label class="lsOnly">정면 하부 띄움(mm)<input id="offMain" inputmode="numeric" placeholder="없으면 비움"></label>
+      <label class="lsOnly">정면 하부 띄움(mm)<input id="offMain" inputmode="numeric" placeholder="비우면 띄우기만큼, 없으면 0"></label>
       <label class="uOnly">왼쪽 측면 하부 띄움(mm)<input id="offSide2" inputmode="numeric" placeholder="없으면 비움"></label>
       <label class="lsOnly"><span data-u="오른쪽 측면 하부 띄움(mm)" data-m="{K} 측면 하부 띄움(mm)">측면 하부 띄움(mm)</span><input id="offSide" inputmode="numeric" placeholder="없으면 비움"></label>
       <p class="hint lsOnly" style="grid-column:1/-1;margin:-2px 0 4px" data-u="띄움: 대리석이 650 깊이면 하부장을 벽에서 50 띄워요. 정면 하부를 띄우면 양쪽 측면 하부가, 왼쪽(오른쪽) 측면 하부를 띄우면 정면 하부 왼쪽(오른쪽) 끝이 그만큼 짧아져요.">띄움: 대리석이 650 깊이면 하부장을 벽에서 50 띄워요. 정면 하부를 띄우면 측면 하부가, 측면 하부를 띄우면 정면 하부(코너 쪽)가 그만큼 짧아져요.</p>
@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 l</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 m</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -2196,6 +2196,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       'side2', 'side2Upper', 'offSide2', 'side2CookAt', 'side2SinkAt', 'tallH'])
       o[k] = num(o[k], DEFAULTS[k]);
     for (const k of ['side2Mods', 'side2UpperMods', 'tallL', 'tallR', 'tallS', 'tallS2']) o[k] = String(o[k] || '');
+    // 정면에 띄우기(gap)가 있으면 맞은편 측면 하부 계산에도 넣음: '정면 하부 띄움'을 비워 두면 띄우기 값을 씀(0을 적으면 띄움 없음)
+    const rawOff = input ? input.offMain : undefined;
+    if ((rawOff === '' || rawOff == null) && o.gap > 0) o.offMain = o.gap;
     // only: 'upper'(상부장만) | 'lower'(하부장만). 형태는 그대로 계산하고(후드 자리는 쿡탑을 따라감) 도면·자재에서 없는 쪽만 뺌
     o.noLower = o.only === 'upper' || o.layout === '없음';
     if (o.layout === '없음') { o.layout = '일자'; if (!['일자', 'ㄱ자', 'ㄷ자'].includes(o.upperLayout)) o.upperLayout = '일자'; }
@@ -4386,7 +4389,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       leftEnd: s.leftEnd, rightEnd: s.rightEnd, corner: s.corner, cornerIn: s.cornerIn || 'main', cornerDoors: s.cornerDoors || '2', blindDoors: s.blindDoors || '1', upperCornerIn: s.upperCornerIn || 'main', upperCornerDoors: s.upperCornerDoors || '1', sideEnd: s.sideEnd, title: s.title, no: s.no,
       tallL: s.tallL || '', tallR: s.tallR || '', tallS: s.tallS || '', tallS2: s.tallS2 || '',
       lowerMods: s.lowerMods, upperMods: s.upperMods, sideMods: isL ? s.sideMods : '', sideUpperMods: isUL ? s.sideUpperMods : '', info: {} };
-    for (const k of NUMS) o[k] = s[k] === '' ? (k === 'Wu' ? 0 : D[k]) : s[k];
+    for (const k of NUMS) o[k] = s[k] === '' ? (k === 'Wu' ? 0 : k === 'offMain' ? '' : D[k]) : s[k];   // 정면 하부 띄움은 비우면 생성기가 띄우기 값을 씀
     for (const [k] of INFO) if (!['title', 'no', '후드정보'].includes(k)) o.info[k] = s[k];
     if (s.후드정보) o.info.후드 = s.후드정보;
     return o;
@@ -5385,6 +5388,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=2a0eb94667');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=089d7f7d08');</script>
 </body>
 </html>
