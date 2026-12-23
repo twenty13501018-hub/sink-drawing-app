@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 y</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 z</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -2602,8 +2602,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   const BLIND_MIN = LOWER_DEPTH + 150;
   function shrinkCorner(corner, lack, warn) {
     if (!(lack > 0)) return 0;
-    const d = Math.min(lack, corner.w - BLIND_MIN);
-    if (d > 0) { corner.w -= d; if (corner.w - LOWER_DEPTH < 300) corner.doors = 1; warn.push(`싱크장을 멍장 밖에 넣느라 멍장을 ${fmt(corner.w)}mm(막힌 600 + 도어 ${fmt(corner.w - LOWER_DEPTH)})로 줄였어요.`); }
+    const bl = blindOf(corner), d = Math.min(lack, corner.w - (bl + 150));
+    if (d > 0) { corner.w -= d; if (corner.w - bl < 300) corner.doors = 1; warn.push(`싱크장을 멍장 밖에 넣느라 멍장을 ${fmt(corner.w)}mm(막힌 ${fmt(bl)} + 도어 ${fmt(corner.w - bl)})로 줄였어요.`); }
     if (d < lack) warn.push('싱크장을 넣을 자리가 모자라요. 싱크장 위치나 길이를 확인해 주세요.');
     return Math.max(d, 0);
   }
@@ -2727,16 +2727,25 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const cornerSide = o.cornerIn === 'side';
     // 띄움: 정면 하부를 뒷벽에서 띄우면(offMain) 측면 하부가, 측면 하부를 옆벽에서 띄우면(offSide) 정면 하부(코너 쪽)가 그만큼 짧아짐
     const offM = Math.max(0, o.offMain || 0), offS = Math.max(0, o.offSide || 0);
-    const sideStart = (cornerSide ? 0 : LOWER_DEPTH) + offM;   // 측면 런 시작(바깥 벽 모서리에서 mm)
-    const cspace = () => ({ w: LOWER_DEPTH, t: 'cspace', label: '' });
-    const kGap = offS ? [gapPiece(offS)] : [];          // 정면 하부 코너 쪽 끝의 띄움 자리
-    const kOff = K === 'L' ? offS : 0;                   // 정면 하부 장 구간이 왼쪽 끝에서 밀린 길이
+    // 장이 만나는 코너에는 띄움을 넣지 않음(2026-12-23 z): 코너 쪽 띄움 길이는 그 코너 장(멍장)에 포함
+    //   정면 멍장은 옆벽까지(막힌 600 + 측면 띄움), 측면 멍장은 뒷벽까지(막힌 600 + 정면 띄움).
+    //   측면 런은 정면 장 앞면부터 시작(600 + 정면 하부 뒤 띄움)
+    const sideStart = cornerSide ? 0 : LOWER_DEPTH + offM;   // 측면 런 시작(바깥 벽 모서리에서 mm)
+    const kBl = LOWER_DEPTH + offS;                      // 정면 코너 자리(막힌 길이) = 600 + 측면 하부 뒤 띄움
+    const cspace = () => ({ w: kBl, t: 'cspace', label: '' });
+    const kGap = [];
+    const kOff = 0;
 
     // 하부 메인
     let lower;
     if (o.lowerMods.trim()) {
       lower = parseMods(o.lowerMods);
       if (cornerSide && !lower.some((m) => m.t === 'cspace')) lower = K === 'L' ? [cspace(), ...lower] : [...lower, cspace()];
+      const kc = lower[K === 'L' ? 0 : lower.length - 1];
+      if (kc && kc.t === 'corner') {
+        kc.bl = kBl;
+        if (offS && sum(lower) + farEnd.w === o.W - offS) kc.w += offS;   // 예전(코너 띄움 자리를 둔) 장 구성: 띄움 길이를 멍장에
+      }
       fitEnds([...kGap, ...lower, farEnd], o.W, warn, '하부');
       if (cookMain && o.cookAt > 0) lower = moveDrawer(lower, o.cookAt - (K === 'L' ? kOff : farEnd.w), warn);
       if (o.sinkAt > 0) lower = moveSink(lower, o.sinkAt - (K === 'L' ? kOff : farEnd.w), o.sinkW, warn);
@@ -2744,15 +2753,15 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     } else {
       // 싱크장 위치를 따로 정했으면 멍장에는 싱크가 없고 폭도 blindW
       const sinkOut = o.sinkAt > 0 || o.sideSinkAt > 0;
-      let cw = cornerSide ? LOWER_DEPTH : sinkOut ? o.blindW : o.cornerW;
-      let region = o.W - farEnd.w - cw - offS;          // 코너(와 띄움)를 뺀 구간
+      let cw = (cornerSide ? LOWER_DEPTH : sinkOut ? o.blindW : o.cornerW) + offS;   // 코너(띄움 포함)
+      let region = o.W - farEnd.w - cw;                 // 코너를 뺀 구간
       // 키큰장·냉장고장으로 정면이 짧아져 서랍 자리가 모자라면 멍장 도어를 줄여 자리를 만듦(멍장 최소 600 + 도어 300)
       let cwCut = 0;
       if (!cornerSide && region < (cookMain ? 600 : 0)) {
-        cwCut = Math.max(0, Math.min((cookMain ? 600 : 0) - region, cw - (LOWER_DEPTH + 300)));
+        cwCut = Math.max(0, Math.min((cookMain ? 600 : 0) - region, cw - (kBl + 300)));
         if (cwCut) { warn.push(`정면 하부가 ${curTall ? '키큰장 자리만큼 ' : ''}짧아서 멍장을 ${fmt(cw)}에서 ${fmt(cw - cwCut)}까지 줄였어요.`); cw -= cwCut; region += cwCut; }
       }
-      const rStart = K === 'L' ? cw + offS : farEnd.w;   // 구간 시작(왼쪽 기준 mm)
+      const rStart = K === 'L' ? cw : farEnd.w;          // 구간 시작(왼쪽 기준 mm)
       if (region < (cookMain ? 600 : 0)) warn.push(cornerSide ? '정면 하부 길이가 코너(600) + 서랍보다 작아요.' : '하부 총폭이 코너 모듈 + 서랍보다 작아요.');
       let A, B, dwSide = null;
       if (cookMain) {
@@ -2775,12 +2784,12 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       // 코너에 붙은 자투리(150 미만)는 코너 모듈에 합침(측면 코너면 반대쪽으로 넘김)
       if (K === 'L' && A > 0 && A < 150) { if (cornerSide) { B += A; } else cw += A; A = 0; }
       if (K === 'R' && B > 0 && B < 150) { if (cornerSide) { A += B; } else cw += B; B = 0; }
-      const corner = cornerSide ? cspace() : { w: cw, t: 'corner', label: cornerLabel, sink: !sinkOut, doors: cw - LOWER_DEPTH < 300 || (cwCut && cw - LOWER_DEPTH <= 500) ? 1 : sinkOut ? o.blindDoors : o.cornerDoors };
+      const corner = cornerSide ? cspace() : { w: cw, t: 'corner', label: cornerLabel, sink: !sinkOut, bl: kBl, doors: cw - kBl < 300 || (cwCut && cw - kBl <= 500) ? 1 : sinkOut ? o.blindDoors : o.cornerDoors };
       const dr = cookMain ? [{ w: 600, t: 'drawer' }] : [];
       const mid = dwSide === 'A' ? [{ w: 600, t: 'dw' }, ...dr] : dwSide === 'B' ? [...dr, { w: 600, t: 'dw' }] : dr;
       let seq = [...split(A, 900), ...mid, ...split(B, 900)];
       if (o.sinkAt > 0) {
-        const rs = K === 'L' ? cw + offS : farEnd.w;     // 구간 시작(왼쪽 기준 mm)
+        const rs = K === 'L' ? cw : farEnd.w;            // 구간 시작(왼쪽 기준 mm)
         const d0 = drawerStart(seq);
         const items = [sinkGroup(o, o.sinkAt - rs, d0, seq.some((m) => m.t === 'dw'))];
         if (d0 != null) items.push({ mods: [{ w: 600, t: 'drawer' }], at: d0 });
@@ -2846,25 +2855,31 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         cookAt: o.side2CookAt, sinkAt: o.side2SinkAt, upLen: o.side2Upper, upMods: o.side2UpperMods, upEnd: endPiece(o.side2End, finU(o, 'side2')), upIn: o.upperCornerIn2,
         label: '좌멍', name: '왼쪽 측면 하부', uname: '왼쪽 측면 상부', place: '왼쪽 측면' },
     };
-    for (const X of ['L', 'R']) SD[X].start = (SD[X].cornerSide ? 0 : LOWER_DEPTH) + offM;
-    const cspace = () => ({ w: LOWER_DEPTH, t: 'cspace', label: '' });
-    const gapL = SD.L.off ? [gapPiece(SD.L.off)] : [], gapR = SD.R.off ? [gapPiece(SD.R.off)] : [];
-    const offL = SD.L.off, offR = SD.R.off;
+    // 장이 만나는 코너에는 띄움을 넣지 않음(2026-12-23 z): 코너 쪽 띄움 길이는 그 코너 장(멍장)에 포함
+    for (const X of ['L', 'R']) { SD[X].start = SD[X].cornerSide ? 0 : LOWER_DEPTH + offM; SD[X].bl = LOWER_DEPTH + SD[X].off; }
+    const cspace = (X) => ({ w: SD[X].bl, t: 'cspace', label: '' });
+    const gapL = [], gapR = [];
+    const offL = 0, offR = 0;
     const sinkCorner = (X) => X === K && !sinkPlaced;
-    const cornerMod = (X, w) => ({ w, t: 'corner', label: SD[X].label, sink: sinkCorner(X), doors: w - LOWER_DEPTH < 300 ? 1 : sinkCorner(X) ? o.cornerDoors : o.blindDoors });
+    const cornerMod = (X, w) => ({ w, t: 'corner', label: SD[X].label, sink: sinkCorner(X), bl: SD[X].bl, doors: w - SD[X].bl < 300 ? 1 : sinkCorner(X) ? o.cornerDoors : o.blindDoors });
 
     // 정면 하부
     let lower;
     if (o.lowerMods.trim()) {
       lower = parseMods(o.lowerMods);
-      if (SD.L.cornerSide) lower = [cspace(), ...lower];
-      if (SD.R.cornerSide) lower = [...lower, cspace()];
+      if (SD.L.cornerSide) lower = [cspace('L'), ...lower];
+      if (SD.R.cornerSide) lower = [...lower, cspace('R')];
+      let short = o.W - sum(lower);
+      for (const [X, m] of [['L', lower[0]], ['R', lower[lower.length - 1]]]) if (m && m.t === 'corner') {
+        m.bl = SD[X].bl;
+        if (SD[X].off && short >= SD[X].off && short === SD.L.off + SD.R.off) { m.w += SD[X].off; }   // 예전(코너 띄움 자리를 둔) 장 구성: 띄움 길이를 멍장에
+      }
       fitEnds([...gapL, ...lower, ...gapR], o.W, warn, '하부');
       if (cook === 'main' && o.cookAt > 0) lower = moveDrawer(lower, o.cookAt - offL, warn);
       if (o.sinkAt > 0) lower = moveSink(lower, o.sinkAt - offL, o.sinkW, warn);
       else if (o.sideSinkAt > 0 || o.side2SinkAt > 0) lower = dropSink(lower);
     } else {
-      const cwOf = (X) => (SD[X].cornerSide ? LOWER_DEPTH : sinkCorner(X) ? o.cornerW : o.blindW);
+      const cwOf = (X) => (SD[X].cornerSide ? LOWER_DEPTH : sinkCorner(X) ? o.cornerW : o.blindW) + SD[X].off;   // 코너(띄움 포함)
       const cw = { L: cwOf('L'), R: cwOf('R') };
       let region = o.W - cw.L - cw.R - offL - offR;       // 양쪽 코너(와 띄움)를 뺀 구간
       const needM = cook === 'main' ? 600 : 0;
@@ -2873,8 +2888,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         let lack = needM - region;
         for (const X of [F, K]) {
           if (SD[X].cornerSide || lack <= 0) continue;
-          const d = Math.min(lack, cw[X] - LOWER_DEPTH - (sinkCorner(X) ? 450 : 300));
-          if (d > 0) { cw[X] -= d; lack -= d; warn.push(`정면 하부 길이에 맞춰 ${SD[X].label}장을 ${fmt(cw[X])}mm(막힌 600 + 도어 ${fmt(cw[X] - LOWER_DEPTH)})로 줄였어요.`); }
+          const d = Math.min(lack, cw[X] - SD[X].bl - (sinkCorner(X) ? 450 : 300));
+          if (d > 0) { cw[X] -= d; lack -= d; warn.push(`정면 하부 길이에 맞춰 ${SD[X].label}장을 ${fmt(cw[X])}mm(막힌 ${fmt(SD[X].bl)} + 도어 ${fmt(cw[X] - SD[X].bl)})로 줄였어요.`); }
         }
         region = o.W - cw.L - cw.R - offL - offR;
       }
@@ -2897,7 +2912,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const grow = (X, v) => { if (SD[X].cornerSide) return false; cw[X] += v; return true; };
       if (A > 0 && A < 150) { if (grow('L', A)) A = 0; else { B += A; A = 0; } }
       if (B > 0 && B < 150) { if (grow('R', B)) B = 0; else if (cook === 'main') { A += B; B = 0; } else if (grow('L', B)) B = 0; }
-      const cL = SD.L.cornerSide ? cspace() : cornerMod('L', cw.L), cR = SD.R.cornerSide ? cspace() : cornerMod('R', cw.R);
+      const cL = SD.L.cornerSide ? cspace('L') : cornerMod('L', cw.L), cR = SD.R.cornerSide ? cspace('R') : cornerMod('R', cw.R);
       const dr = cook === 'main' ? [{ w: 600, t: 'drawer' }] : [];
       const mid = dwSide === 'A' ? [{ w: 600, t: 'dw' }, ...dr] : dwSide === 'B' ? [...dr, { w: 600, t: 'dw' }] : dr;
       let seq = [...split(A, 900), ...mid, ...split(B, 900)];
@@ -2926,7 +2941,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     check(upperRun, Wu, '상부', warn);
     return { lowerRun, upperRun, sideRun, sideUpperRun, side2Run, side2UpperRun, K, F, Wu, cookMain: cook === 'main', cook, alignRight: K === 'R', U: true,
       cornerIn: SD.R.cornerSide ? 'side' : 'main', cornerIn2: SD.L.cornerSide ? 'side' : 'main', sideStart: SD.R.start, side2Start: SD.L.start,
-      offMain: offM, offSide: offR, offSide2: offL, sideUpperStart: suStart(sideUpperRun), side2UpperStart: suStart(side2UpperRun) };
+      offMain: offM, offSide: SD.R.off, offSide2: SD.L.off, sideUpperStart: suStart(sideUpperRun), side2UpperStart: suStart(side2UpperRun) };
   }
   /** 하부 일자·ㄱ자 + 상부 ㄷ자: 하부는 일자·ㄱ자 그대로, 상부는 ㄷ자(양쪽 측면 상부).
    *  side* = 코너 방향(corner) 쪽 측면(ㄱ자 하부 측면과 같은 쪽), side2* = 반대쪽 측면 상부 */
@@ -2997,23 +3012,28 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const anySink = S.sinkAt > 0 || S.otherSink;          // 싱크장 위치를 따로 정함(이 측면이든 다른 곳이든)
     let sideVis = S.len - sideStart - sEnd.w;
     // 측면 코너장(멍): 싱크 코너면 싱크 넣은 멍장, 아니면 싱크 없는 멍장
-    const sCorner = (w) => (S.sinkCorner ? { w, t: 'corner', label: S.label, sink: true, doors: w - LOWER_DEPTH < 300 ? 1 : o.cornerDoors }
-      : { w, t: 'corner', label: S.label, sink: false, doors: w - LOWER_DEPTH < 300 ? 1 : o.blindDoors });
+    const sBl = LOWER_DEPTH + (cornerSide ? offM : 0);   // 측면 멍장은 뒷벽까지: 막힌 길이 = 600 + 정면 하부 뒤 띄움
+    const sCorner = (w) => (S.sinkCorner ? { w, t: 'corner', label: S.label, sink: true, bl: sBl, doors: w - sBl < 300 ? 1 : o.cornerDoors }
+      : { w, t: 'corner', label: S.label, sink: false, bl: sBl, doors: w - sBl < 300 ? 1 : o.blindDoors });
     let sideMods;
     if (S.mods.trim()) {
       sideMods = parseMods(S.mods);
-      if (cornerSide && !sideMods.some((m) => m.t === 'corner')) sideMods = [sCorner(S.sinkCorner ? o.cornerW : o.blindW), ...sideMods];
+      if (cornerSide && !sideMods.some((m) => m.t === 'corner')) sideMods = [sCorner((S.sinkCorner ? o.cornerW : o.blindW) + offM), ...sideMods];
+      else if (cornerSide && sideMods[0] && sideMods[0].t === 'corner') {
+        sideMods[0].bl = sBl;
+        if (offM && sum(sideMods) + sEnd.w === S.len - offM) sideMods[0].w += offM;   // 예전(코너 띄움 자리를 둔) 장 구성: 띄움 길이를 멍장에
+      }
       fitEnds([...sideMods, sEnd], S.len - sideStart, warn, S.name);
       sideVis = S.len - sideStart - sEnd.w;
       if (S.cook && S.cookAt > 0) sideMods = moveDrawer(sideMods, S.cookAt - sideStart, warn);
       if (S.sinkAt > 0) sideMods = moveSink(sideMods, S.sinkAt - sideStart, o.sinkW, warn);
       else if (S.otherSink) sideMods = dropSink(sideMods);
     } else {
-      let cw = cornerSide ? (anySink || !S.sinkCorner ? o.blindW : o.cornerW) : 0;   // 측면 코너장(멍)
+      let cw = cornerSide ? (anySink || !S.sinkCorner ? o.blindW : o.cornerW) + offM : 0;   // 측면 코너장(멍, 띄움 포함)
       const need = !S.cook ? 0 : 600 + (o.dishwasher ? 600 : 0);
-      if (cornerSide && sideVis - cw < need && sideVis - need >= 900) {
+      if (cornerSide && sideVis - cw < need && sideVis - need >= sBl + 300) {
         cw = sideVis - need;
-        warn.push(`${S.place} 길이에 맞춰 멍장을 ${fmt(cw)}mm(막힌 600 + 도어 ${fmt(cw - LOWER_DEPTH)})로 줄였어요.`);
+        warn.push(`${S.place} 길이에 맞춰 멍장을 ${fmt(cw)}mm(막힌 ${fmt(sBl)} + 도어 ${fmt(cw - sBl)})로 줄였어요.`);
       }
       const len = sideVis - cw;
       if (cornerSide && len < 0) warn.push(`${S.name} 길이가 코너 모듈보다 짧아요.`);
@@ -3051,7 +3071,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         sideMods = [...head, ...seq];
       }
     }
-    check(sideMods, sideVis, S.name, warn, `${S.place}에 들어갈 길이(${fmt(sideVis)} = ${fmt(S.len)}${sideStart - offM ? ` - 코너 ${sideStart - offM}` : ''}${offM ? ` - 띄움 ${offM}` : ''}${sEnd.w ? ` - ${sEnd.label || sEnd.w}` : ''})`);
+    check(sideMods, sideVis, S.name, warn, `${S.place}에 들어갈 길이(${fmt(sideVis)} = ${fmt(S.len)}${cornerSide ? '' : ` - 코너 ${LOWER_DEPTH}${offM ? ` - 정면 하부 뒤 띄움 ${offM}` : ''}`}${sEnd.w ? ` - ${sEnd.label || sEnd.w}` : ''})`);
 
     return [...sideMods, sEnd];
   }
@@ -3575,8 +3595,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const sw = hS + legh;
       const cornerX = K === 'L' ? xLow : xLow + o.W * s;
       const stripX = K === 'L' ? cornerX + offSpx : cornerX - sw - offSpx;
-      const y0 = (cs ? yL : yL + lh + legh) + offMpx;
-      if (offMpx) text(stripX + sw / 2, y0 - offMpx / 2, `띄움${plan.offMain}`, { size: 8, bold: false });
+      const y0 = cs ? yL : yL + lh + legh;             // 장이 만나는 코너에는 띄움 없음: 띠는 정면 하부에 바로 붙음
+      if (offSpx) wallGap(cornerX, stripX, sw, cs ? yL + lh + legh : y0, y0 + sum(plan.sideRun) * s, plan.offSide, K);   // 띠보다 먼저(폭 글자가 가려지지 않게)
       const sp = drawRunV(plan.sideRun, stripX, y0, hS, legh, K, false, cs ? { hide: lh + legh, top: lh } : null);
       fridgeLowAt('side', sp, stripX, sw);
       edit.push(editRunV('side', sp, stripX, hS, legh, y0));
@@ -3743,7 +3763,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     }
     // ㄷ자: 양쪽 측면 하부 띠와 측면 상부, 노트·후드 상세 자리
     function drawU() {
-      const offMpx = (plan.offMain || 0) * s;
+
       const fridgeOther = (o.sideElevAt || 'none') !== 'replace' && SIDES.some((sd) => sd.run && sd.urun && sd.run.some((m) => m.t === 'tall'));
       if (fridgeOther) balanceX = true;
       const inner = {}, box = [];   // box: 그림이 차지한 자리(후드 상세를 피해서 놓으려고)
@@ -3758,8 +3778,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         layer = 'L';
         const hS = cs ? LOWER_DEPTH * s : lh, sw = hS + legh;
         const stripX = X === 'L' ? xLow + sd.offS * s : xLow + o.W * s - sw - sd.offS * s;
-        const y0 = (cs ? yL : yL + lh + legh) + offMpx;
-        if (offMpx) text(stripX + sw / 2, y0 - offMpx / 2, `띄움${plan.offMain}`, { size: 8, bold: false });
+        const y0 = cs ? yL : yL + lh + legh;           // 장이 만나는 코너에는 띄움 없음: 띠는 정면 하부에 바로 붙음
+        if (sd.offS) wallGap(X === 'L' ? xLow : xLow + o.W * s, stripX, sw, cs ? yL + lh + legh : y0, y0 + sum(sd.run) * s, sd.offS, X);   // 띠보다 먼저(폭 글자가 가려지지 않게)
         const sp = drawRunV(sd.run, stripX, y0, hS, legh, X, false, cs ? { hide: lh + legh, top: lh } : null);
         fridgeLowAt(sd.key, sp, stripX, sw);
         edit.push(editRunV(sd.key, sp, stripX, hS, legh, y0, X));
@@ -3802,7 +3822,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
           box.push(X === 'L' ? { x1: AREA.x, x2: sx + uh + 60, y1: yL - 30, y2: suEnd + 60 } : { x1: sx - 60, x2: AREA.x2, y1: yL - 30, y2: suEnd + 60 });
         }
       }
-      layer = null;
       // 노트: 양쪽 띠 사이에 들어가면 거기, 아니면 띠 아래
       const nb = noteBlock(), nW = nb.w, nEndOf = (y) => y + (nb.n + 1) * CELL;
       if (inner.R - inner.L - 20 >= nW) { notesX = inner.L + 10; notesY = yL + lh + legh + 40; }
@@ -3966,6 +3985,15 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const fin = m.wallFin ? 20 : 40;   // 냉장고 폭 + 양쪽(벽이면 한쪽) 마감재: '냉장고장 950(마감재40)'
       text(lx, y + w / 2 - 6, `냉장고장 ${fmt(m.net ?? m.w - fin)}`, { size: 9, align: al });
       text(lx, y + w / 2 + 8, `(마감재${fin})`, { size: 8, bold: false, align: al });
+    }
+    // 하부장 뒤 띄움(측면 하부 뒷면을 옆벽에서 띄운 자리): 벽 선과 측면 띠 뒷면 사이를 옅게 칠하고, 띠 끝 아래에서 화살표로 가리킴
+    function wallGap(wallX, stripX, sw, y1, y2, mm, K) {
+      const x1 = K === 'L' ? wallX : stripX + sw, x2 = K === 'L' ? stripX : wallX;
+      if (!(x2 - x1 > 0.5) || !(y2 > y1)) return;
+      rect(x1, y1, x2 - x1, y2 - y1, { lw: 0.5, fill: '#e4e4e4' });
+      const cx = (x1 + x2) / 2;
+      line(cx, y2 + 20, cx, y2 + 2, { lw: 1, arrowEnd: true });
+      text(cx, y2 + 31, `하부장 뒤 띄움${mm}`, { size: 9, align: K === 'L' ? 'l' : 'r' });
     }
     // 세로(회전) 런: 위에서 아래로, K는 코너 쪽(몸통이 바깥)
     // ov: 측면 코너장(멍)이 정면 하부 위(코너 600 자리)까지 올라올 때 { hide: 정면에 겹치는 길이(px), top: 정면 몸통 높이(px) }
@@ -5597,6 +5625,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=de14efea36');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=6539a3767f');</script>
 </body>
 </html>
