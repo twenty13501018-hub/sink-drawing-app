@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 h</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 i</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -3176,7 +3176,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     for (const T of plan.talls || []) {
       if (T.outer.w > 0) add(T.outer.wall ? `${MOLD_EP_W} * ${fmt(o.tallH)}` : `${TALL_D + 30} * ${fmt(o.tallH)}`);
       for (const m of T.mods) {
-        if (isFridge(m)) for (const d of m.wallFin ? FRIDGE_FIN.slice(0, 1) : FRIDGE_FIN) cnt(fin, `${fmt(BOARD)} * ${d}`);   // 냉장고장 마감재 20(원장 2,440): 양쪽, 한쪽이 벽이면 1장
+        if (isFridge(m)) for (const d of m.wallFin ? FRIDGE_FIN.slice(1) : FRIDGE_FIN) cnt(fin, `${fmt(BOARD)} * ${d}`);   // 냉장고장 마감재 20(원장 2,440): 양쪽, 한쪽이 벽이면 1장
         const fh = tallFrame(o, m);
         if (fh > 0) cnt(frames, `${fmt(m.w)} * ${fmt(fh)}`);
       }
@@ -5263,6 +5263,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=4e242c33d9');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=41a4bdba77');</script>
 </body>
 </html>
