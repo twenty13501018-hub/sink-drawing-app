@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 s</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 t</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -4735,13 +4735,14 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     state[key] = G.tallStr(list);
     tallFlip = true; tallNote = ''; toForm(); render();
     const moved = tallNote;
-    if (moved) { const fit = refitTall(); $('msg').textContent = `${mmTxt(m.w)} ${tallKind}을 넣었어요. ${moved}${fit}`; return; }
-    if (!(model.plan.talls || []).some((T) => T.X === X)) {
+    const T = (model.plan.talls || []).find((T) => T.X === X), nowN = G.parseTalls(state[key]).length;
+    if (!T || T.mods.length !== nowN) {   // 새 장이 실제로 들어가지 않았으면(길이 모자람 등) 되돌림. 있던 냉장고장 등은 그대로
       const why = model.warn.find((t) => /키큰장·냉장고장/.test(t)) || '그 자리에는 키큰장을 넣을 수 없어요.';
       state[key] = was; toForm(); render();
-      $('msg').textContent = why;
+      $('msg').textContent = was ? `${tallNm(X)} 끝에 ${tallKind}까지 넣기엔 길이가 모자라서 넣지 않았어요(${G.parseTalls(was).map((t) => `${t.kind} ${mmTxt(t.w)}`).join(' + ')} + ${tallKind} ${mmTxt(m.w)}). 지금 장을 바꾸려면 그 장의 폭 글자를 눌러 종류를 고르세요.` : why;
       return;
     }
+    if (moved) { const fit = refitTall(); $('msg').textContent = `${mmTxt(m.w)} ${tallKind}을 넣었어요. ${moved}${fit}`; return; }
     const fit = refitTall();
     $('msg').textContent = `${tallNm(X)} 끝에 ${tallKind === '냉장고장' ? `냉장고장(20 + 냉장고 ${mmTxt(m.w - 40)} + 20 = ${mmTxt(m.w)})` : `${mmTxt(m.w)} ${tallKind}`}을 넣었어요.${fit} 키큰장 위 폭 글자를 누르면 종류·폭·칸을 고치거나 뺄 수 있어요.`;
   }
@@ -5509,6 +5510,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=5eba0e2e04');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=a382c00cd7');</script>
 </body>
 </html>
