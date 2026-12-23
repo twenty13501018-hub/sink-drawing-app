@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 n</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 o</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -3430,12 +3430,18 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const elevAt = isL && !isU && (plan.talls || []).some((T) => T.X === 'S') && plan.sideUpperRun && !o.noUpper && !o.noLower ? (o.sideElevAt || 'replace') : null;   // 기본: 정면 코너 끝에 측면 줄을 바로 이어 그림(원본 일자 도면 방식)
     if (elevAt === 'shrink') s *= 0.7;
     if (elevAt === 'replace') s = Math.min(0.26, (AREA.x2 - AREA.x - 170) / (runW + o.side));   // 정면 + 펼친 측면이 한 줄(오른쪽에 +/− 자리)
+    // ㄷ자 측면 끝 키큰장: 왼쪽 측면 + 정면 + 오른쪽 측면을 한 줄로 펼쳐 그림(ㄱ자와 같은 방식)
+    const elevU = o.layout === 'ㄷ자' && (plan.talls || []).some((T) => T.X === 'S' || T.X === 'S2') && !o.noUpper && !o.noLower && (o.sideElevAt || 'replace') === 'replace';
+    const uLen = (X) => (X === 'R' ? (plan.sideRun ? o.side : 0) : (plan.side2Run ? o.side2 : 0));
+    if (elevU) s = Math.min(0.26, (AREA.x2 - AREA.x - 190) / (runW + uLen('L') + uLen('R')));
     const uh = uhOf(s), lh = lhOf(s), legh = leghOf(s);
     const yL = yU + uh + band;
     tallTop = yU;
     const totalPx = runW * s;
     const pad = padOf(s);
-    const x0 = isU
+    const x0 = elevU
+      ? AREA.x + 95 + uLen('L') * s
+      : isU
       ? AREA.x + padU(SIDES[0], s) + Math.max(0, (AREA.x2 - AREA.x - padU(SIDES[0], s) - padU(SIDES[1], s) - totalPx) / 2)
       : elevAt === 'replace'
       ? AREA.x + 80 + (K === 'L' ? o.side * s : 0)
@@ -3564,7 +3570,16 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       else if (elevAt === 'shrink') sideElevBox = K === 'L' ? { x1: x0 + totalPx + 110, x2: AREA.x2 - 20, y1: yU - 40, y2: yL + lh + legh + 10 } : { x1: AREA.x + 20, x2: x0 - 110, y1: yU - 40, y2: yL + lh + legh + 10 };
     }
     layer = null;
-    if (isU) drawU();
+    if (elevU) {
+      // 왼쪽 측면(코너가 오른쪽) · 오른쪽 측면(코너가 왼쪽)을 정면 양 끝에 바로 이어서
+      const R0 = xLow + o.W * s, L0 = xLow;
+      if (plan.sideRun) unfoldSide(R0, R0 + o.side * s, { runL: plan.sideRun, runU: plan.sideUpperRun, L: o.side, uSt: plan.sideUpperStart ?? SIDE_UPPER_OVERLAP, lSt: plan.sideStart ?? LOWER_DEPTH, left: true, kL: 'side', kU: 'uside', name: '오른쪽 측면' });
+      if (plan.side2Run) unfoldSide(L0 - o.side2 * s, L0, { runL: plan.side2Run, runU: plan.side2UpperRun, L: o.side2, uSt: plan.side2UpperStart ?? SIDE_UPPER_OVERLAP, lSt: plan.side2Start ?? LOWER_DEPTH, left: false, kL: 'side2', kU: 'uside2', name: '왼쪽 측면' });
+      // 정면 +/−: 양 끝이 측면에 막혀서 정면 첫 장 위에
+      for (const e of edit) if (e.run === 'upper' || e.run === 'lower') { e.pmX = e.x + 40; e.pmY = e.y - 32; }
+      notesX = AREA.x + 30; notesY = yL + lh + legh + 40;
+      if (hoodDetail) hoodAt = [Math.max(AREA.x + 30, AREA.x2 - 240), yL + lh + legh + 70];
+    } else if (isU) drawU();
     layer = null;
     // 측면 상부: 메인 바깥(코너 쪽 여백)에 따로
     if (elevAt === 'replace') {
@@ -4043,34 +4058,37 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       text(x0 + W / 2, B.y1 + 8, `측면 입면 (${fmt(L)})`, { size: 9 });
     }
     /** 펼친 측면도: 정면과 같은 높이 줄(yU·yL)에 측면 상부·하부를 가로로, 폭은 bx1~bx2에 맞춘 배율. 코너(뒷벽)는 정면 쪽 */
-    function unfoldSide(bx1, bx2) {
-      const runL = plan.sideRun, runU = plan.sideUpperRun, L = o.side;
-      if (!runL || !runU || !(L > 0)) return;
+    function unfoldSide(bx1, bx2, S = null) {
+      // S: { runL, runU, L, uSt, lSt, left(코너가 왼쪽 = 정면 오른쪽에 붙는 측면), kL, kU(모듈 칸 이름), name }
+      S = S || { runL: plan.sideRun, runU: plan.sideUpperRun, L: o.side, uSt: plan.sideUpperStart ?? SIDE_UPPER_OVERLAP, lSt: plan.sideStart ?? LOWER_DEPTH, left: K === 'R', kL: 'side', kU: 'uside' };
+      const { runL, L, uSt, lSt, left } = S, runU = S.runU || null;
+      if (!runL || !(L > 0)) return;
       const s0 = s, k = Math.min(s0, (bx2 - bx1) / L), W = L * k;
-      const left = K === 'R', x0 = left ? bx1 : bx2 - W;
-      const ru = left ? runU : [...runU].reverse(), rl = left ? runL : [...runL].reverse();
-      const uSt = plan.sideUpperStart ?? SIDE_UPPER_OVERLAP, lSt = plan.sideStart ?? LOWER_DEPTH;
-      const xU = left ? x0 + uSt * k : x0 + W - (uSt + sum(runU)) * k;
+      const x0 = left ? bx1 : bx2 - W;
+      const ru = runU ? (left ? runU : [...runU].reverse()) : null, rl = left ? runL : [...runL].reverse();
+      const xU = runU ? (left ? x0 + uSt * k : x0 + W - (uSt + sum(runU)) * k) : 0;
       const xLs = left ? x0 + lSt * k : x0 + W - (lSt + sum(runL)) * k;
       s = k;
       const relabel = (r) => r.map((m) => (m.t === 'corner' ? { ...m, label: left ? '좌멍' : '우멍' } : m));
-      const pu = drawRunH(relabel(ru), xU, yU, uh, 0, true);
+      const pu = ru ? drawRunH(relabel(ru), xU, yU, uh, 0, true) : null;
       const pl = drawRunH(rl, xLs, yL, lh, legh, false);
       s = s0;
       // 장 폭 고치기·+/−·누르기 자리: 순서는 모듈 칸 순서(측면은 코너→바깥). K=L이면 거꾸로 그렸으니 번호를 뒤집음
-      for (const [run, pos, xr, yr, r0, st] of [['uside', pu, xU, yU, runU, uSt], ['side', pl, xLs, yL, runL, lSt]]) {
+      for (const [run, pos, xr, yr, r0, st] of [[S.kU, pu, xU, yU, runU, uSt], [S.kL, pl, xLs, yL, runL, lSt]]) {
+        if (!pos) continue;
         const e = editRun(run, pos, xr, yr);
-        if (!left) { const n = e.items.length; e.items.forEach((it) => { it.i = n - 1 - it.i; }); }
+        if (!left) { const n = e.items.length; e.items.forEach((it) => { it.i = n - 1 - it.i; }); e.items.sort((a, b) => a.i - b.i); }   // 화면 쪽은 items[i]로 찾음
         else e.pmX = x0 + W + 44;
         edit.push(e);
         const tw = tallW(r0, true), span = (sum(r0) - tw) * k;
-        hits.push(left ? { run, x: xr, y: yr - 4, w: span, h: (run === 'side' ? lh + legh : uh) + 8, mm0: st, s: k, axis: 'x' }
-          : { run, x: xr + tw * k, dx: xr + sum(r0) * k, y: yr - 4, w: span, h: (run === 'side' ? lh + legh : uh) + 8, mm0: st, s: -k, axis: 'x' });
+        const hh = (run === S.kL ? lh + legh : uh) + 8;
+        hits.push(left ? { run, x: xr, y: yr - 4, w: span, h: hh, mm0: st, s: k, axis: 'x' }
+          : { run, x: xr + tw * k, dx: xr + sum(r0) * k, y: yr - 4, w: span, h: hh, mm0: st, s: -k, axis: 'x' });
       }
       const cx = left ? x0 : x0 + W;
       line(cx, yU - 4, cx, yL + lh + legh + 4, { lw: 0.75 });
       text(cx + (left ? 6 : -6), yL - band / 2 + 14, '코너', { size: 8, bold: false, align: left ? 'l' : 'r' });
-      dimH(x0, x0 + W, yDim, `측면 ${fmt(L)}`);
+      dimH(x0, x0 + W, yDim, `${S.name || '측면'} ${fmt(L)}`);
       const oe = runL[runL.length - 1], ox = left ? x0 + W + 30 : x0 - 30;   // 측면 바깥 끝 벽·오픈
       if (oe && oe.t === 'end') { text(ox, yU + uh / 2, oe.wall ? '벽' : '오픈', { size: 9 }); text(ox, yL + lh / 2, oe.wall ? '벽' : '오픈', { size: 9 }); }
     }
@@ -4147,8 +4165,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       }
       for (const it of e.items) out.push(`<rect class="sz" data-run="${e.run}" data-i="${it.i}" x="${f(it.x + 1)}" y="${f(e.y - 19)}" width="${f(Math.max(it.w - 2, 6))}" height="16" rx="2" fill="transparent"><title>눌러서 이 장 폭 고치기·빼기</title></rect>`);
       const cy = e.y - 10;
-      const px = e.pmX ?? e.x - 66;   // 측면을 이어 그린 ㄱ자는 코너 쪽이 막혀서 바깥 끝 쪽에
-      pm('add', px, cy); pm('del', px + 24, cy);
+      const px = e.pmX ?? e.x - 66, py = e.pmY ?? cy;   // 측면을 이어 그린 ㄱ자·ㄷ자는 코너 쪽이 막혀서 바깥 끝 쪽(또는 첫 장 위)에
+      pm('add', px, py); pm('del', px + 24, py);
     }
     if (opt.controls) for (const t of model.tallEdit || []) out.push(`<rect class="tl" data-x="${t.X}" data-i="${t.i}" x="${f(t.x)}" y="${f(t.y)}" width="${f(t.w)}" height="${f(t.h)}" rx="2" fill="transparent"><title>눌러서 키큰장 종류·폭·칸 고치기·빼기</title></rect>`);
     out.push('</svg>');
@@ -5388,6 +5406,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=e9d66bdb1f');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=02da8fa75a');</script>
 </body>
 </html>
