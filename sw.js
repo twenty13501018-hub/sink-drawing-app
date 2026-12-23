@@ -1,5 +1,5 @@
 // 오프라인용: 화면은 인터넷이 되면 새로 받고(브라우저 캐시를 건너뛰고 서버에 확인), 안 되면 저장된 것으로
-const CACHE = 'sink-6539a3767f';
+const CACHE = 'sink-a66bc256be';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
