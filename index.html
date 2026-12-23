@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 g</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 h</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -2474,7 +2474,10 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   function attachTalls(o, plan, g) {
     if (!g.list.length) return;
     for (const { X, mods, outer } of g.list) {
-      mods.forEach((m, i) => { m.tx = X; m.ti = i; });
+      mods.forEach((m, i) => { m.tx = X; m.ti = i; delete m.wallFin; });
+      // 바깥 끝이 벽이고 맨 바깥이 냉장고장이면 벽 쪽 마감재 20은 빼고 한쪽만
+      const outM = X === 'L' ? mods[0] : mods[mods.length - 1];
+      if (outer.wall && isFridge(outM)) outM.wallFin = true;
       const up = () => [...mods.map((m) => ({ ...m, t: 'tallU' }))];
       const mark = (r, atStart) => { const e = r && r[atStart ? 0 : r.length - 1]; if (e && e.t === 'end') e.tallIn = true; };
       mark(X === 'L' || X === 'R' ? plan.lowerRun : X === 'S' ? plan.sideRun : plan.side2Run, X === 'L');
@@ -3173,7 +3176,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     for (const T of plan.talls || []) {
       if (T.outer.w > 0) add(T.outer.wall ? `${MOLD_EP_W} * ${fmt(o.tallH)}` : `${TALL_D + 30} * ${fmt(o.tallH)}`);
       for (const m of T.mods) {
-        if (isFridge(m)) for (const d of FRIDGE_FIN) cnt(fin, `${fmt(BOARD)} * ${d}`);   // 냉장고장 양쪽 마감재 20(원장 2,440)
+        if (isFridge(m)) for (const d of m.wallFin ? FRIDGE_FIN.slice(0, 1) : FRIDGE_FIN) cnt(fin, `${fmt(BOARD)} * ${d}`);   // 냉장고장 마감재 20(원장 2,440): 양쪽, 한쪽이 벽이면 1장
         const fh = tallFrame(o, m);
         if (fh > 0) cnt(frames, `${fmt(m.w)} * ${fmt(fh)}`);
       }
@@ -3778,20 +3781,20 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         const hh = m.w * s;
         if ((m.t === 'tall' || m.t === 'tallU') && m.kind === '냉장고장') {
           // 측면 끝 냉장고장: 양쪽 마감재 20(상부 띠·하부 띠 모두 끝까지 내려옴), 상부 띠는 냉장고 상부장, 하부 띠는 냉장고 자리(점선)
-          const ep = Math.max(20 * s, 2), W2 = h + legH;
-          rect(x, cy, W2, ep, { lw: 0.75 }); rect(x, cy + hh - ep, W2, ep, { lw: 0.75 });
+          const ep = Math.max(20 * s, 2), W2 = h + legH, ep2 = m.wallFin ? 0 : ep;   // 바깥(아래)이 벽이면 그쪽 마감재 없음
+          rect(x, cy, W2, ep, { lw: 0.75 }); if (ep2) rect(x, cy + hh - ep2, W2, ep2, { lw: 0.75 });
           if (m.t === 'tall') {
-            rect(x, cy + ep, W2, hh - 2 * ep, { lw: 0.75, dash: true, fill: '#eef3fb' });
+            rect(x, cy + ep, W2, hh - ep - ep2, { lw: 0.75, dash: true, fill: '#eef3fb' });
             text(x + W2 / 2, cy + hh / 2, hh > 60 ? '냉장고' : '냉장', { size: 9, rot: 270 });
             tallEd.push({ X: m.tx, i: m.ti, x, y: cy, w: W2, h: hh });
           } else {
             const top = tallCells(m, tallBody(o, m)).find((c) => !/냉장고/.test(c.name));
-            rect(x, cy + ep, W2, hh - 2 * ep, { lw: 1.25 });
+            rect(x, cy + ep, W2, hh - ep - ep2, { lw: 1.25 });
             if (hh > 34) text(x + W2 / 2, cy + hh / 2, hh > 90 ? `냉장고 ${top ? top.name : '상부장'}` : '상부장', { size: 8, bold: false, rot: 270 });
           }
           const lx = K === 'L' ? x - 8 : x + W2 + 8, al = K === 'L' ? 'r' : 'l';
           text(lx, cy + hh / 2 - (m.t === 'tall' ? 7 : 0), fmt(m.w), { size: 9, align: al });
-          if (m.t === 'tall') text(lx, cy + hh / 2 + 8, `(20+${fmt(m.w - 40)}+20)`, { size: 7, bold: false, align: al });
+          if (m.t === 'tall') text(lx, cy + hh / 2 + 8, (m.wallFin ? `(20+${fmt(m.w - 20)})` : `(20+${fmt(m.w - 40)}+20)`), { size: 7, bold: false, align: al });
         } else if (m.t === 'tall' || m.t === 'tallU') {
           // 측면 끝 키큰장: 위에서 본 띠 안에 종류 글자(칸 높이는 노트에), 상부 띠는 같은 자리 표시만
           rect(x, cy, h + legH, hh, { lw: 1.25, fill: m.t === 'tall' ? (isFridge(m) ? '#eef3fb' : '#fdf4dc') : null });
@@ -3889,17 +3892,19 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const fr = isFridge(m), bot = fr ? bodyBot + legH : bodyBot;
       const body = tallBody(o, m), cs = tallCells(m, body), k = (bot - top) / body;
       if (fr) {
-        const ep = Math.max(20 * s, 2);
-        rect(x, top, ep, bot - top, { lw: 0.75 }); rect(x + w - ep, top, ep, bot - top, { lw: 0.75 });
+        const ep = Math.max(20 * s, 2), wl = m.wallFin && m.tx === 'L', wr = m.wallFin && m.tx !== 'L';   // 벽 쪽 마감재 없음
+        const eL = wl ? 0 : ep, eR = wr ? 0 : ep, x0 = x + eL, iw = w - eL - eR;
+        if (eL) rect(x, top, ep, bot - top, { lw: 0.75 });
+        if (eR) rect(x + w - ep, top, ep, bot - top, { lw: 0.75 });
         let yy = top;
         for (const c of cs) {
           const hh = c.h * k;
           if (/냉장고/.test(c.name)) {
-            rect(x + ep, yy, w - 2 * ep, hh, { lw: 0.75, dash: true, fill: '#eef3fb' });
+            rect(x0, yy, iw, hh, { lw: 0.75, dash: true, fill: '#eef3fb' });
             text(x + w / 2, yy + hh * 0.42, '냉장고', { size: 10 });
-            text(x + w / 2, yy + hh * 0.42 + 15, `자리 ${fmt(m.w - 40)}`, { size: 8, bold: false });
+            text(x + w / 2, yy + hh * 0.42 + 15, `자리 ${fmt(m.w - (m.wallFin ? 20 : 40))}`, { size: 8, bold: false });
           } else {
-            rect(x + ep, yy, w - 2 * ep, hh, { lw: 1.25 });
+            rect(x0, yy, iw, hh, { lw: 1.25 });
             text(x + w / 2, yy + hh / 2, hh > 20 ? `${c.name.replace(/장$/, '장')} ${fmt(c.h)}` : fmt(c.h), { size: 8, bold: false });
           }
           yy += hh;
@@ -5258,6 +5263,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=cc888088c5');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=4e242c33d9');</script>
 </body>
 </html>
