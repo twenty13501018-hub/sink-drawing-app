@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 e</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 f</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -4430,6 +4430,14 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       }
       if (L === 'ㄱ자') mv('S2', F);
     } else { mv('S', K); mv('S2', F); }
+    // 냉장고장은 늘 주방 끝 바로 옆(안쪽), 수납장 등 다른 키큰장은 그 바깥으로: 주방 / 냉장고장 / 수납장
+    for (const X of ['L', 'R', 'S', 'S2']) {
+      const a = G.parseTalls(s['tall' + X]); if (a.length < 2) continue;
+      const fr = a.filter((m) => m.kind === '냉장고장'), ot = a.filter((m) => m.kind !== '냉장고장');
+      const b = X === 'L' ? [...ot, ...fr] : [...fr, ...ot];   // 왼쪽 끝 목록은 왼쪽(바깥)→오른쪽(주방 쪽), 나머지는 주방 쪽→바깥
+      const str = G.tallStr(b);
+      if (str !== G.tallStr(a)) { s['tall' + X] = str; notes.push(`${tallNm(X)} 끝은 주방 / 냉장고장 / ${ot.map((m) => m.kind).join(' / ')} 순서로 맞췄어요.`); }
+    }
     tallFlip = false;
     if (notes.length) tallNote = notes.join(' ');
   }
@@ -5225,6 +5233,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=56eaad16e1');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=a20ee123b9');</script>
 </body>
 </html>
