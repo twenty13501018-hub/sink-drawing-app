@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 q</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 r</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -3893,8 +3893,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const lx = K === 'L' ? x1 - 8 : x2 + 8, al = K === 'L' ? 'r' : 'l';
       const ex = K === 'L' ? x2 + 4 : x1 - 4, eal = K === 'L' ? 'l' : 'r';   // 양쪽 기둥 = 마감재 EP20
       text(ex, y + ep / 2, 'EP20', { size: 7, bold: false, align: eal }); if (ep2) text(ex, y + w - ep2 / 2, 'EP20', { size: 7, bold: false, align: eal });
-      text(lx, y + w / 2 - 7, '냉장고장', { size: 8, bold: false, align: al });
-      text(lx, y + w / 2 + 8, fmt(m.w), { size: 9, align: al });
+      const fin = m.wallFin ? 20 : 40;   // 냉장고 폭 + 양쪽(벽이면 한쪽) 마감재: '냉장고장 950(마감재40)'
+      text(lx, y + w / 2 - 6, `냉장고장 ${fmt(m.net ?? m.w - fin)}`, { size: 9, align: al });
+      text(lx, y + w / 2 + 8, `(마감재${fin})`, { size: 8, bold: false, align: al });
     }
     // 세로(회전) 런: 위에서 아래로, K는 코너 쪽(몸통이 바깥)
     // ov: 측면 코너장(멍)이 정면 하부 위(코너 600 자리)까지 올라올 때 { hide: 정면에 겹치는 길이(px), top: 정면 몸통 높이(px) }
@@ -5496,6 +5497,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=b847f03603');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=7ce24f5894');</script>
 </body>
 </html>
