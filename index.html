@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 v</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 w</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -4628,8 +4628,25 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const runs = overRuns();               // 누른 때의 넘어간 길이로 다시 셈
     $('toast').classList.remove('show'); pending = null;
     if (!Object.keys(runs).length) { render(); return; }
+    const keep = JSON.stringify(state);
     const done = Object.entries(runs).map(([run, over]) => shrinkRun(run, over));
     overSeen = ''; toForm(); render();
+    // 측면에 키큰장을 넣어 쿡탑 서랍장·후드(600)가 들어갈 자리가 모자라면, 줄일 장이 없으니 쿡탑·후드를 정면으로 옮겨서 맞춤(안 맞으면 되돌림)
+    const ckRun = state.cooktopL === 'side' ? 'side' : state.cooktopL === 'side2' ? 'side2' : null;
+    if (ckRun && Object.keys(overRuns()).some((r) => r === ckRun || r === 'u' + ckRun)) {
+      const after = JSON.stringify(state);
+      Object.assign(state, JSON.parse(keep));
+      state.cooktopL = 'main'; state.cookAt = ''; state.sideCookAt = ''; state.side2CookAt = '';
+      for (const r of [ckRun, 'u' + ckRun, 'lower', 'upper']) state[RUNKEY[r]] = '';
+      overSeen = ''; toForm(); render();
+      if (!Object.keys(overRuns()).length) {
+        const sideNm = ckRun === 'side2' ? '왼쪽 측면' : state.layout === 'ㄷ자' ? '오른쪽 측면' : '측면';
+        const hasT = String(state[ckRun === 'side2' ? 'tallS2' : 'tallS'] || '').trim();
+        $('msg').textContent = `${sideNm}은 ${hasT ? '키큰장 자리를 빼면 ' : ''}쿡탑 서랍장과 후드(600)가 들어갈 길이가 모자라서, 쿡탑과 후드를 정면으로 옮기고 정면과 ${sideNm} 장을 다시 나눴어요.`;
+        return;
+      }
+      Object.assign(state, JSON.parse(after)); overSeen = ''; toForm(); render();
+    }
     const cf = cornerFallback();
     $('msg').textContent = cf ? cf.trim() : done.map((d) => d.text).join('. ') + '.';
     // 배분해도 다 못 맞췄으면 같은 물음을 또 띄우지 않고(계속 떠서 안 꺼지는 것처럼 보임) 남는 길이만 짧게 알림 → [확인]으로 닫힘
@@ -5535,6 +5552,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=0459213b1c');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=24a391769a');</script>
 </body>
 </html>
