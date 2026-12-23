@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 x</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 y</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -3346,8 +3346,19 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     function noteLines() {
       const PADN = '                     ';
       const boardLines = (head, b) => {
-        const cut = [...b.cuts.map(fmt), ...b.returns.map((v) => `옆면 ${fmt(v)}`)].join(' + ');
-        return [`${head}${b.h} * ${fmt(BOARD)}   ${b.boards}EA.`, `${PADN}(재단: ${cut})`];
+        const parts = [...b.cuts.map(fmt), ...b.returns.map((v) => `옆면 ${fmt(v)}`)];
+        const cut = parts.join(' + ');
+        const lines = [`${head}${b.h} * ${fmt(BOARD)}   ${b.boards}EA.`];
+        if (!noteTwo) return [...lines, `${PADN}(재단: ${cut})`];
+        // 노트 두 칸일 때: 재단 줄이 길면 두 줄 이상으로 나눔(내용은 그대로)
+        let cur = `${PADN}(재단: `;
+        parts.forEach((v, i) => {
+          const add = `${v}${i < parts.length - 1 ? ' +' : ')'}`;
+          if (i && textW(`${cur}${add}`) > NOTE_WRAP) { lines.push(cur.trimEnd()); cur = `${PADN}        `; }
+          cur += `${add} `;
+        });
+        lines.push(cur.trimEnd());
+        return lines;
       };
       let no = 0;
       const items = [
@@ -3366,6 +3377,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     // ㄷ자에서 측면이 길어 노트 자리 때문에 그림이 많이 작아지면 노트를 두 칸(왼쪽·오른쪽)으로 나눔
     let noteTwo = false;
     const NOTE_GAP = 2;   // 두 칸 사이(CELL)
+    const NOTE_WRAP = 330;   // 두 칸일 때 재단 한 줄 최대 폭(px 어림)
     function noteCols() {
       const rows = noteLines();
       if (!noteTwo) return [rows];
@@ -5585,6 +5597,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=44ed87a23f');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=de14efea36');</script>
 </body>
 </html>
