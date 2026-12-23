@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 u</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 v</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -3879,6 +3879,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
           : q.k === 'line' ? inBox(Math.min(q.x1, q.x2), Math.min(q.y1, q.y2), Math.max(q.x1, q.x2), Math.max(q.y1, q.y2))
           : q.k === 'text' ? q.x >= x1 - 70 && q.x <= x2 + 70 && q.y > y + 2 && q.y < y + w - 2 : false) P.splice(i, 1);
       }
+      // 누르는 자리(키큰장 고치기): 하부 띠 칸만이 아니라 상부장 칸부터 바닥까지 기둥 전체
+      for (const t of tallEd) if (t.X === m.tx && t.i === m.ti) { t.x = x1; t.w = x2 - x1; t.y = y; t.h = w; }
       const lx = K === 'L' ? x1 - 8 : x2 + 8, al = K === 'L' ? 'r' : 'l';
       const body = tallBody(o, m), cs = tallCells(m, body);
       if (!fr) {
@@ -5533,6 +5535,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=b95b062653');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=0459213b1c');</script>
 </body>
 </html>
