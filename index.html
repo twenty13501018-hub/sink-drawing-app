@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 z5</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 z6</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -3142,6 +3142,18 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   // ───────────────────────── 자재(노트) ─────────────────────────
   /** 걸레받이 재단 대상: 끝 마감재를 뺀 하부 모듈 폭 */
   const kickWidths = (run) => run.filter((m) => !NOMOD(m) && !isFridge(m)).map((m) => (m.t === 'tall' ? m.net ?? m.w : m.w));   // 냉장고 자리는 걸레 없음, 키큰장은 기둥 EP 사이만
+  /** 걸레 띠: 바닥까지 내려오는 냉장고 자리·키큰장 기둥 EP·마감재 칸에서 끊어 띠마다 폭 목록 */
+  const kickStrips = (run) => {
+    const out = []; let cur = [];
+    const flush = () => { if (cur.length) out.push(cur); cur = []; };
+    for (const m of run) {
+      if (NOMOD(m)) { if (m.t === 'end' && m.w > 0 && m.filler) flush(); continue; }
+      if (isFridge(m)) { flush(); continue; }
+      if (m.t === 'tall') { const [eIn, eOut] = epOf(m), outL = m.tx === 'L'; if (outL ? eOut : eIn) flush(); cur.push(m.net ?? m.w); if (outL ? eIn : eOut) flush(); continue; }
+      cur.push(m.w);
+    }
+    flush(); return out;
+  };
   /** 상부몰딩 재단 대상: 끝 마감재까지 포함(끝판 폭은 옆 모듈에 붙여 이음이 끝판에 오지 않게) */
   function moldWidths(run) {
     const w = [];
@@ -3339,7 +3351,12 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const ups = o.noUpper ? [] : [plan.upperRun, plan.sideUpperRun, plan.side2UpperRun].filter(Boolean);
       const openUp = ups.flat().filter((m) => m.t === 'end' && !m.wall && m.w > 0 && !m.tallEnd).length;
       const openT = ups.flat().filter((m) => m.t === 'end' && !m.wall && (m.w > 0 || m.ret) && m.tallEnd).length;   // 키큰장 오픈 끝: 몰딩 옆면 = 키큰장 깊이
-      plan.kickCut = planCuts(lows.map(kickWidths), []);
+      // 걸레는 냉장고 자리·키큰장 기둥 EP·마감재 칸(모두 바닥까지)에서 끊긴 띠마다 따로 재단(2026-12-23 z6)
+      const strips = lows.map(kickStrips);
+      plan.kickCut = planCuts(strips.flat(), []);
+      { let si = 0; plan.kickCut.runs = strips.map((ss) => { const pieces = [], joints = []; let base = 0;
+        for (const st of ss) { const r = plan.kickCut.runs[si++]; let k = base; r.pieces.forEach((len, j) => { pieces.push(len); k += len; if (j < r.pieces.length - 1) joints.push(k); }); base += st.reduce((a, v) => a + v, 0); }
+        return { pieces, joints }; }); }
       plan.moldCut = planCuts(ups.map(moldWidths), [...Array(openUp).fill(UPPER_EP_D), ...Array(openT).fill(TALL_D + 30)]);
       lows.forEach((r, i) => { r.kick = plan.kickCut.runs[i]; });
       if (o.noLower) for (const r of [plan.lowerRun, plan.sideRun, plan.side2Run]) if (r) r.kick = null;
@@ -3470,7 +3487,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const oneDim = !o.noUpper && isL && hasSU && o.sideUpper === o.side;
     // 측면 하부 모듈 폭 글자 길이(코너장이 측면에 오면 '1,500 좌멍'처럼 길어짐)
     const sideLbW = isL && plan.sideRun ? Math.max(0, ...plan.sideRun.filter((m) => m.t !== 'end').map((m) => textW(m.t === 'corner' ? `${fmt(m.w)} ${m.label}` : fmt(m.w)) * 0.8)) : 0;
-    const lbExtra = Math.max(0, sideLbW - 28);
+    // 왼쪽 측면 끝 키큰장 글자('냉장고장 800', '(마감재40)')가 측면 치수선과 부딪치지 않게 그만큼 자리를 더 둠(2026-12-23 z6)
+    const tallLbW = (run) => (run ? Math.max(0, ...run.filter((m) => m.t === 'tall').map((m) => textW(isFridge(m) ? '냉장고장' : m.kind) * 0.8)) : 0);
+    const lbExtra = Math.max(0, sideLbW - 28, isL && !isU && K === 'L' ? tallLbW(plan.sideRun) - 28 : 0);
     const padOf = (s) => (isL ? (oneDim ? 70 : 100) + suPad(s) + lbExtra : leftPad(s));
     // ㄷ자: 왼쪽(side2)·오른쪽(side) 측면을 정면 양 끝에. 측면 상부는 각각 그쪽 바깥 여백에
     const sideLbOf = (run) => (run ? Math.max(0, ...run.filter((m) => m.t !== 'end').map((m) => textW(m.t === 'corner' ? `${fmt(m.w)} ${m.label}` : fmt(m.w)) * 0.8)) : 0);
@@ -3846,7 +3865,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
           const segs = (dx, ty) => [[la.x1 + dx, la.y1, la.x1 + dx, la.y2 + ty], [lb.x1 + dx, lb.y1 + ty, lb.x1 + dx, lb.y2]];
           const lineHits = (dx, ty) => tOther.some((q) => segs(dx, ty).some((sg) => segX(grow(box(q)), sg)));
           const txtHits = (dx, ty) => Tx.some((q) => tOther.some((r) => hit(grow(box(q, dx, ty)), box(r))));
-          const outB = (dx, ty) => Tx.some((q) => { const b0 = box(q, dx, ty); return b0.x1 < AREA.x - 20 || b0.x2 > PANEL_X - 4 || b0.y1 < FRAME.y + 4 || b0.y2 > FRAME.y2 - 4; }) || L.some((l) => l.x1 + dx < AREA.x - 20 || l.x1 + dx > PANEL_X - 4);   // 도면 테두리·오른쪽 정보 칸 밖으로
+          const outB = (dx, ty) => Tx.some((q) => { const b0 = box(q, dx, ty); return b0.x1 < Math.max(AREA.x - 20, FRAME.x + 4) || b0.x2 > PANEL_X - 4 || b0.y1 < FRAME.y + 4 || b0.y2 > FRAME.y2 - 4; }) || L.some((l) => l.x1 + dx < Math.max(AREA.x - 20, FRAME.x + 8) || l.x1 + dx > PANEL_X - 4);   // 도면 테두리·오른쪽 정보 칸 밖으로
           if (!lineHits(0, 0) && !txtHits(0, 0) && !outB(0, 0)) continue;
           const segOther = S.filter((sg) => !L.some((l) => sg[0] === l.x1 && sg[1] === l.y1 && sg[2] === l.x2 && sg[3] === l.y2));
           const lo = Math.min(la.y1, lb.y2), hi = Math.max(la.y1, lb.y2), m0 = (la.y2 + lb.y1) / 2;
@@ -3870,22 +3889,25 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
             const nbHit0 = new Set(NB ? rb.filter((b) => hit(b, NB)) : []);
             const fits = (sh) => rb.every((b) => b.x1 + sh >= AREA.x - 20 && b.x2 + sh <= PANEL_X - 4 && (!NB || nbHit0.has(b) || !hit({ x1: b.x1 + sh, x2: b.x2 + sh, y1: b.y1, y2: b.y2 }, NB)));
             const tys = [0]; for (let t = 4; t <= 160; t += 4) tys.push(t, -t);
-            out: for (let d = 2; d <= 100; d += 2) for (const dx of [d, -d]) {
-              if (!fits(-dx)) continue;
+            // dx: 치수와 나머지 그림 사이 거리 변화. 치수가 바깥 여백으로 a만큼 가고, 모자라는 만큼(dx − a) 나머지 그림을 반대로 밈(2026-12-23 z6)
+            out: for (let d = 2; d <= 100; d += 2) for (const dx of [d, -d]) for (let a0 = d; a0 >= 0; a0 -= 2) {
+              const a = Math.sign(dx) * a0;
+              if (!fits(a - dx)) continue;
               for (const ty of tys) {
                 if (!(m0 + ty - 30 > lo && m0 + ty + 30 < hi)) continue;
-                if (outB(0, ty) || lineHits(dx, ty) || txtHits(dx, ty)) continue;
+                if (outB(a, ty) || lineHits(dx, ty) || txtHits(dx, ty)) continue;
                 if (Tx.some((q) => { const b0 = box(q, dx, ty); return (NB && hit(box(q, 0, ty), NB)) || segOther.some((sg) => segX(b0, sg)); })) continue;
                 if (segs(dx, ty).some(([x]) => segOther.some(([x1, y1, x2, y2]) => y1 === y2 && Math.min(x1, x2) < x && Math.max(x1, x2) > x && y1 > lo && y1 < hi))) continue;
                 if (segOther.some(([x1, y1, x2, y2]) => x1 === x2 && Math.abs(x1 - (la.x1 + dx)) < 3 && Math.max(y1, y2) > lo && Math.min(y1, y2) < hi)) continue;
-                const sh = -dx;   // 나머지 그림을 옮기는 거리(치수는 제자리, 위아래만)
+                const sh = a - dx;   // 나머지 그림을 옮기는 거리(치수는 a만큼 옆으로, 위아래로 ty)
                 for (const q of rest) { if (q.k === 'line') { q.x1 += sh; q.x2 += sh; } else q.x += sh; }
                 for (const q of P.slice(P0)) if (q.k === 'text' && !String(q.s).trim() && !g.includes(q)) q.x += sh;
                 for (const e of edit) { for (const k of ['x', 'lx', 'cx', 'pmX']) if (typeof e[k] === 'number') e[k] += sh; for (const it of e.items) if (typeof it.x === 'number') it.x += sh; }
                 for (const h of hits) { if (typeof h.x === 'number') h.x += sh; if (typeof h.dx === 'number') h.dx += sh; }
                 for (const t of tallEd) t.x += sh;
                 for (const r of [...F, ...R]) { r.x1 += sh; r.x2 += sh; }
-                la.y2 += ty; lb.y1 += ty; for (const q of Tx) q.y += ty;
+                la.y2 += ty; lb.y1 += ty; for (const q of Tx) { q.y += ty; q.x += a; }
+                la.x1 += a; la.x2 += a; lb.x1 += a; lb.x2 += a;
                 reS();
                 break out;
               }
@@ -4084,7 +4106,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
             const a = kx(k), b = kx(k + len);
             let best = [a, b], bw = -1;
             for (const g of segs) { const p = Math.max(a, g.x1), q = Math.min(b, g.x2); if (q - p > bw) { bw = q - p; best = [p, q]; } }
-            text((best[0] + best[1]) / 2, y + h + legH / 2, `걸레 ${fmt(len)}`, { size: 8, bold: false }); k += len;
+            // 좁은 조각(기둥·냉장고 자리로 끊긴 짧은 걸레)은 숫자만, 그래도 안 들어가면 글자 생략(자재 목록에 재단 길이가 있음, 2026-12-23 z6)
+            const bw2 = best[1] - best[0], lt = [`걸레 ${fmt(len)}`, fmt(len)].find((t) => textW(t) * 0.8 + 4 <= bw2);
+            if (lt) text((best[0] + best[1]) / 2, y + h + legH / 2, lt, { size: 8, bold: false }); k += len;
           }
         } else { const g = segs.reduce((a, b) => (b.x2 - b.x1 > a.x2 - a.x1 ? b : a)), gw = g.x2 - g.x1; if (gw >= 40) text((g.x1 + g.x2) / 2, y + h + legH / 2, gw >= 80 ? `조절다리${o.leg}` : `${o.leg}`, { size: gw >= 80 ? 9 : 8, bold: false }); }
       }
@@ -4213,8 +4237,10 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         }
         xx += dir * hh;
       }
-      text(lx, y + w / 2 - 6, `냉장고장 ${fmt(m.net)}`, { size: 9, align: al });
-      if (fin) text(lx, y + w / 2 + 8, `(마감재${fin})`, { size: 8, bold: false, align: al });
+      // 측면 냉장고장 글자도 키큰장처럼 종류 / 폭 / 마감재로 나눠 좁게(옆 치수선 사이에 들어가게, 2026-12-23 z6)
+      text(lx, y + w / 2 - (fin ? 13 : 6), '냉장고장', { size: 8, bold: false, align: al });
+      text(lx, y + w / 2 + (fin ? 1 : 8), fmt(m.net), { size: 9, align: al });
+      if (fin) text(lx, y + w / 2 + 14, `(마감재${fin})`, { size: 7, bold: false, align: al });
     }
     // 하부장 뒤 띄움(측면 하부 뒷면을 옆벽에서 띄운 자리): 벽 선과 측면 띠 뒷면 사이를 옅게 칠하고, 띠 끝 아래에서 화살표로 가리킴
     function wallGap(wallX, stripX, sw, y1, y2, mm, K) {
@@ -4239,8 +4265,11 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         rect(legX, y + kOff, legH, inner, { lw: 0.75 });
         const kp = run.kick || { pieces: [], joints: [] };
         for (const j of kp.joints) if (j * s > kOff) line(legX, y + j * s, legX + legH, y + j * s, { lw: 1.5 });
-        { const lt = textW(`조절다리${o.leg}`) * 0.86 + 6 <= inner ? `조절다리${o.leg}` : textW(`${o.leg}`) * 0.86 + 6 <= inner ? `${o.leg}` : '';   // 다리 칸이 짧으면 글자를 줄여 칸 밖으로 안 나가게
-          if (lt) text(legX + legH / 2, y + kOff + inner / 2, lt, { size: 8, bold: false, rot: 270 }); }
+        // 다리 글자는 걸레 이음선 사이 가장 긴 칸 가운데에(이음선에 걸치지 않게, 2026-12-23 z6)
+        const cutY = [kOff, ...kp.joints.map((j) => j * s).filter((v) => v > kOff && v < kOff + inner), kOff + inner].sort((p, q) => p - q);
+        let g0 = kOff, gl = 0; for (let i = 1; i < cutY.length; i++) if (cutY[i] - cutY[i - 1] > gl) { gl = cutY[i] - cutY[i - 1]; g0 = cutY[i - 1]; }
+        { const lt = textW(`조절다리${o.leg}`) * 0.86 + 6 <= gl ? `조절다리${o.leg}` : textW(`${o.leg}`) * 0.86 + 6 <= gl ? `${o.leg}` : '';   // 다리 칸이 짧으면 글자를 줄여 칸 밖으로 안 나가게
+          if (lt) text(legX + legH / 2, y + g0 + gl / 2, lt, { size: 8, bold: false, rot: 270 }); }
       }
       let first = true;
       for (const m of run) {
@@ -5874,6 +5903,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=4a7f79b357');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=7c42fe739f');</script>
 </body>
 </html>
