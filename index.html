@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 k</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 l</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -3262,7 +3262,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       if (small) {
         low.splice(0, low.length, ...low.filter((m) => NOMOD(m)));
         if (X === 'S') plan.sideStart = st; else plan.side2Start = st;
-        warn.push(`${X === 'S2' ? '왼쪽 측면' : '측면'} 하부는 냉장고장 자리를 빼면 ${fmt(rest)}만 남아서 장을 넣지 않고 코너 쪽 띄움으로 두었어요(상부 멍장 ${fmt(st)}).`);
       }
     }
     openEp20(plan.lowerRun, '하부', warn); openEp20(plan.upperRun, '상부', warn);
@@ -3424,6 +3423,10 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       }
       if (hasSU) s = Math.min(s, (AREA.y2 - 40 - (yU + uhOf(s) + band)) / Math.max(o.sideUpper - (plan.sideUpperStart ?? SIDE_UPPER_OVERLAP), 1));
     }
+    // ㄱ자 측면 끝 키큰장: 측면 입면 자리. shrink = 정면을 줄여 정면 옆에, hood = 오른쪽(코너 쪽) 위 후드 상세 자리에
+    const elevAt = isL && !isU && (plan.talls || []).some((T) => T.X === 'S') && plan.sideUpperRun && !o.noUpper && !o.noLower ? (o.sideElevAt || 'replace') : null;   // 기본: 정면 코너 끝에 측면 줄을 바로 이어 그림(원본 일자 도면 방식)
+    if (elevAt === 'shrink') s *= 0.7;
+    if (elevAt === 'replace') s = Math.min(0.26, (AREA.x2 - AREA.x - 170) / (runW + o.side));   // 정면 + 펼친 측면이 한 줄(오른쪽에 +/− 자리)
     const uh = uhOf(s), lh = lhOf(s), legh = leghOf(s);
     const yL = yU + uh + band;
     tallTop = yU;
@@ -3431,6 +3434,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const pad = padOf(s);
     const x0 = isU
       ? AREA.x + padU(SIDES[0], s) + Math.max(0, (AREA.x2 - AREA.x - padU(SIDES[0], s) - padU(SIDES[1], s) - totalPx) / 2)
+      : elevAt === 'replace'
+      ? AREA.x + 80 + (K === 'L' ? o.side * s : 0)
       : isL
       ? (K === 'L' ? AREA.x + pad : AREA.x2 - pad - totalPx)
       : AREA.x + pad + Math.max(0, (AREA.x2 - AREA.x - pad - rightPad(s) + 30 - totalPx) / 2);
@@ -3509,8 +3514,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     let notesX = Math.max(AREA.x + 40, x0), notesY = yL + lh + legh + 55;
     let hoodAt = hoodDetail && !isL ? [AREA.x + 40, AREA.y + 80] : null;
 
+    let sideElevBox = null;   // ㄱ자 측면 끝 키큰장: 측면 입면(정면처럼 상부·하부·키큰장 기둥)을 그릴 빈자리
     // ㄱ자: 측면(세로) 그리기
-    if (isL && !isU) {
+    if (isL && !isU && elevAt !== 'replace') {
       layer = 'L';
       const cs = plan.cornerIn === 'side';              // 멍장이 측면 하부에: 띠를 정면 하부 윗선부터
       const offMpx = (plan.offMain || 0) * s, offSpx = (plan.offSide || 0) * s;   // 띄움(정면 하부를 뒷벽에서, 측면 하부를 옆벽에서)
@@ -3544,18 +3550,30 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         const nr = noteLines();
         const nEnd = notesY + (nr.length + 1) * CELL;        // 노트 끝
         const nW = Math.max(...nr.map(textW));
-        const cornerTop = isL && pad >= 230 && yL - 30 - (AREA.y + 80) >= 210;
+        const cornerTop = isL && pad >= 230 && yL - 30 - (AREA.y + 80) >= 210 && elevAt !== 'hood';
         if (rx2 - rx1 >= nW + 200) hoodAt = [rx2 - 165, notesY + 30];
         else if (cornerTop) hoodAt = [K === 'L' ? AREA.x + 40 : AREA.x2 - 190, AREA.y + 80];
         else if (nEnd + 45 + 175 <= AREA.y2) hoodAt = [rx1 + 20, nEnd + 45];
         else warn.push('공간이 부족해서 후드 상세 그림은 생략했어요.');
       }
+      // 측면 끝에 키큰장(냉장고장)이 있으면 측면 입면: 마감재가 상부 위부터 바닥까지 이어진 기둥으로 보이게(원본 정면 도면과 같은 모양)
+      if (elevAt === 'hood') sideElevBox = K === 'L' ? { x1: AREA.x + 10, x2: x0 - 30, y1: AREA.y + 40, y2: yL - 30 } : { x1: x0 + totalPx + 30, x2: AREA.x2 - 10, y1: AREA.y + 40, y2: yL - 30 };
+      else if (elevAt === 'shrink') sideElevBox = K === 'L' ? { x1: x0 + totalPx + 110, x2: AREA.x2 - 20, y1: yU - 40, y2: yL + lh + legh + 10 } : { x1: AREA.x + 20, x2: x0 - 110, y1: yU - 40, y2: yL + lh + legh + 10 };
     }
     layer = null;
     if (isU) drawU();
     layer = null;
     // 측면 상부: 메인 바깥(코너 쪽 여백)에 따로
-    if (hasSU && !isU) {
+    if (elevAt === 'replace') {
+      // 측면 끝 냉장고장: 측면을 위에서 본 띠·회전 상부 대신 정면처럼 펼친 측면도(상부 줄·하부 줄 + 냉장고장 기둥)를 정면 옆에, 같은 높이로
+      const left = K === 'R';
+      const bx1 = left ? xLow + o.W * s : xLow - o.side * s, bx2 = bx1 + o.side * s;   // 정면 코너 끝에 바로 이어서(같은 배율)
+      unfoldSide(bx1, bx2);
+      if (!left) for (const e of edit) if (e.run === 'upper' || e.run === 'lower') e.pmX = xLow + o.W * s + 44;   // 정면 +/−는 바깥(오른쪽) 끝에
+      notesX = left ? AREA.x + 30 : Math.max(AREA.x + 30, xLow); notesY = yL + lh + legh + 40;
+      if (hoodDetail) hoodAt = [left ? Math.min(bx1 + 40, AREA.x2 - 220) : Math.max(bx2 - 230, AREA.x + 20), yL + lh + legh + 70];
+    }
+    if (hasSU && !isU && elevAt !== 'replace') {
       layer = 'U';
       const sx = K === 'L' ? AREA.x + suMargin : AREA.x2 - suMargin - uh;
       const st = plan.sideUpperStart ?? SIDE_UPPER_OVERLAP;
@@ -3571,6 +3589,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     layer = 'H';
     if (hoodAt) hoodBox(hoodAt[0], hoodAt[1]);
     layer = null;
+    if (sideElevBox) sideElevation(sideElevBox);
     // 상부장만·하부장만: 없는 쪽 도형·클릭 자리를 빼고, 빈자리를 줄임
     if (o.noUpper || o.noLower) onlyOne();
 
@@ -3728,7 +3747,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         if (kp.pieces.length > 1) {
           let k = 0;
           for (const len of kp.pieces) { text((kx(k) + kx(k + len)) / 2, y + h + legH / 2, `걸레 ${fmt(len)}`, { size: 8, bold: false }); k += len; }
-        } else { const g = segs.reduce((a, b) => (b.x2 - b.x1 > a.x2 - a.x1 ? b : a)); text((g.x1 + g.x2) / 2, y + h + legH / 2, `조절다리${o.leg}`, { size: 9, bold: false }); }
+        } else { const g = segs.reduce((a, b) => (b.x2 - b.x1 > a.x2 - a.x1 ? b : a)), gw = g.x2 - g.x1; if (gw >= 40) text((g.x1 + g.x2) / 2, y + h + legH / 2, gw >= 80 ? `조절다리${o.leg}` : `${o.leg}`, { size: gw >= 80 ? 9 : 8, bold: false }); }
       }
       for (const m of run) {
         const w = m.w * s;
@@ -3795,7 +3814,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
           const ep = Math.max(20 * s, 2), W2 = h + legH, ep2 = m.wallFin ? 0 : ep;   // 바깥(아래)이 벽이면 그쪽 마감재 없음
           rect(x, cy, W2, ep, { lw: 0.75 }); if (ep2) rect(x, cy + hh - ep2, W2, ep2, { lw: 0.75 });
           if (m.t === 'tall') {
-            rect(x, cy + ep, W2, hh - ep - ep2, { lw: 0.75, dash: true, fill: '#eef3fb' });
+            rect(x, cy + ep, W2, hh - ep - ep2, { lw: 0.75, fill: '#eef3fb' });
             text(x + W2 / 2, cy + hh / 2, hh > 60 ? '냉장고' : '냉장', { size: 9, rot: 270 });
             tallEd.push({ X: m.tx, i: m.ti, x, y: cy, w: W2, h: hh });
           } else {
@@ -3911,7 +3930,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         for (const c of cs) {
           const hh = c.h * k;
           if (/냉장고/.test(c.name)) {
-            rect(x0, yy, iw, hh, { lw: 0.75, dash: true, fill: '#eef3fb' });
+            rect(x0, yy, iw, hh, { lw: 0.75, fill: '#eef3fb' });
             text(x + w / 2, yy + hh * 0.42, '냉장고', { size: 10 });
             text(x + w / 2, yy + hh * 0.42 + 15, `자리 ${fmt(m.net ?? m.w - (m.wallFin ? 20 : 40))}`, { size: 8, bold: false });
           } else {
@@ -3994,6 +4013,64 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       line(cx - w, yTop - h, cx - w, yTop - h + 18, { lw: 1.25 });
       tri(cx - w, yTop - h + 18, 14, 9);
     }
+    /** ㄱ자 측면 입면(측면 끝 키큰장이 있을 때): 측면 상부·하부를 정면처럼 세워 그리고, 냉장고장은 상부 윗선~바닥 한 기둥.
+     *  코너(뒷벽) 쪽이 측면 오른쪽(K=R)이면 왼쪽, K=L이면 오른쪽. 공간에 맞춰 작은 배율로 */
+    function sideElevation(B) {
+      const runL = plan.sideRun, runU = plan.sideUpperRun, L = o.side;
+      if (!runL || !runU || !(L > 0)) return;
+      const s0 = s, t0 = tallTop;
+      const hOf = (k) => 44 + uhOf(k) + Math.max(46, band * k / s0) + lhOf(k) + leghOf(k) + 12;
+      let k = Math.min(s0 * 0.8, (B.x2 - B.x1 - 30) / L);
+      while (k >= 0.06 && hOf(k) > B.y2 - B.y1) k *= 0.95;
+      if (!(k >= 0.06)) { warn.push('공간이 부족해서 측면 입면(냉장고장 기둥) 그림은 생략했어요.'); return; }
+      const uh2 = uhOf(k), lh2 = lhOf(k), lg2 = leghOf(k), band2 = Math.max(46, band * k / s0);
+      const W = L * k, x0 = B.x1 + (B.x2 - B.x1 - W) / 2, yU2 = B.y1 + 44, yL2 = yU2 + uh2 + band2;
+      const left = K === 'R';                                   // 코너가 왼쪽
+      const ru = left ? runU : [...runU].reverse(), rl = left ? runL : [...runL].reverse();
+      const uSt = plan.sideUpperStart ?? SIDE_UPPER_OVERLAP, lSt = plan.sideStart ?? LOWER_DEPTH;
+      const xU = left ? x0 + uSt * k : x0 + W - (uSt + sum(runU)) * k;
+      const xL = left ? x0 + lSt * k : x0 + W - (lSt + sum(runL)) * k;
+      s = k; tallTop = yU2;
+      drawRunH(ru, xU, yU2, uh2, 0, true);
+      drawRunH(rl, xL, yL2, lh2, lg2, false);
+      s = s0; tallTop = t0;
+      const cx = left ? x0 : x0 + W;                          // 뒷벽(코너) 선
+      line(cx, yU2 - 6, cx, yL2 + lh2 + lg2 + 6, { lw: 0.75 });
+      text(cx + (left ? -4 : 4), yL2 - band2 / 2, '코너', { size: 8, bold: false, align: left ? 'r' : 'l' });
+      text(x0 + W / 2, B.y1 + 8, `측면 입면 (${fmt(L)})`, { size: 9 });
+    }
+    /** 펼친 측면도: 정면과 같은 높이 줄(yU·yL)에 측면 상부·하부를 가로로, 폭은 bx1~bx2에 맞춘 배율. 코너(뒷벽)는 정면 쪽 */
+    function unfoldSide(bx1, bx2) {
+      const runL = plan.sideRun, runU = plan.sideUpperRun, L = o.side;
+      if (!runL || !runU || !(L > 0)) return;
+      const s0 = s, k = Math.min(s0, (bx2 - bx1) / L), W = L * k;
+      const left = K === 'R', x0 = left ? bx1 : bx2 - W;
+      const ru = left ? runU : [...runU].reverse(), rl = left ? runL : [...runL].reverse();
+      const uSt = plan.sideUpperStart ?? SIDE_UPPER_OVERLAP, lSt = plan.sideStart ?? LOWER_DEPTH;
+      const xU = left ? x0 + uSt * k : x0 + W - (uSt + sum(runU)) * k;
+      const xLs = left ? x0 + lSt * k : x0 + W - (lSt + sum(runL)) * k;
+      s = k;
+      const relabel = (r) => r.map((m) => (m.t === 'corner' ? { ...m, label: left ? '좌멍' : '우멍' } : m));
+      const pu = drawRunH(relabel(ru), xU, yU, uh, 0, true);
+      const pl = drawRunH(rl, xLs, yL, lh, legh, false);
+      s = s0;
+      // 장 폭 고치기·+/−·누르기 자리: 순서는 모듈 칸 순서(측면은 코너→바깥). K=L이면 거꾸로 그렸으니 번호를 뒤집음
+      for (const [run, pos, xr, yr, r0, st] of [['uside', pu, xU, yU, runU, uSt], ['side', pl, xLs, yL, runL, lSt]]) {
+        const e = editRun(run, pos, xr, yr);
+        if (!left) { const n = e.items.length; e.items.forEach((it) => { it.i = n - 1 - it.i; }); }
+        else e.pmX = x0 + W + 44;
+        edit.push(e);
+        const tw = tallW(r0, true), span = (sum(r0) - tw) * k;
+        hits.push(left ? { run, x: xr, y: yr - 4, w: span, h: (run === 'side' ? lh + legh : uh) + 8, mm0: st, s: k, axis: 'x' }
+          : { run, x: xr + tw * k, dx: xr + sum(r0) * k, y: yr - 4, w: span, h: (run === 'side' ? lh + legh : uh) + 8, mm0: st, s: -k, axis: 'x' });
+      }
+      const cx = left ? x0 : x0 + W;
+      line(cx, yU - 4, cx, yL + lh + legh + 4, { lw: 0.75 });
+      text(cx + (left ? 6 : -6), yL - band / 2 + 14, '코너', { size: 8, bold: false, align: left ? 'l' : 'r' });
+      dimH(x0, x0 + W, yDim, `측면 ${fmt(L)}`);
+      const oe = runL[runL.length - 1], ox = left ? x0 + W + 30 : x0 - 30;   // 측면 바깥 끝 벽·오픈
+      if (oe && oe.t === 'end') { text(ox, yU + uh / 2, oe.wall ? '벽' : '오픈', { size: 9 }); text(ox, yL + lh / 2, oe.wall ? '벽' : '오픈', { size: 9 }); }
+    }
     function hoodBox(x, y) {
       const hh = o.upperH - hoodCut(o.hood);              // 후드장 높이
       const fw = 110, fh = clamp(o.upperH / 600 * 80, 66, 110), d = 22;
@@ -4049,7 +4126,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         lines.slice(0, (c.r2 - c.r + 1)).forEach((ln, i) => out.push(`<text x="${f(c.c * C + 4)}" y="${f((c.r + 0.6) * C + i * C)}" font-size="${f(size * 1.333)}" font-weight="700" dominant-baseline="central">${esc(ln)}</text>`));
       } else out.push(`<text x="${f(c.c * C)}" y="${f((c.r + 0.5) * C)}" font-size="${f(size * 1.333)}" font-weight="${bold ? 700 : 400}" dominant-baseline="central" xml:space="preserve">${esc(c.v)}</text>`);
     }
-    for (const h of model.hits || []) out.push(`<rect class="hit${h.run[0] === 'u' ? ' up' : ''}${h.tallOnly ? ' tonly' : ''}" data-run="${h.run}" data-mm0="${h.mm0}" data-s="${h.s}" data-axis="${h.axis}" data-x="${f(h.x)}" data-y="${f(h.y)}" x="${f(h.x)}" y="${f(h.y)}" width="${f(h.w)}" height="${f(h.h)}" fill="transparent"><title>클릭하면 고른 장(싱크장·쿡탑·멍장)을 이 자리로 옮겨요</title></rect>`);
+    for (const h of model.hits || []) out.push(`<rect class="hit${h.run[0] === 'u' ? ' up' : ''}${h.tallOnly ? ' tonly' : ''}" data-run="${h.run}" data-mm0="${h.mm0}" data-s="${h.s}" data-axis="${h.axis}" data-x="${f(h.dx ?? h.x)}" data-y="${f(h.y)}" x="${f(h.x)}" y="${f(h.y)}" width="${f(h.w)}" height="${f(h.h)}" fill="transparent"><title>클릭하면 고른 장(싱크장·쿡탑·멍장)을 이 자리로 옮겨요</title></rect>`);
     // 웹 화면 전용: 장 폭 고치기(글자 위 투명 칸)와 장 추가/빼기(+/−)
     if (opt.controls) for (const e of model.edit || []) {
       const nm = { upper: '상부', lower: '하부', side: '측면 하부', uside: '측면 상부', side2: '왼쪽 측면 하부', uside2: '왼쪽 측면 상부' }[e.run];
@@ -4067,7 +4144,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       }
       for (const it of e.items) out.push(`<rect class="sz" data-run="${e.run}" data-i="${it.i}" x="${f(it.x + 1)}" y="${f(e.y - 19)}" width="${f(Math.max(it.w - 2, 6))}" height="16" rx="2" fill="transparent"><title>눌러서 이 장 폭 고치기·빼기</title></rect>`);
       const cy = e.y - 10;
-      pm('add', e.x - 66, cy); pm('del', e.x - 42, cy);
+      const px = e.pmX ?? e.x - 66;   // 측면을 이어 그린 ㄱ자는 코너 쪽이 막혀서 바깥 끝 쪽에
+      pm('add', px, cy); pm('del', px + 24, cy);
     }
     if (opt.controls) for (const t of model.tallEdit || []) out.push(`<rect class="tl" data-x="${t.X}" data-i="${t.i}" x="${f(t.x)}" y="${f(t.y)}" width="${f(t.w)}" height="${f(t.h)}" rx="2" fill="transparent"><title>눌러서 키큰장 종류·폭·칸 고치기·빼기</title></rect>`);
     out.push('</svg>');
@@ -4944,10 +5022,16 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     if (!r || !String(state[RUNKEY[run]] || '').trim()) return 0;
     return r.reduce((a, m) => a + (m.w0 != null ? m.w - m.w0 : 0), 0);
   }
+  function shortOf(run) {   // 마감재가 받을 수 없는 런(양 끝이 키큰장·벽 0 등)이 모자란 길이: 생성기 주의 글에서
+    const pre = `${RUNNM[run]} 장 사이즈 합`;
+    for (const w of model.warn || []) if (w.startsWith(pre)) { const mm = w.match(/([\d,]+)mm 모자라요/); if (mm) return Number(mm[1].replace(/,/g, '')); }
+    return 0;
+  }
   function fillUnder(run, at) {
-    const extra = underOf(run); if (!(extra > 0)) return '';
+    const extra = underOf(run) || shortOf(run); if (!(extra > 0)) return '';
     const list = G.parseMods(state[RUNKEY[run]]);
-    const js = list.map((m, k) => k).filter((k) => k !== at && (isDoor(list[k]) || list[k].t === 'sink' || (list[k].t === 'drawer' && list[k].plain))).sort((a, b) => Math.abs(a - at) - Math.abs(b - at) || b - a);
+    let js = list.map((m, k) => k).filter((k) => k !== at && (isDoor(list[k]) || list[k].t === 'sink' || (list[k].t === 'drawer' && list[k].plain))).sort((a, b) => Math.abs(a - at) - Math.abs(b - at) || b - a);
+    if (!js.length) js.push(...list.map((m, k) => k).filter((k) => k !== at && list[k].t === 'corner').sort((a, b) => Math.abs(a - at) - Math.abs(b - at)));   // 그래도 없으면 멍장 도어가 받음
     if (!js.length) return '';
     const j = js[0], nw = list[j].w; list[j].w += extra;
     state[RUNKEY[run]] = modStr(list); toForm(); render();
@@ -5301,6 +5385,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=a4a7dc4ea8');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=2a0eb94667');</script>
 </body>
 </html>
