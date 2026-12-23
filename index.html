@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 p</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 q</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -3319,6 +3319,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     rect(CELL * 10, CELL * 2, CELL * 3, CELL * 1.6, { lw: 1 });
     text(CELL * 6, CELL * 2.8, o.title, { size: 11 });
     text(CELL * 11.5, CELL * 2.8, o.no, { size: 11, bold: false });
+    const P0 = P.length;   // 여기부터 그림(가로 가운데 맞출 때 옮기는 도형)
+    let balanceX = false;
     cells.push({ c: 57, r: 2, c2: 70, r2: 3, v: o.info.company, st: 'company' });
     const I = o.info;
     const infoRows = [
@@ -3616,8 +3618,30 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     // 상부장만·하부장만: 없는 쪽 도형·클릭 자리를 빼고, 빈자리를 줄임
     if (o.noUpper || o.noLower) onlyOne();
 
-    // 노트(자재) → 셀
     const noteRows = noteLines();
+    if (balanceX) {
+      // 좌·중·우 간격을 고르게 한 뒤 그림 전체를 종이 가운데로(노트 칸에 맞게 CELL 단위로 옮김)
+      let bx1 = Infinity, bx2 = -Infinity;
+      const ext = (a, b) => { bx1 = Math.min(bx1, a); bx2 = Math.max(bx2, b); };
+      for (const q of P.slice(P0)) {
+        if (q.k === 'line') ext(Math.min(q.x1, q.x2), Math.max(q.x1, q.x2));
+        else if (q.k === 'text') { const w = textW(q.s) * (q.size || 9) / 10, a = q.align === 'r' ? q.x - w : q.align === 'l' ? q.x : q.x - w / 2; ext(a, a + w); }
+        else ext(q.x, q.x + q.w);
+      }
+      const nw = Math.max(0, ...noteRows.filter(Boolean).map((v) => textW(v) * 0.9));
+      if (noteRows.length) ext(notesX, notesX + nw);
+      let dx = Math.round(((AREA.x + AREA.x2) / 2 - (bx1 + bx2) / 2) / CELL) * CELL;
+      dx = Math.max(AREA.x - bx1, Math.min(AREA.x2 - bx2, dx));
+      dx = Math.trunc(dx / CELL) * CELL;
+      if (dx) {
+        for (const q of P.slice(P0)) { if (q.k === 'line') { q.x1 += dx; q.x2 += dx; } else q.x += dx; }
+        for (const e of edit) { for (const k of ['x', 'lx', 'cx', 'pmX']) if (typeof e[k] === 'number') e[k] += dx; for (const it of e.items) if (typeof it.x === 'number') it.x += dx; }
+        for (const h of hits) { if (typeof h.x === 'number') h.x += dx; if (typeof h.dx === 'number') h.dx += dx; }
+        for (const t of tallEd) t.x += dx;
+        notesX += dx;
+      }
+    }
+    // 노트(자재) → 셀
     const nc = Math.round(notesX / CELL);
     let nr = Math.round(notesY / CELL);
     nr = Math.min(nr, ROWS - 2 - noteRows.length);
@@ -3676,6 +3700,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     // ㄷ자: 양쪽 측면 하부 띠와 측면 상부, 노트·후드 상세 자리
     function drawU() {
       const offMpx = (plan.offMain || 0) * s;
+      const fridgeOther = (o.sideElevAt || 'none') !== 'replace' && SIDES.some((sd) => sd.run && sd.urun && sd.run.some((m) => m.t === 'tall' && m.kind === '냉장고장'));
+      if (fridgeOther) balanceX = true;
       const inner = {}, box = [];   // box: 그림이 차지한 자리(후드 상세를 피해서 놓으려고)
       let stripBottom = yL + lh + legh + 30;
       box.push({ x1: xUp - 85, x2: xUp + plan.Wu * s + 10, y1: AREA.y, y2: yU + uh + 25 });          // 정면 상부(+/− 버튼 포함)
@@ -3713,7 +3739,13 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         }
         layer = 'U';
         if (sd.urun) {
-          const sx = fridgeSX(sd.key, X) ?? (X === 'L' ? AREA.x + sd.suMargin : AREA.x2 - sd.suMargin - uh);
+          let sx = fridgeSX(sd.key, X) ?? (X === 'L' ? AREA.x + sd.suMargin : AREA.x2 - sd.suMargin - uh);
+          if (fridgeOther && !fridgeLow[sd.key]) {
+            // 한쪽 측면이 냉장고장 기둥(정면에서 band만큼 떨어짐)일 때: 반대쪽 측면 상부도 정면에서 같은 간격으로(좌·중·우 간격 고르게)
+            const dOff = Math.max(62, sd.lb + 34), lowDim = sd.run && !sd.oneDim;
+            const edgeL = Math.min(xLow, xUp) - (lowDim ? dOff + 20 : 0), edgeR = Math.max(xLow + o.W * s, xUp + plan.Wu * s) + (lowDim ? dOff + 20 : 0);
+            sx = X === 'L' ? Math.max(sx, edgeL - band - uh) : Math.min(sx, edgeR + band);
+          }
           const st = sd.ust ?? SIDE_UPPER_OVERLAP;
           const sy0 = fridgeAlign(sd.key, sd.urun, yL + st * s);
           const sup = drawRunV(sd.urun, sx, sy0, uh, 0, X, true, st ? null : { hide: SIDE_UPPER_OVERLAP * s, top: SIDE_UPPER_OVERLAP * s });
@@ -5464,6 +5496,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=463549d64f');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=b847f03603');</script>
 </body>
 </html>
