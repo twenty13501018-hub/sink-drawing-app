@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-23 z9</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-24 z11</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -2169,6 +2169,10 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     tallR: '',               // 정면 오른쪽 끝(왼쪽→오른쪽 순서)
     tallS: '',               // 측면 끝(ㄱ자 측면, ㄷ자 오른쪽 측면. 코너→바깥 순서)
     tallS2: '',              // ㄷ자 왼쪽 측면 끝(코너→바깥 순서)
+    // 줄 가운데(장과 장 사이)에 넣는 키큰장·냉장고장(2026-12-24 z11, 사용자: "가운데까지 만들기"). *At = 무리 왼쪽(측면은 코너 쪽) 끝 자리(mm, 줄 시작부터)
+    tallM: '', tallMAt: '',  // 정면 가운데(왼쪽→오른쪽 순서)
+    tallSM: '', tallSMAt: '',   // 측면(ㄷ자 오른쪽 측면) 가운데(코너→바깥 순서)
+    tallS2M: '', tallS2MAt: '', // ㄷ자 왼쪽 측면 가운데(코너→바깥 순서)
     tallH: 2300,             // 키큰장·냉장고장 총고(상부몰딩 포함). 몸고 = 총고 − 상부몰딩
     info: {
       company: '㈜ 웰펀라이프',
@@ -2203,7 +2207,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     for (const k of ['W', 'Wu', 'side', 'sideUpper', 'cornerW', 'cornerDoor', 'blindDoor', 'upperCornerDoor', 'upperH', 'molding', 'leg', 'gap', 'offMain', 'offSide', 'sinkW', 'cookAt', 'sideCookAt', 'sinkAt', 'sideSinkAt',
       'side2', 'side2Upper', 'offSide2', 'side2CookAt', 'side2SinkAt', 'tallH'])
       o[k] = num(o[k], DEFAULTS[k]);
-    for (const k of ['side2Mods', 'side2UpperMods', 'tallL', 'tallR', 'tallS', 'tallS2']) o[k] = String(o[k] || '');
+    for (const k of ['side2Mods', 'side2UpperMods', 'tallL', 'tallR', 'tallS', 'tallS2', 'tallM', 'tallSM', 'tallS2M']) o[k] = String(o[k] || '');
     // 정면에 띄우기(gap)가 있으면 맞은편 측면 하부 계산에도 넣음: '정면 하부 띄움'을 비워 두면 띄우기 값을 씀(0을 적으면 띄움 없음)
     // 측면에도 띄우기가 있으면 정면 하부가 그 코너 쪽 끝에서 띄우기만큼 짧아짐('측면 하부 띄움'을 비워 두면 띄우기 값)
     for (const k of ['offMain', 'offSide', 'offSide2']) { const raw = input ? input[k] : undefined; if ((raw === '' || raw == null) && o.gap > 0) o[k] = o.gap; }
@@ -2457,7 +2461,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   /** 계산 전: 키큰장 자리만큼 런 길이를 줄이고 그쪽 끝을 마감재 없는 벽으로. 돌려준 것으로 계산 뒤 다시 붙임 */
   function applyTalls(o, warn) {
     const g = { list: [] };
-    if (!['tallL', 'tallR', 'tallS', 'tallS2'].some((k) => String(o[k] || '').trim())) return g;
+    if (!['tallL', 'tallR', 'tallS', 'tallS2', 'tallM', 'tallSM', 'tallS2M'].some((k) => String(o[k] || '').trim())) return g;
     if (o.noLower || o.noUpper) { warn.push('상부장만·하부장만 도면에는 키큰장·냉장고장을 그리지 않아요.'); return g; }
     g.orig = {};
     for (const k of ['W', 'Wu', 'side', 'sideUpper', 'side2', 'side2Upper', 'cookAt', 'sinkAt', 'leftEnd', 'rightEnd', 'leftFin', 'rightFin', 'leftFinU', 'rightFinU',
@@ -2496,13 +2500,86 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       }
       g.list.push({ X, mods, outer, off, nm: nm[X] });
     }
+    // 줄 가운데 키큰장: 무리 양쪽 모두 기둥 EP20(양옆에 장이 있음). 그 폭만큼 줄을 줄여 나눈 뒤 at 자리에 끼움
+    const nmM = { M: '정면 가운데', SM: o.layout === 'ㄷ자' ? '오른쪽 측면 가운데' : '측면 가운데', S2M: '왼쪽 측면 가운데' };
+    for (const X of ['M', 'SM', 'S2M']) {
+      const mods = parseTalls(o['tall' + X]);
+      if (!mods.length) continue;
+      const main = X === 'M';
+      if (main && (o.layout === 'ㄷ자' || o.upperLayout === 'ㄷ자')) { warn.push('ㄷ자 정면은 양쪽 끝이 코너라서 키큰장·냉장고장을 넣지 않았어요. 측면에 넣어 주세요.'); continue; }
+      if (!main && !tallOK(o, X === 'SM' ? 'S' : 'S2')) { warn.push(`${nmM[X]}에는 측면 하부가 없어서 키큰장·냉장고장을 넣지 않았어요.`); continue; }
+      mods.forEach((m, i) => {
+        if (m.net == null) m.net = m.w;
+        m.epIn = i === 0; m.epOut = true; m.wallFin = false;
+        m.w = m.net + FRIDGE_EP * (m.epIn + m.epOut);
+      });
+      const lenK = main ? 'W' : X === 'SM' ? 'side' : 'side2', upK = X === 'SM' ? 'sideUpper' : 'side2Upper';
+      const tw = sum(mods);
+      if (o[lenK] - tw < (main ? 600 : LOWER_DEPTH)) { warn.push(`${nmM[X]} 키큰장·냉장고장(${fmt(tw)})이 길이에 비해 너무 넓어서 넣지 않았어요.`); continue; }
+      const at = num(o['tall' + X + 'At'], 0);
+      if (main) { if (o.Wu > 0 && o.Wu !== o.W) warn.push('정면 가운데에 키큰장이 있으면 상부 총폭은 하부와 같게 그려요.'); o.Wu = 0; }
+      else if (o[upK] > 0 && o[upK] !== o[lenK]) warn.push(`${nmM[X].replace(' 가운데', '')}에 키큰장이 있으면 측면 상부 길이는 하부와 같게 그려요.`);
+      o[lenK] -= tw;
+      if (!main && o[upK] > 0) o[upK] = o[lenK];
+      if (main) { for (const k of ['cookAt', 'sinkAt']) if (o[k] > at) o[k] = Math.max(1, o[k] - tw); }
+      else { const ck = X === 'SM' ? ['sideCookAt', 'sideSinkAt'] : ['side2CookAt', 'side2SinkAt']; for (const k of ck) if (o[k] > at) o[k] = Math.max(1, o[k] - tw); }
+      for (const m of mods) {
+        const body = tallBody(o, m), cs = tallCells(m, body);
+        if (cs.some((c) => c.h < 100)) warn.push(`${nmM[X]} ${fmt(m.w)} ${m.kind} 칸 높이 합이 몸 높이(${fmt(body)})보다 커요. 칸 높이를 확인해 주세요.`);
+      }
+      g.list.push({ X, mods, outer: { w: 0, t: 'end', wall: false, tallEnd: true, fixed: true, label: '' }, off: tw, nm: nmM[X], mid: true, at });
+    }
     return g;
+  }
+  /** 줄 가운데 끼울 자리 정하기: 하부·상부 모두 장 경계가 되게. 싱크·쿡탑 서랍·후드·멍장 등은 자르지 않고 가까운 경계로, 문짝장은 둘로 나눔(둘 다 150 이상) */
+  const SPLITTABLE = (m) => m.t === 'door1' || m.t === 'door2';
+  function midSpot(runs, at, lo, hi) {
+    // 후보 = 두 줄의 장 경계 + 원하는 자리. 각 줄에서 경계이거나 문짝장을 150 이상 둘로 나눌 수 있는 자리 중 원하는 자리에 가장 가까운 곳
+    const segs = runs.filter((r) => r.run).map(({ run, start }) => { let x = start; return run.map((m) => { const s0 = { x, x2: x + m.w, m }; x += m.w; return s0; }); });
+    const okIn = (a, sg) => { for (const { x, x2, m } of sg) { if (a > x && a < x2) return SPLITTABLE(m) && a - x >= 150 && x2 - a >= 150; } return true; };
+    const cand = new Set([at]);
+    for (const sg of segs) for (const { x, x2 } of sg) { cand.add(x); cand.add(x2); for (const sg2 of segs) for (const q of sg2) { cand.add(x + 150); cand.add(x2 - 150); } }
+    const good = [...cand].filter((a) => a >= lo && a <= hi && segs.every((sg) => okIn(a, sg))).sort((p, q) => Math.abs(p - at) - Math.abs(q - at) || p - q);
+    return good.length ? good[0] : null;
+  }
+  function insertAtMm(run, start, a, ins) {
+    let x = start;
+    for (let i = 0; i <= run.length; i++) {
+      if (Math.abs(x - a) < 0.5) { run.splice(i, 0, ...ins); return true; }
+      const m = run[i]; if (!m) break;
+      const x2 = x + m.w;
+      if (a > x && a < x2) {
+        const w1 = a - x, w2 = x2 - a;
+        run.splice(i, 1, { ...m, w: w1, t: autoDoor(w1) }, ...ins, { ...m, w: w2, t: autoDoor(w2) });
+        return true;
+      }
+      x = x2;
+    }
+    return false;
   }
   /** 계산 뒤: 줄인 런 끝에 키큰장(하부 런 = 'tall', 상부 런 = 'tallU' 자리)과 바깥 마감재를 붙이고 길이를 되돌림 */
   function attachTalls(o, plan, g) {
     if (!g.list.length) return;
-    for (const { X, mods, outer } of g.list) {
+    for (const T of g.list) {
+      const { X, mods, outer } = T;
       mods.forEach((m, i) => { m.tx = X; m.ti = i; });
+      if (T.mid) {
+        const main = X === 'M';
+        const lr = main ? plan.lowerRun : X === 'SM' ? plan.sideRun : plan.side2Run;
+        const ur = main ? plan.upperRun : X === 'SM' ? plan.sideUpperRun : plan.side2UpperRun;
+        const ls = main ? 0 : (X === 'SM' ? plan.sideStart : plan.side2Start) ?? 0;
+        const us = main ? 0 : (X === 'SM' ? plan.sideUpperStart : plan.side2UpperStart) ?? SIDE_UPPER_OVERLAP;
+        // 끝 마감재(몰딩·EP) 안쪽에서만
+        const inner = (r, s0) => { const a0 = s0 + (r[0] && r[0].t === 'end' ? r[0].w : 0); const e = r[r.length - 1]; return [a0, s0 + sum(r) - (e && e.t === 'end' ? e.w : 0)]; };
+        const [lo, hi] = inner(lr, ls);
+        let a = Math.min(Math.max(T.at, lo), hi);
+        a = midSpot([{ run: lr, start: ls }, { run: ur, start: us }], a, lo, hi);
+        if (a == null) { a = lo; }
+        T.at = a;
+        insertAtMm(lr, ls, a, mods);
+        if (ur) insertAtMm(ur, us, a, mods.map((m) => ({ ...m, t: 'tallU' })));
+        continue;
+      }
       const up = () => [...mods.map((m) => ({ ...m, t: 'tallU' }))];
       const mark = (r, atStart) => { const e = r && r[atStart ? 0 : r.length - 1]; if (e && e.t === 'end') e.tallIn = true; };
       mark(X === 'L' || X === 'R' ? plan.lowerRun : X === 'S' ? plan.sideRun : plan.side2Run, X === 'L');
@@ -2516,7 +2593,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       }
     }
     Object.assign(o, g.orig);
-    if (g.list.some((T) => T.X === 'L' || T.X === 'R')) { plan.Wu = o.W; plan.alignRight = false; }
+    if (g.list.some((T) => T.X === 'L' || T.X === 'R' || T.X === 'M')) { plan.Wu = o.W; plan.alignRight = false; }
     plan.talls = g.list;
   }
 
@@ -3410,8 +3487,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const pt = parts(o, plan);
     // 노트(자재) 줄들. null = 빈 줄
     // 측면 끝 키큰장은 위에서 본 띠로만 그려지므로 칸 구성을 노트에(위→아래)
-    const sideTalls = (plan.talls || []).filter((T) => T.X === 'S' || T.X === 'S2').flatMap((T) => T.mods.flatMap((m) =>
-      [`${fmt(m.w)} ${m.kind}${T.X === 'S2' ? '(왼쪽 측면)' : ''}`, `  (${tallCells(m, tallBody(o, m)).map((c) => `${c.name} ${fmt(c.h)}`).join('/')})`]));
+    const sideTalls = (plan.talls || []).filter((T) => ['S', 'S2', 'SM', 'S2M'].includes(T.X)).flatMap((T) => T.mods.flatMap((m) =>
+      [`${fmt(m.w)} ${m.kind}${T.X === 'S2' || T.X === 'S2M' ? '(왼쪽 측면)' : ''}`, `  (${tallCells(m, tallBody(o, m)).map((c) => `${c.name} ${fmt(c.h)}`).join('/')})`]));
     function noteLines() {
       const PADN = '                     ';
       const boardLines = (head, b) => {
@@ -3484,6 +3561,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const leftPad = (s) => (hasSU && K === 'L' ? Math.max(hoodPad, 70 + suPad(s)) : hoodPad);
     const dsMain = drawerStart(plan.lowerRun);
     const arrowRight = !isL && dsMain != null && dsMain + 300 > o.W / 2 && o.gap > 0;   // 쿡탑 오른쪽이면 띄우기 화살표가 오른쪽 바깥
+    // 측면 가운데 키큰장(ㄱ자 오른쪽 측면): 키큰장 글자가 측면 치수선과 안 겹치게 오른쪽 여백을 더 둠(2026-12-24 z11)
+    const midSR = isL && !isU && (plan.talls || []).some((T) => T.X === 'SM') ? 40 : 0;
     const rightPad = (s) => (hasSU && K === 'R' ? 70 + suPad(s) : arrowRight ? 130 : 70);
     // 측면 상부·하부 길이가 같으면 원본처럼 치수는 상부 옆에 하나만
     const oneDim = !o.noUpper && isL && hasSU && o.sideUpper === o.side;
@@ -3492,7 +3571,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     // 왼쪽 측면 끝 키큰장 글자('냉장고장 800', '(마감재40)')가 측면 치수선과 부딪치지 않게 그만큼 자리를 더 둠(2026-12-23 z6)
     const tallLbW = (run) => (run ? Math.max(0, ...run.filter((m) => m.t === 'tall').map((m) => textW(isFridge(m) ? '냉장고장' : m.kind) * 0.8)) : 0);
     const lbExtra = Math.max(0, sideLbW - 28, isL && !isU && K === 'L' ? tallLbW(plan.sideRun) - 28 : 0);
-    const padOf = (s) => (isL ? (oneDim ? 70 : 100) + suPad(s) + lbExtra : leftPad(s));
+    const padOf = (s) => (isL ? (oneDim ? 70 : 100) + suPad(s) + lbExtra + midSR : leftPad(s));
     // ㄷ자: 왼쪽(side2)·오른쪽(side) 측면을 정면 양 끝에. 측면 상부는 각각 그쪽 바깥 여백에
     const sideLbOf = (run) => (run ? Math.max(0, ...run.filter((m) => m.t !== 'end').map((m) => textW(m.t === 'corner' ? `${fmt(m.w)} ${m.label}` : fmt(m.w)) * 0.8)) : 0);
     const suLbOf = (ur) => (ur ? Math.max(0, ...ur.filter((m) => m.t !== 'end').map((m) => (m.t === 'corner'
@@ -3579,7 +3658,10 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     {
       const ur = plan.upperRun, tw = (arr) => { let w = 0; for (const m of arr) { if (!TALLT(m)) break; w += m.w; } return w; };
       const a = tw(ur), b = tw([...ur].reverse());
-      text(xUp + (a + (plan.Wu - a - b) / 2) * s, yU + uh + 16, `상부장고 : ${o.upperH}`, { size: 10 });
+      // 정면 가운데 키큰장이 있으면 키큰장을 뺀 가장 긴 상부장 줄 가운데에(키큰장 선에 걸치지 않게, 2026-12-24 z11)
+      let cx = a + (plan.Wu - a - b) / 2;
+      if (ur.some((m) => m.t === 'tallU' && m.tx === 'M')) { let best = 0, x = 0, st = null; for (const m of [...ur, { t: 'tallU', w: 0 }]) { if (m.t === 'tallU') { if (st != null && x - st > best) { best = x - st; cx = (st + x) / 2; } st = null; } else if (st == null) st = x; x += m.w; } }
+      text(xUp + cx * s, yU + uh + 16, `상부장고 : ${o.upperH}`, { size: 10 });
     }
     endLabels(plan.upperRun, xUp, yU, uh, isU ? 'B' : isL || hasSU ? K : null);
 
@@ -4210,6 +4292,9 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const epTxt = (yy) => { if (!P.some((q) => q.k === 'text' && q.s === 'EP20' && Math.abs(q.x - ex) < 3 && Math.abs(q.y - yy) < 8)) text(ex, yy, 'EP20', { size: 7, bold: false, align: eal }); };
       if (ep) epTxt(y + ep / 2); if (ep2) epTxt(y + w - ep2 / 2);
       const fin = 20 * ((ep ? 1 : 0) + (ep2 ? 1 : 0));   // '키큰장 600(마감재40)'
+      // 측면 가운데 키큰장이 좁게 그려지면(세 줄이 옆 장 글자와 겹침) 두 줄로: '청소기장 450' / '(마감재40)'(2026-12-24 z11)
+      const midNarrow = (m.tx === 'SM' || m.tx === 'S2M') && w < 44;
+      const sideLb2 = (kind, num) => { text(lx, y + w / 2 - (fin ? 5 : 0), `${kind} ${num}`, { size: 8, align: al }); if (fin) text(lx, y + w / 2 + 8, `(마감재${fin})`, { size: 7, bold: false, align: al }); };
       if (!fr) {
         // 다른 키큰장: 정면 그림과 같은 칸(위→아래), 다리 자리는 비움
         const bx1 = Math.min(xTop, xBot), bx2 = Math.max(xTop, xBot), k = (bx2 - bx1) / body;
@@ -4224,6 +4309,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
           xx += dir * hh;
         }
         // 키큰장 글자는 전처럼 두 줄(종류 / 폭)에 기둥 마감재를 한 줄 더(옆 치수선과 안 겹치게 좁게)
+        if (midNarrow) { sideLb2(m.kind, fmt(m.net ?? m.w)); return; }
         text(lx, y + w / 2 - (fin ? 13 : 6), m.kind, { size: 8, bold: false, align: al });
         text(lx, y + w / 2 + (fin ? 1 : 8), fmt(m.net ?? m.w), { size: 9, align: al });
         if (fin) text(lx, y + w / 2 + 14, `(마감재${fin})`, { size: 7, bold: false, align: al });
@@ -4244,6 +4330,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
         xx += dir * hh;
       }
       // 측면 냉장고장 글자도 키큰장처럼 종류 / 폭 / 마감재로 나눠 좁게(옆 치수선 사이에 들어가게, 2026-12-23 z6)
+      if (midNarrow) { sideLb2('냉장고장', fmt(m.net)); return; }
       text(lx, y + w / 2 - (fin ? 13 : 6), '냉장고장', { size: 8, bold: false, align: al });
       text(lx, y + w / 2 + (fin ? 1 : 8), fmt(m.net), { size: 9, align: al });
       if (fin) text(lx, y + w / 2 + 14, `(마감재${fin})`, { size: 7, bold: false, align: al });
@@ -4267,7 +4354,26 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const legX = K === 'L' ? x + h : x;
       const kOff = ov ? ov.hide : 0;
       const inner = sum(run.filter((m) => m.t !== 'end' && !TALLT(m))) * s - kOff;
-      if (legH > 0) {
+      const midT = run.some((m) => m.t === 'tall' && (m.tx === 'SM' || m.tx === 'S2M'));
+      if (legH > 0 && midT) {
+        // 측면 가운데 키큰장(2026-12-24 z11): 걸레는 키큰장 양쪽 하부장에 따로(사용자: "따로 해줘"). 재단 좌표 = 다리 있는 장만 이은 길이(키큰장은 기둥 사이)
+        const segs = [], cab = []; { let c0 = y; for (const m of run) { const hh0 = m.w * s;
+          if (!NOMOD(m) && !isFridge(m)) { let a = c0, b = c0 + hh0;
+            if (m.t === 'tall') { const [eIn, eOut] = epOf(m); if (eIn) a += 20 * s; if (eOut) b -= 20 * s; }
+            else cab.push({ a: Math.max(c0, y + kOff), b: c0 + hh0 });
+            const Lg = segs[segs.length - 1]; if (Lg && Math.abs(Lg.b - a) < 0.01) Lg.b = b; else segs.push({ a, b }); }
+          c0 += hh0; } }
+        const ky = (k) => { let left = k * s; for (const g of segs) { if (left <= g.b - g.a + 0.01) return g.a + left; left -= g.b - g.a; } return segs.length ? segs[segs.length - 1].b : y; };
+        const strips = []; for (const c of cab) { const L2 = strips[strips.length - 1]; if (L2 && Math.abs(L2.b - c.a) < 0.01) L2.b = c.b; else if (c.b > c.a) strips.push({ ...c }); }
+        for (const g of strips) rect(legX, g.a, legH, g.b - g.a, { lw: 0.75 });
+        const kp = run.kick || { pieces: [], joints: [] };
+        const js = kp.joints.map(ky).filter((v) => strips.some((g) => v > g.a + 0.01 && v < g.b - 0.01));
+        for (const v of js) line(legX, v, legX + legH, v, { lw: 1.5 });
+        let g0 = 0, gl = 0;
+        for (const g of strips) { const cuts = [g.a, ...js.filter((v) => v > g.a && v < g.b), g.b].sort((p, q) => p - q); for (let i = 1; i < cuts.length; i++) if (cuts[i] - cuts[i - 1] > gl) { gl = cuts[i] - cuts[i - 1]; g0 = cuts[i - 1]; } }
+        { const lt = textW(`조절다리${o.leg}`) * 0.86 + 6 <= gl ? `조절다리${o.leg}` : textW(`${o.leg}`) * 0.86 + 6 <= gl ? `${o.leg}` : '';
+          if (lt) text(legX + legH / 2, g0 + gl / 2, lt, { size: 8, bold: false, rot: 270 }); }
+      } else if (legH > 0) {
         rect(legX, y + kOff, legH, inner, { lw: 0.75 });
         const kp = run.kick || { pieces: [], joints: [] };
         for (const j of kp.joints) if (j * s > kOff) line(legX, y + j * s, legX + legH, y + j * s, { lw: 1.5 });
@@ -4826,7 +4932,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     cookAt: '', sideCookAt: '', sinkAt: '', sideSinkAt: '', leftFin: '', rightFin: '', sideFin: '', leftFinU: '', rightFinU: '', sideFinU: '', offMain: '', offSide: '',
     side: '1700', sideEnd: '오픈', sideUpper: '', cornerDoor: '900', cornerDoors: '2', blindDoor: '450', blindDoors: '1', upperCornerIn: 'main', upperCornerDoor: '380', upperCornerDoors: '1', upperH: '700', molding: '70', leg: '170', gap: '50', sinkW: '900',
     side2: '1700', side2End: '오픈', side2Upper: '', side2Fin: '', side2FinU: '', offSide2: '', side2CookAt: '', side2SinkAt: '', cornerIn2: 'main', upperCornerIn2: 'main',
-    tallL: '', tallR: '', tallS: '', tallS2: '', tallH: '2300',
+    tallL: '', tallR: '', tallS: '', tallS2: '', tallM: '', tallMAt: '', tallSM: '', tallSMAt: '', tallS2M: '', tallS2MAt: '', tallH: '2300',
     hood: '한샘매입후드', dishwasher: false, lowerMods: '', upperMods: '', sideMods: '', sideUpperMods: '', side2Mods: '', side2UpperMods: '',
     title: '씽크대(600용)', no: '1', company: D.info.company, 거래선: '', 납기: '', 담당자: '', hp: '', 시공주소: '',
     도어: D.info.도어, 몸통: D.info.몸통, 손잡이: D.info.손잡이, 상판: D.info.상판, 색상: D.info.색상, 뒤선반: D.info.뒤선반,
@@ -4884,6 +4990,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       side2End: s.side2End, cornerIn2: s.cornerIn2 || 'main', upperCornerIn2: s.upperCornerIn2 || 'main', upperCornerIn2Fix: s.upperCornerIn2Fix || '', side2Mods: isU ? s.side2Mods : '', side2UpperMods: (isU && isUL) || upperLayout === 'ㄷ자' ? s.side2UpperMods : '',
       leftEnd: s.leftEnd, rightEnd: s.rightEnd, corner: s.corner, cornerIn: s.cornerIn || 'main', cornerDoors: s.cornerDoors || '2', blindDoors: s.blindDoors || '1', upperCornerIn: s.upperCornerIn || 'main', upperCornerInFix: s.upperCornerInFix || '', upperCornerDoors: s.upperCornerDoors || '1', sideEnd: s.sideEnd, title: s.title, no: s.no,
       tallL: s.tallL || '', tallR: s.tallR || '', tallS: s.tallS || '', tallS2: s.tallS2 || '',
+      tallM: s.tallM || '', tallMAt: s.tallMAt || '', tallSM: isL ? s.tallSM || '' : '', tallSMAt: s.tallSMAt || '', tallS2M: isU ? s.tallS2M || '' : '', tallS2MAt: s.tallS2MAt || '',
       lowerMods: s.lowerMods, upperMods: s.upperMods, sideMods: isL ? s.sideMods : '', sideUpperMods: isUL ? s.sideUpperMods : '', info: {} };
     for (const k of NUMS) o[k] = s[k] === '' ? (k === 'Wu' ? 0 : ['offMain', 'offSide', 'offSide2'].includes(k) ? '' : D[k]) : s[k];   // 정면 하부 띄움은 비우면 생성기가 띄우기 값을 씀
     for (const [k] of INFO) if (!['title', 'no', '후드정보'].includes(k)) o.info[k] = s[k];
@@ -5065,21 +5172,41 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       }
       if (L === 'ㄱ자') mv('S2', F);
     } else { mv('S', K); mv('S2', F); }
-    // 냉장고장은 늘 주방 끝 바로 옆(안쪽), 수납장 등 다른 키큰장은 그 바깥으로: 주방 / 냉장고장 / 수납장
-    for (const X of ['L', 'R', 'S', 'S2']) {
-      const a = G.parseTalls(s['tall' + X]); if (a.length < 2) continue;
-      const fr = a.filter((m) => m.kind === '냉장고장'), ot = a.filter((m) => m.kind !== '냉장고장');
-      const b = X === 'L' ? [...ot, ...fr] : [...fr, ...ot];   // 왼쪽 끝 목록은 왼쪽(바깥)→오른쪽(주방 쪽), 나머지는 주방 쪽→바깥
-      const str = G.tallStr(b);
-      if (str !== G.tallStr(a)) { s['tall' + X] = str; notes.push(`${tallNm(X)} 끝은 주방 / 냉장고장 / ${ot.map((m) => m.kind).join(' / ')} 순서로 맞췄어요.`); }
-    }
+    // 키큰장 순서는 넣은 순서 그대로(냉장고장을 안쪽으로 맞추던 것을 뺌, 사용자: "순서 고정 풀기" 2026-12-24 z10)
     tallFlip = false;
     if (notes.length) tallNote = notes.join(' ');
+  }
+  // 가운데 키큰장이 줄 끝이나 끝 키큰장에 바로 붙으면(사이에 장이 없으면) 그 끝 키큰장 무리로 합침: 기둥 EP가 겹치지 않고, 벽 쪽은 끝 규칙대로(2026-12-24 z11)
+  function midToEnd() {
+    if (!model || !model.plan) return false;
+    const L = state.layout, U = state.upperLayout || L, K = state.corner === 'L' ? 'L' : 'R';
+    const frontOK = (X) => (L === '일자' || (L === 'ㄱ자' && X !== K)) && (U === '일자' || (U === 'ㄱ자' && X !== K));
+    let changed = false;
+    for (const T of model.plan.talls || []) {
+      if (!['M', 'SM', 'S2M'].includes(T.X)) continue;
+      const run = T.X === 'M' ? model.plan.lowerRun : T.X === 'SM' ? model.plan.sideRun : model.plan.side2Run;
+      if (!run) continue;
+      const i0 = run.findIndex((m) => m.t === 'tall' && m.tx === T.X), i1 = i0 + T.mods.length - 1;
+      if (i0 < 0) continue;
+      const prev = run[i0 - 1], next = run[i1 + 1];
+      const touch = (q, k, edge) => !q || (q.t === 'tall' && q.tx !== T.X) || (q.t === 'end' && k === edge && !q.filler);
+      let to = null;
+      if (T.X === 'M') { if (touch(prev, i0 - 1, 0) && frontOK('L')) to = 'L'; else if (touch(next, i1 + 1, run.length - 1) && frontOK('R')) to = 'R'; }
+      else if (touch(next, i1 + 1, run.length - 1)) to = T.X === 'SM' ? (L !== '일자' ? 'S' : null) : (L === 'ㄷ자' ? 'S2' : null);
+      if (!to) continue;
+      const mids = G.parseTalls(state['tall' + T.X]), ends = G.parseTalls(state['tall' + to]);
+      state['tall' + to] = G.tallStr(to === 'L' ? [...ends, ...mids] : [...mids, ...ends]);
+      state['tall' + T.X] = ''; state['tall' + T.X + 'At'] = '';
+      tallNote = (tallNote ? tallNote + ' ' : '') + `${tallNm(T.X)} 키큰장 옆에 장이 남지 않아 ${tallNm(to)} 끝 키큰장으로 넣었어요.`;
+      changed = true;
+    }
+    return changed;
   }
   function render() {
     try {
       normTalls();
       model = G.build(input());
+      if (midToEnd()) { toForm(); model = G.build(input()); }
       const svg = G.toSVG(model, { controls: true });
       if (svg !== lastSvg) { $('paper').innerHTML = svg; lastSvg = svg; }
       if (v3 && viewer) viewer.update(model);
@@ -5125,31 +5252,57 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const b = e.target.closest('button'); if (!b) return;
     tallKind = b.dataset.k; showTool();
     try { localStorage.setItem(KEY + '-tall', tallKind); } catch (e) {}
-    $('msg').textContent = `${tallKind}: 정면 하부 왼쪽·오른쪽 절반이나 측면 하부를 누르면 그쪽 끝에 넣어요.`;
+    $('msg').textContent = `${tallKind}: 넣을 자리를 누르면 그 자리에 넣어요. 줄 맨 끝 장을 누르면 끝에, 장과 장 사이를 누르면 그 사이에, 있는 키큰장을 누르면 그 옆에 들어가요.`;
   });
-  const TNMX = { L: '정면 왼쪽', R: '정면 오른쪽', S: '측면', S2: '왼쪽 측면' };
-  const tallNm = (X) => (X === 'S' && state.layout === 'ㄷ자' ? '오른쪽 측면' : TNMX[X]);
+  const TNMX = { L: '정면 왼쪽', R: '정면 오른쪽', S: '측면', S2: '왼쪽 측면', M: '정면 가운데', SM: '측면 가운데', S2M: '왼쪽 측면 가운데' };
+  const tallNm = (X) => (X === 'S' && state.layout === 'ㄷ자' ? '오른쪽 측면' : X === 'SM' && state.layout === 'ㄷ자' ? '오른쪽 측면 가운데' : TNMX[X]);
+  const isMidX = (X) => X === 'M' || X === 'SM' || X === 'S2M';
+  const tallAt = (X) => (isMidX(X) ? tallNm(X) : `${tallNm(X)} 끝`);   // 장 이름 자리: '정면 왼쪽 끝' / '정면 가운데'
   // 키큰장 넣기: 누른 쪽 끝(벽·오픈 쪽)의 안쪽에. 정면은 왼쪽→오른쪽, 측면은 코너→바깥 순서로 적어 둠
-  function clickTall(run, mm) {
+  // 누른 자리 찾기(2026-12-24 z11, 사용자: "가운데까지 만들기"): 있는 키큰장 위 → 그 무리에 누른 쪽으로, 줄 맨 끝 장(벽·오픈 쪽, 넣을 수 있는 끝) → 끝, 그 밖 → 장과 장 사이(가운데)
+  function tallSpot(run, mm, start) {
+    const PR = { main: 'lowerRun', umain: 'upperRun', side: 'sideRun', uside: 'sideUpperRun', side2: 'side2Run', uside2: 'side2UpperRun' };
+    const r = model.plan[PR[run]];
+    const front = run === 'main' || run === 'umain', s2 = run === 'side2' || run === 'uside2';
+    const midX = front ? 'M' : s2 ? 'S2M' : 'SM';
+    if (!r || !r.length) return { X: front ? (mm < model.o.W / 2 ? 'L' : 'R') : s2 ? 'S2' : 'S', end: true };
+    let x = start, i = 0;
+    for (; i < r.length - 1; i++) { if (mm < x + r[i].w) break; x += r[i].w; }
+    const m = r[i];
+    if ((m.t === 'tall' || m.t === 'tallU') && m.tx) return { X: m.tx, ins: m.ti + (mm > x + m.w / 2 ? 1 : 0) };
+    const idx = r.map((q, k) => k).filter((k) => !['end', 'cspace', 'gap'].includes(r[k].t));
+    const first = idx[0], last = idx[idx.length - 1];
+    const L = state.layout, U = state.upperLayout || L, K = state.corner === 'L' ? 'L' : 'R';
+    const frontOK = (X) => (L === '일자' || (L === 'ㄱ자' && X !== K)) && (U === '일자' || (U === 'ㄱ자' && X !== K));
+    if (front) { if (i <= first && frontOK('L')) return { X: 'L', end: true }; if (i >= last && frontOK('R')) return { X: 'R', end: true }; }
+    else if (i >= last && (s2 ? L === 'ㄷ자' : L !== '일자')) return { X: s2 ? 'S2' : 'S', end: true };
+    return { X: midX, mid: true };
+  }
+  function clickTall(run, mm, start = 0) {
     if (!model) return;
-    const X = run === 'side' || run === 'uside' ? 'S' : run === 'side2' || run === 'uside2' ? 'S2' : mm < model.o.W / 2 ? 'L' : 'R';
-    const key = 'tall' + X, was = state[key] || '';
+    const sp = tallSpot(run, mm, start), X = sp.X;
+    const key = 'tall' + X, was = state[key] || '', wasAt = state[key + 'At'] || '';
     const list = G.parseTalls(was);
     const m = { w: tallKind === '냉장고장' ? 990 : 600, t: 'tall', kind: tallKind, cells: G.tallCellDefault(tallKind) };
-    if (X === 'L') list.push(m); else list.unshift(m);
+    if (sp.mid && list.length) { $('msg').textContent = `${tallNm(X)}에는 키큰장 무리를 하나만 넣을 수 있어요. 지금 있는 키큰장 위를 누르면 그 옆에 붙여 넣어요.`; return; }
+    if (sp.ins != null) list.splice(sp.ins, 0, m);
+    else if (sp.mid) { list.push(m); state[key + 'At'] = String(Math.max(0, Math.round((mm - m.w / 2) / 10) * 10)); }
+    else if (X === 'L') list.push(m); else list.unshift(m);
     state[key] = G.tallStr(list);
-    tallFlip = true; tallNote = ''; toForm(); render();
+    tallFlip = !!sp.end; tallNote = ''; toForm(); render();
     const moved = tallNote;
     const T = (model.plan.talls || []).find((T) => T.X === X), nowN = G.parseTalls(state[key]).length;
-    if (!T || T.mods.length !== nowN) {   // 새 장이 실제로 들어가지 않았으면(길이 모자람 등) 되돌림. 있던 냉장고장 등은 그대로
+    const merged = isMidX(X) && !state[key] && moved;   // 끝 키큰장에 붙어서 합쳐졌으면 들어간 것
+    if (!merged && (!T || T.mods.length !== nowN)) {   // 새 장이 실제로 들어가지 않았으면(길이 모자람 등) 되돌림. 있던 냉장고장 등은 그대로
       const why = model.warn.find((t) => /키큰장·냉장고장/.test(t)) || '그 자리에는 키큰장을 넣을 수 없어요.';
-      state[key] = was; toForm(); render();
-      $('msg').textContent = was ? `${tallNm(X)} 끝에 ${tallKind}까지 넣기엔 길이가 모자라서 넣지 않았어요(${G.parseTalls(was).map((t) => `${t.kind} ${mmTxt(t.w)}`).join(' + ')} + ${tallKind} ${mmTxt(m.w)}). 지금 장을 바꾸려면 그 장의 폭 글자를 눌러 종류를 고르세요.` : why;
+      state[key] = was; state[key + 'At'] = wasAt; toForm(); render();
+      $('msg').textContent = was ? `${tallAt(X)}에 ${tallKind}까지 넣기엔 길이가 모자라서 넣지 않았어요(${G.parseTalls(was).map((t) => `${t.kind} ${mmTxt(t.w)}`).join(' + ')} + ${tallKind} ${mmTxt(m.w)}). 지금 장을 바꾸려면 그 장의 폭 글자를 눌러 종류를 고르세요.` : why;
       return;
     }
     if (moved) { const fit = refitTall(); $('msg').textContent = `${mmTxt(m.w)} ${tallKind}을 넣었어요. ${moved}${fit}`; return; }
     const fit = refitTall();
-    $('msg').textContent = `${tallNm(X)} 끝에 ${tallKind === '냉장고장' ? `냉장고장(20 + 냉장고 ${mmTxt(m.w - 40)} + 20 = ${mmTxt(m.w)})` : `${mmTxt(m.w)} ${tallKind}`}을 넣었어요.${fit} 키큰장 위 폭 글자를 누르면 종류·폭·칸을 고치거나 뺄 수 있어요.`;
+    if (isMidX(X) && !state[key]) { $('msg').textContent = `${mmTxt(m.w)} ${tallKind}을 넣었어요. 줄 끝 쪽에 장이 남지 않아 끝 키큰장으로 넣었어요.${fit}`; return; }
+    $('msg').textContent = `${isMidX(X) ? `${tallNm(X)}(장과 장 사이)` : `${tallAt(X)}`}에 ${tallKind === '냉장고장' ? `냉장고장(20 + 냉장고 ${mmTxt(m.w - 40)} + 20 = ${mmTxt(m.w)})` : `${mmTxt(m.w)} ${tallKind}`}을 넣었어요.${isMidX(X) && !sp.ins ? ' 싱크·쿡탑·후드·멍장은 자르지 않게 가장 가까운 장 경계에 맞췄어요.' : ''}${fit} 키큰장 위 폭 글자를 누르면 종류·폭·칸을 고치거나 뺄 수 있어요.`;
   }
   // 키큰장을 넣거나 넓혀서 장 구성이 넘어가면 바로 자동 배분. 문짝장이 300보다 좁아지면 그 줄은 고친 구성을 지우고 길이에 맞춰 다시 나눔
   function refitTall() {
@@ -5200,7 +5353,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const b = e.target.closest('button'); if (!b) return;
     tool = b.dataset.tool; showTool();
     try { localStorage.setItem(KEY + '-tool', tool); } catch (e) {}
-    $('msg').textContent = tool === 'none' ? '일반장: 도면을 눌러도 장이 옮겨지지 않아요. 장 폭 숫자는 그대로 고칠 수 있어요.' : tool === 'tall' ? `위에서 종류(지금 ${tallKind})를 고르고, 정면 하부 왼쪽·오른쪽 절반이나 측면 하부를 누르면 그쪽 끝에 넣어요. 냉장고장은 냉장고 950 + 양쪽 마감재 20 = 990, 나머지는 600으로 들어가요. 냉장고장을 눌러 냉장고 폭을 적으면 양쪽 20씩 더한 자리로 상부·하부가 맞춰져요.` : { sink: '하부장을 누르면 그 자리로 싱크장을 옮겨요. 멍장을 누르면 싱크가 멍장 안으로 들어가요.', cook: '하부장을 누르면 그 자리로 쿡탑(서랍장)을 옮겨요.', corner: state.layout === 'ㄷ자' ? '정면 하부 왼쪽·오른쪽 절반이나 왼쪽·오른쪽 측면 하부를 누르면 그쪽 멍장이 그 자리로 가요. 상부도 정면 상부 절반이나 측면 상부를 누르면 그쪽 상부 멍장이 가요. 싱크장 버튼으로 멍장을 누르면 싱크가 그 멍장 안으로 들어가요.'
+    $('msg').textContent = tool === 'none' ? '일반장: 도면을 눌러도 장이 옮겨지지 않아요. 장 폭 숫자는 그대로 고칠 수 있어요.' : tool === 'tall' ? `위에서 종류(지금 ${tallKind})를 고르고, 넣을 자리를 누르면 그 자리에 넣어요. 줄 맨 끝 장을 누르면 끝에, 장과 장 사이를 누르면 그 사이에, 있는 키큰장을 누르면 그 옆에 들어가요. 냉장고장은 냉장고 950 + 양쪽 마감재 20 = 990, 나머지는 600으로 들어가요. 냉장고장을 눌러 냉장고 폭을 적으면 양쪽 20씩 더한 자리로 상부·하부가 맞춰져요.` : { sink: '하부장을 누르면 그 자리로 싱크장을 옮겨요. 멍장을 누르면 싱크가 멍장 안으로 들어가요.', cook: '하부장을 누르면 그 자리로 쿡탑(서랍장)을 옮겨요.', corner: state.layout === 'ㄷ자' ? '정면 하부 왼쪽·오른쪽 절반이나 왼쪽·오른쪽 측면 하부를 누르면 그쪽 멍장이 그 자리로 가요. 상부도 정면 상부 절반이나 측면 상부를 누르면 그쪽 상부 멍장이 가요. 싱크장 버튼으로 멍장을 누르면 싱크가 그 멍장 안으로 들어가요.'
         : (state.layout === 'ㄱ자' ? '정면 하부나 측면 하부를 누르면 멍장이 그쪽 코너로 가요.' : '하부 왼쪽·오른쪽 절반을 누르면 상부(벽장) 코너 멍장이 그쪽으로 가요.') + ((state.upperLayout || state.layout) === 'ㄱ자' ? ' 정면 상부나 측면 상부를 누르면 상부 멍장이 그쪽으로 가요.' : '') }[tool];
   });
   showTool();
@@ -5237,7 +5390,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const p = pt.matrixTransform(svg.getScreenCTM().inverse());
     const d = h.dataset, sc = Number(d.s);
     const mm = Math.round((Number(d.mm0) + (d.axis === 'x' ? p.x - Number(d.x) : p.y - Number(d.y)) / sc) / 10) * 10;
-    if (tool === 'tall') { clickTall(d.run, mm); return; }
+    if (tool === 'tall') { clickTall(d.run, mm, Number(d.mm0) || 0); return; }
     if (state.layout === 'ㄷ자') { clickU(d.run, mm); return; }
     if (state.upperLayout === 'ㄷ자' && tool === 'corner' && /^u/.test(d.run)) { clickMixUpper(d.run, mm); return; }
     const isL = state.layout === 'ㄱ자', side = d.run === 'side', up = d.run === 'umain' || d.run === 'uside';
@@ -5514,7 +5667,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     state['tall' + X] = G.tallStr(list);
     toForm(); render();
     const fit = refitTall() + fillTallRuns(X);
-    $('msg').textContent = szTK === '냉장고장' ? `${tallNm(X)} 끝 냉장고장을 냉장고 폭 ${mmTxt(v)}mm, 위 상부장 높이 ${mmTxt(topH)}mm로 바꿨어요. 양쪽 마감재 20씩 더해 상부·하부 모두 ${mmTxt(v + 40)} 자리예요.${fit}` : `${tallNm(X)} 끝 키큰장을 ${mmTxt(v)} ${szTK}(${m.cells})로 바꿨어요.${fit}`;
+    $('msg').textContent = szTK === '냉장고장' ? `${tallAt(X)} 냉장고장을 냉장고 폭 ${mmTxt(v)}mm, 위 상부장 높이 ${mmTxt(topH)}mm로 바꿨어요. 양쪽 마감재 20씩 더해 상부·하부 모두 ${mmTxt(v + 40)} 자리예요.${fit}` : `${tallAt(X)} 키큰장을 ${mmTxt(v)} ${szTK}(${m.cells})로 바꿨어요.${fit}`;
   }
   function applySz() {
     if (!szAt) return;
@@ -5571,8 +5724,10 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     return ` 남는 ${mmTxt(extra)}mm는 ${RUNNM[run]} 옆 ${j + 1}번째 장에 더했어요(${mmTxt(nw)} → ${mmTxt(list[j].w)}).`;
   }
   function fillTallRuns(X) {   // 키큰장을 줄이거나 뺀 끝의 하부·상부 런
-    const runs = X === 'L' || X === 'R' ? ['lower', 'upper'] : X === 'S' ? ['side', 'uside'] : ['side2', 'uside2'];
-    return runs.map((run) => fillUnder(run, X === 'L' ? -1 : G.parseMods(state[RUNKEY[run]] || '').length)).join('');
+    const runs = X === 'L' || X === 'R' || X === 'M' ? ['lower', 'upper'] : X === 'S' || X === 'SM' ? ['side', 'uside'] : ['side2', 'uside2'];
+    // 가운데 키큰장: 그 자리(At) 바로 옆 장이 남는 길이를 받음
+    const midI = (run) => { const at = Number(state['tall' + X + 'At']) || 0; let x = 0, k = 0; for (const q of G.parseMods(state[RUNKEY[run]] || '')) { x += q.w; if (x > at) return k; k++; } return k; };
+    return runs.map((run) => fillUnder(run, isMidX(X) ? midI(run) : X === 'L' ? -1 : G.parseMods(state[RUNKEY[run]] || '').length)).join('');
   }
   function sideDoor(list, i, over) {   // i 옆에서 줄여도 150mm 이상 남는 문짝장 (바로 옆이 특수장이면 건너뜀)
     for (let d = 1; d < list.length; d++) for (const j of [i + d, i - d]) if (isDoor(list[j]) && list[j].w - over >= 150) return j;
@@ -5613,7 +5768,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       state['tall' + X] = G.tallStr(list);
       toForm(); render();
       const f = fillTallRuns(X);
-      $('msg').textContent = `${tallNm(X)} 끝 ${mmTxt(m.w)} ${m.kind}을 뺐어요.${f}`;
+      $('msg').textContent = `${tallAt(X)} ${mmTxt(m.w)} ${m.kind}을 뺐어요.${f}`;
       return;
     }
     const { run, i } = szAt; closeSz();
@@ -5681,7 +5836,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const X = tl.dataset.x, i = Number(tl.dataset.i);
       const m = G.parseTalls(state['tall' + X])[i]; if (!m) return;
       closeSz(); szAt = { tall: { X, i } }; tl.classList.add('on');
-      $('szName').textContent = `${tallNm(X)} 끝 키큰장`;
+      $('szName').textContent = `${tallAt(X)} 키큰장`;
       $('szPlain').style.display = ''; $('szCorner').style.display = 'none'; $('szType').style.display = 'none';
       $('szTall').style.display = ''; $('szDel').style.display = ''; $('szFridge').style.display = 'none';
       $('szIn').value = m.kind === '냉장고장' ? m.w - 40 : m.w; $('szCells').value = m.cells; $('szFTopIn').value = fridgeTopOf(m.cells); setTK(m.kind);
@@ -5781,7 +5936,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       else state.cooktopS = r.cooktop;
     } else if (r.layout === 'ㄷ자') state.cooktopL = r.upperLayout === 'ㄱ자' ? 'main' : state.corner === 'L' ? 'side' : 'side2';
     for (const k of MODS) state[k] = '';
-    state.tallL = ''; state.tallR = ''; state.tallS = ''; state.tallS2 = '';
+    state.tallL = ''; state.tallR = ''; state.tallS = ''; state.tallS2 = ''; state.tallM = ''; state.tallSM = ''; state.tallS2M = '';
     toForm(); render(); $('msg').textContent = '';
   });
   $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('qgo').click(); } });
@@ -5919,6 +6074,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=93b642e284');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=e562d5389d');</script>
 </body>
 </html>
