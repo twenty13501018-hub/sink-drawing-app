@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-24 z12</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-24 z13</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -5705,7 +5705,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     } else if (v < was) {
       const f = fillUnder(run, i);
       if (f) $('msg').textContent = msg + f;
-      else if (userSet(run).length > 1 && underOf(run) > 0) $('msg').textContent = `${msg} 옆 장도 직접 고친 장이라, 남는 ${mmTxt(was - v)}mm는 끝 마감재가 받았어요.`;
+      else if (fillSkip && underOf(run) > 0) $('msg').textContent = `${msg} 옆 장과 폭이 서로 바뀌지 않게, 남는 ${mmTxt(was - v)}mm는 벽 쪽 몰딩이 받았어요.`;
     }
   }
   // 장 폭을 줄이거나 장·키큰장을 빼서 직접 고친 런이 짧아지면: 남는 길이를 마감재(몰딩)를 키우는 대신 고친 장 바로 옆 장에 더함.
@@ -5720,12 +5720,18 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     for (const w of model.warn || []) if (w.startsWith(pre)) { const mm = w.match(/([\d,]+)mm 모자라요/); if (mm) return Number(mm[1].replace(/,/g, '')); }
     return 0;
   }
+  let fillSkip = false;   // 직접 고친 장·같은 폭 장을 건너뛰었는지(알림 글용)
   function fillUnder(run, at) {
+    fillSkip = false;
     const extra = underOf(run) || shortOf(run); if (!(extra > 0)) return '';
     const list = G.parseMods(state[RUNKEY[run]]);
     let mine = userSet(run);
     // 직접 고친 장만 남았는데 끝 몰딩도 못 받으면(양 끝 키큰장 등) 예전처럼 직접 고친 장이라도 받음
     if (!underOf(run) && !list.some((m, k) => k !== at && !mine.includes(k) && (isDoor(m) || m.t === 'sink' || (m.t === 'drawer' && m.plain) || m.t === 'corner'))) mine = [];
+    // 옆 장이 이미 고친 폭과 같으면 받아도 두 장 폭이 서로 바뀌기만 함 → 그 장은 건너뜀(2026-12-24 z13, 사용자: "540을 500으로 변경이 안돼")
+    if (mine.length && list[at]) { const sw = list.map((m, k) => k).filter((k) => k !== at && list[k].w === list[at].w); if (underOf(run)) mine = mine.concat(sw); }
+    const elig = (k) => k !== at && (isDoor(list[k]) || list[k].t === 'sink' || (list[k].t === 'drawer' && list[k].plain));
+    fillSkip = list.some((m, k) => elig(k) && mine.includes(k));
     let js = list.map((m, k) => k).filter((k) => k !== at && !mine.includes(k) && (isDoor(list[k]) || list[k].t === 'sink' || (list[k].t === 'drawer' && list[k].plain))).sort((a, b) => Math.abs(a - at) - Math.abs(b - at) || b - a);
     if (!js.length) js.push(...list.map((m, k) => k).filter((k) => k !== at && !mine.includes(k) && list[k].t === 'corner').sort((a, b) => Math.abs(a - at) - Math.abs(b - at)));   // 그래도 없으면 멍장 도어가 받음
     if (!js.length) return '';
@@ -5766,12 +5772,20 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     let note = '';
     if (d < 0) {
       const extra = -d;
-      const ok = (k, skip) => k >= lo && k < hi && k !== i && !(skip && mine.includes(k)) && (isDoor(list[k]) || list[k].t === 'sink' || (list[k].t === 'drawer' && list[k].plain));
+      const ok = (k, skip) => k >= lo && k < hi && k !== i && !(skip && (mine.includes(k) || list[k].w === list[i].w)) && (isDoor(list[k]) || list[k].t === 'sink' || (list[k].t === 'drawer' && list[k].plain));
       const near = (skip) => list.map((m, k) => k).filter((k) => ok(k, skip)).sort((a, b) => Math.abs(a - i) - Math.abs(b - i) || b - a)[0];
       const give = (j) => { const nw = list[j].w; list[j].w += extra; return ` 남는 ${mmTxt(extra)}mm는 ${RUNNM[run]} 옆 ${j + 1}번째 장에 더했어요(${mmTxt(nw)} → ${mmTxt(list[j].w)}).`; };
       const j = near(true);
       if (j != null) note = give(j);
-      else { note = endFin(run, seg, left, extra); if (!note && near(false) != null) note = give(near(false)); }   // 끝 마감재도 없으면 직접 고친 장이라도 받음
+      else {
+        // 받을 장이 없으면 벽 쪽 몰딩이 받음(2026-12-24 z13, 사용자: "좌측 끝에 벽부분 몰딩이 칫수를 받고 장사이즈 변경이 가능하게", "하부장 사이즈도 위에 장에 맞게 자동 배치").
+        // 같은 쪽 끝이 벽이면 그 몰딩, 반대쪽 끝이 벽이면 그 몰딩이 받고 키큰장이 그만큼 옮겨지며 짝 줄(상부↔하부)도 키큰장 자리에 맞춰 다시 맞춤
+        const wallAt = (lf) => { const e = lf ? seg.r[0] : seg.r[seg.r.length - 1]; return e && e.t === 'end' && e.wall; };
+        if (wallAt(left)) note = endFin(run, seg, left, extra);
+        else if (wallAt(!left)) note = shiftMid(run, seg, left, extra);
+        if (!note) note = endFin(run, seg, left, extra);
+        if (!note && near(false) != null) note = give(near(false));   // 끝 마감재도 없으면 직접 고친 장이라도 받음
+      }
     } else {
       const j = sideDoor(list, i, d, mine, lo, hi);
       if (j >= 0) { const nw = list[j].w; list[j].w -= d; note = ` 넘어간 ${mmTxt(d)}mm만큼 옆 ${j + 1}번째 장을 ${mmTxt(nw)} → ${mmTxt(list[j].w)}mm로 줄였어요.`; }
@@ -5786,6 +5800,30 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       }
     }
     saveList(run, list, msg + note);
+  }
+  const PAIRR = { lower: 'upper', upper: 'lower', side: 'uside', uside: 'side', side2: 'uside2', uside2: 'side2' };
+  // 반대쪽 벽 몰딩이 extra를 받아 키큰장이 고친 장 쪽으로 extra만큼 옮겨짐. 짝 줄도 같은 쪽 벽 몰딩이 받고, 고친 쪽의 가장 가까운 장(문짝장·싱크장·더 넣은 서랍장)을 줄여 키큰장 자리를 맞춤
+  function shiftMid(run, seg, left, extra) {
+    const pr = PAIRR[run], ps = midSeg(pr);
+    const keep = {}; for (const k of [...FINK[run], ...FINK[pr]]) keep[k] = state[k];
+    const undo = () => { Object.assign(state, keep); return ''; };
+    if (!endFin(run, seg, !left, extra)) return undo();
+    let pnote = '';
+    if (ps) {
+      const pe = left ? ps.r[ps.r.length - 1] : ps.r[0];
+      if (!(pe && pe.t === 'end' && pe.wall) || !endFin(pr, ps, !left, extra)) return undo();
+      const pl = G.parseMods(state[RUNKEY[pr]] || ''), plo = left ? 0 : ps.k, phi = left ? ps.k : pl.length, pmine = userSet(pr);
+      const edge = left ? ps.k - 1 : ps.k;   // 키큰장 바로 옆
+      const okp = (k, skip) => k >= plo && k < phi && !(skip && pmine.includes(k)) && pl[k].w - extra >= 150 && (isDoor(pl[k]) || pl[k].t === 'sink' || (pl[k].t === 'drawer' && pl[k].plain));
+      let j = null;
+      for (const skip of [true, false]) { j = pl.map((m, k) => k).filter((k) => okp(k, skip)).sort((a, b) => Math.abs(a - edge) - Math.abs(b - edge))[0]; if (j != null) break; }
+      if (j == null) return undo();
+      const nw = pl[j].w; pl[j].w -= extra; state[RUNKEY[pr]] = modStr(pl);
+      pnote = ` ${RUNNM[pr]}도 맞춰 ${left ? '오른쪽' : '왼쪽'} 몰딩을 키우고 ${j + 1}번째 장을 ${mmTxt(nw)} → ${mmTxt(pl[j].w)}mm로 줄였어요.`;
+    }
+    state['tall' + seg.X + 'At'] = String(seg.at + (left ? -extra : extra));
+    const e = left ? seg.r[seg.r.length - 1] : seg.r[0];
+    return ` 남는 ${mmTxt(extra)}mm는 ${left ? '오른쪽' : '왼쪽'} 벽 몰딩이 받았어요(${mmTxt(e.w)} → ${mmTxt(e.w + extra)}). 키큰장이 ${left ? '왼쪽' : '오른쪽'}으로 ${mmTxt(extra)}mm 옮겨졌어요.${pnote}`;
   }
   function endFin(run, seg, left, extra) {   // 키큰장 같은 쪽 끝 마감재(몰딩·EP)를 extra만큼 키움
     const r = seg.r, e = left ? r[0] : r[r.length - 1];
@@ -6140,6 +6178,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=2d11056ac4');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=15c4f2fba4');</script>
 </body>
 </html>
