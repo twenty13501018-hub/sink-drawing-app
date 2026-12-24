@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>합판 재단 도면 생성기</title>
+<meta name="claude:search" content="합판 원판(2440×1220)에 필요한 재단 칫수를 넣으면 가장 효율이 좋은 재단 배치 도면을 자동으로 그려 주는 도구입니다. 두께(15T·18T)와 마감재(MD)·몸통(PB)별로 따로 계산하고, 한 장에 다 안 들어가면 다음 장까지 그려 줍니다. 위·오른쪽 여유공간, 톱날 두께, 돌려 넣기를 정할 수 있고 엑셀과 사진(JPG)으로 저장됩니다.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c1c1e);--ink:light-dark(#1d1d1f,#f5f5f7);--mut:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#e2e0db,#3a3a3c);--soft:light-dark(#f4f3f0,#2c2c2e);--red:light-dark(#d0233a,#ff4d5e);
+  --page:light-dark(#f6f5f2,#000);--field:light-dark(#dad8d3,#48484a);--segbg:light-dark(#efeeea,#2c2c2e);--segon:light-dark(#fff,#5a5a5e);--segtx:light-dark(#3a3a3c,#d1d1d6);
+  --prim:light-dark(#1d1d1f,#f5f5f7);--primtx:light-dark(#fff,#1d1d1f);--warnbg:light-dark(#fdf0f1,#3b1a1f);--warntx:light-dark(#8e1b2a,#ff9aa4)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',Pretendard,'Malgun Gothic','Noto Sans KR',system-ui,sans-serif;overflow:hidden;
+  height:100vh;height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+input,select,textarea,button{font-family:inherit}
+header{flex:none;background:var(--bg);border-bottom:1px solid var(--line);padding:20px max(3vw,16px) 12px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+h1{font:700 clamp(30px,4.2vw,46px)/1.05 inherit;font-family:inherit;margin:0;letter-spacing:-.025em}
+h1 small{display:block;font-size:15px;font-weight:600;line-height:1.4;color:var(--mut);margin-top:6px;letter-spacing:0}
+main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr)}
+form{background:var(--bg);border-right:1px solid var(--line);padding:16px max(2vw,16px) 40px;overflow-y:auto;min-height:0;overscroll-behavior:contain}
+fieldset{border:0;border-top:1px solid var(--line);margin:0 0 6px;padding:12px 0 6px}
+legend{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--mut);padding-right:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px}
+.row3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.7fr);gap:8px 8px}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+label.full{grid-column:1/-1}
+input,select,textarea{font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--field);border-radius:10px;padding:8px 9px;min-height:44px;width:100%}
+textarea{min-height:70px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.seg{display:flex;background:var(--segbg);border-radius:11px;padding:3px;gap:2px}
+.seg button{flex:1;min-height:40px;border:0;background:transparent;border-radius:8px;color:var(--segtx);font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap;padding:0 6px}
+.seg button[aria-pressed=true]{background:var(--segon);color:var(--ink);font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.05)}
+.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:15px;min-height:40px}
+.chk input{width:22px;min-height:22px}
+.hint{font-size:13px;color:var(--mut);margin:4px 0 0}
+button.btn{min-height:44px;padding:0 16px;border:1px solid var(--field);border-radius:10px;background:var(--bg);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap}
+button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--primtx)}
+button.btn.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+button.link{border:0;background:none;color:var(--ink);text-decoration:underline;font-size:13px;cursor:pointer;padding:6px 0;min-height:32px}
+.tsel{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:8px;align-items:end;margin-bottom:8px}
+#tOther{display:none;margin-top:4px}#tOther.on{display:block}
+#addBtn{width:100%;margin-top:8px}
+#list{margin:10px 0 0;padding:0;list-style:none}
+#list li{display:grid;grid-template-columns:28px minmax(0,1fr) 64px auto auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+#list .no{font-weight:800;text-align:center}
+#list .sz{font-weight:700}#list .sz small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+#list input{min-height:36px;padding:4px 6px;text-align:right}
+#list .fx{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:3px;flex-direction:row;white-space:nowrap}
+#list .fx input{width:18px;min-height:18px}
+#list button{min-height:36px;border:0;border-radius:8px;background:#fbe3e6;color:#b3261e;font-weight:700;padding:0 10px;cursor:pointer;font-size:13px}
+#list .sw{display:inline-block;width:12px;height:12px;border:1px solid #1d1d1f;margin-right:5px;vertical-align:-1px}
+#empty{color:var(--mut);font-size:14px;margin:10px 0 0}
+#genBtn2{width:100%;margin-top:12px;min-height:50px;font-size:17px}
+details{margin-top:10px}summary{cursor:pointer;font-size:14px;font-weight:600;min-height:32px}
+#view{background:var(--page);padding:16px max(2vw,16px) 12px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#view>*{flex:none}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.bar .total{font-weight:700;letter-spacing:-.025em;font-size:clamp(28px,3.4vw,40px);line-height:1}
+.bar .total span{font-weight:600;font-size:14px;color:var(--mut);margin-left:6px;letter-spacing:0}
+.bar .acts{display:flex;gap:8px;flex-wrap:wrap}
+#zoomBtn[aria-pressed=true]{background:var(--prim);color:var(--primtx)}
+#paper{flex:1 1 0;min-height:200px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px rgba(0,0,0,.07);-webkit-overflow-scrolling:touch}
+#paper svg{display:block;width:100%;height:auto}
+#paper.zoom svg{width:1500px;max-width:none}
+#paper.stale svg{opacity:.35}
+#paper .ph{color:#6e6e73;padding:40px 24px;text-align:center;font-size:15px}
+#msg{font-size:14px;min-height:1.4em;margin:8px 0 0}
+#warn{margin:4px 0 0;padding:0;list-style:none;max-height:9em;overflow-y:auto}
+#warn li{border-radius:10px;padding:6px 10px;margin-bottom:6px;background:var(--warnbg);color:var(--warntx);font-size:14px}
+@media(max-width:860px){
+  main{display:flex;flex-direction:column}
+  #view{order:-1;flex:0 0 auto;height:56%;border-bottom:1px solid var(--line);padding:8px 12px}
+  form{flex:1 1 0;border-right:0}
+  header{padding:8px 12px 6px;gap:6px 12px}
+  h1{font-size:22px}h1 small{display:none}
+  .bar{margin-bottom:6px;gap:6px}.bar .total{font-size:22px}.bar .btn{min-height:36px;padding:0 10px;font-size:13px}
+  #msg{font-size:12px;min-height:1.2em;margin-top:4px;max-height:2.6em;overflow-y:auto}
+  #warn{max-height:3em}#warn li{padding:3px 8px;font-size:12px;margin-bottom:3px}
+  #paper{min-height:90px}
+}
+@media(max-width:400px){.bar .lg{display:none}.bar .btn{padding:0 8px;font-size:12.5px}}
+@media(min-width:861px) and (max-height:860px){
+  header{padding:10px max(3vw,16px) 8px}h1{font-size:26px}h1 small{display:none}
+  #view{padding-top:10px}.bar{margin-bottom:8px}.bar .total{font-size:26px}.bar .btn{min-height:38px}
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#141414">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="합판 재단">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+</head>
+<body>
+<header>
+  <h1>합판 재단 도면 생성기<small>원판 2440 × 1220 · 재단 칫수만 넣으면 가장 효율 좋은 재단 도면이 나와요</small></h1>
+</header>
+<main>
+<form id="f" autocomplete="off" onsubmit="return false">
+  <fieldset>
+    <legend>재단 칫수 등록</legend>
+    <div class="tsel">
+      <label>두께<select id="tSel"><option value="15">15T</option><option value="18">18T</option><option value="9">9T</option><option value="12">12T</option><option value="24">24T</option><option value="etc">직접 입력</option></select><input id="tOther" inputmode="decimal" placeholder="두께(T)"></label>
+      <label>재질<div class="seg" id="matSeg" role="group" aria-label="재질"><button type="button" data-v="MD">마감재(MD)</button><button type="button" data-v="PB">몸통(PB)</button></div></label>
+    </div>
+    <div class="row3">
+      <label>가로(mm)<input id="inW" inputmode="numeric" placeholder="예: 600"></label>
+      <label>세로(mm)<input id="inH" inputmode="numeric" placeholder="예: 400"></label>
+      <label>수량<input id="inN" inputmode="numeric" placeholder="1"></label>
+    </div>
+    <label class="chk"><input type="checkbox" id="inFix"> 돌리지 않기(결 방향 그대로)</label>
+    <button type="button" class="btn main" id="addBtn">등록</button>
+    <p class="hint">가로는 원판의 2440 쪽, 세로는 1220 쪽이에요. 두께·재질이 다른 조각은 다른 원판에 따로 그려요.</p>
+    <ul id="list"></ul>
+    <p id="empty">아직 등록한 칫수가 없어요.</p>
+    <button type="button" class="link" id="clearAll">등록한 칫수 모두 지우기</button>
+    <details>
+      <summary>여러 개 한꺼번에 넣기(붙여넣기)</summary>
+      <p class="hint">한 줄에 하나씩 <b>가로*세로*수량</b>으로 적어요. 예: <code>600*400*2</code>, <code>720 x 560 4개</code>. 씽크대 도면의 자재 목록처럼 <code>2,440 * 720 1EA</code> 로 적힌 줄도 읽어요. 위에서 고른 두께·재질로 들어가요.</p>
+      <textarea id="paste" placeholder="600*400*2&#10;720*560*4"></textarea>
+      <button type="button" class="btn" id="pasteBtn" style="margin-top:6px">한꺼번에 등록</button>
+    </details>
+    <button type="button" class="btn go" id="genBtn2">도면 생성</button>
+  </fieldset>
+  <fieldset>
+    <legend>원판·여유공간</legend>
+    <div class="row">
+      <label>원판 가로(mm)<input id="sheetW" inputmode="numeric"></label>
+      <label>원판 세로(mm)<input id="sheetH" inputmode="numeric"></label>
+      <label>위 여유(mm)<input id="top" inputmode="numeric"></label>
+      <label>오른쪽 여유(mm)<input id="right" inputmode="numeric"></label>
+    </div>
+    <p class="hint">여유공간: 원판 맨 위(가로 칫수 쪽)를 가로로, 맨 오른쪽 끝(세로 칫수 쪽)을 세로로 이만큼 비워 두고 그 안에만 배치해요(도면에 빗금). 0이면 끝까지 써요.</p>
+  </fieldset>
+  <fieldset>
+    <legend>재단 옵션</legend>
+    <div class="row">
+      <label>톱날 두께(mm)<input id="kerf" inputmode="decimal"></label>
+      <label>돌려 넣기<div class="seg" id="rotSeg" role="group" aria-label="돌려 넣기"><button type="button" data-v="1">허용</button><button type="button" data-v="0">안 함</button></div></label>
+    </div>
+    <p class="hint">조각 사이에 톱날 두께만큼 띄워 배치해요. 판넬쏘로 끝에서 끝까지 곧게 잘라 나올 수 있는 배치만 만들어요. 돌려 넣기를 허용하면 조각을 90° 돌려서 더 꽉 채워요(조각마다 "돌리지 않기"를 고르면 그 조각은 그대로).</p>
+  </fieldset>
+  <fieldset>
+    <legend>정보란</legend>
+    <div class="row"><label class="full">제목(현장명)<input id="title" placeholder="합판 재단 도면"></label></div>
+  </fieldset>
+  <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-25 a</p>
+</form>
+<section id="view" aria-label="미리보기">
+  <div class="bar">
+    <div class="total" id="total">0장<span>원판 2,440 × 1,220</span></div>
+    <div class="acts">
+      <button class="btn go" id="genBtn" type="button">도면 생성</button>
+      <button class="btn" id="zoomBtn" type="button" aria-pressed="false">도면 크게</button>
+      <button class="btn main" id="save" type="button">엑셀<span class="lg"> 파일로</span> 저장</button>
+      <button class="btn main" id="saveJpg" type="button">사진<span class="lg">(JPG)으로</span> 저장</button>
+    </div>
+  </div>
+  <div id="paper"><div class="ph">재단 칫수를 등록하고 <b>도면 생성</b>을 눌러 주세요.</div></div>
+  <p id="msg" role="status"></p>
+  <ul id="warn"></ul>
+</section>
+</main>
+<script>
+/*
+ * 합판 자동 재단 도면 생성기 — 계산·그림 엔진
+ *   CutGen.optimize(input)  → 결과(장마다 조각 자리)
+ *   CutGen.toSheetSVG(res, i) / CutGen.toSVG(res) → 도면 SVG 글자
+ *   CutGen.toXLSX(res)      → 엑셀(.xlsx) 파일 바이트
+ *
+ * 배치 방식: 판넬쏘로 자를 수 있게 "끝에서 끝까지 곧게 자르는(길로틴)" 배치만 만듦.
+ * 두께·재질(예: 18T 몸통(PB), 15T 마감재(MD))이 다른 조각은 같은 원판에 넣지 않고 따로 계산함.
+ * 원판 좌표: 왼쪽 아래가 (0,0). 여유공간은 위쪽(가로 띠)과 오른쪽(세로 띠)에 둠.
+ */
+(function (root) {
+  'use strict';
+  const DEFAULTS = { sheetW: 2440, sheetH: 1220, top: 10, right: 10, kerf: 4, rotate: true };
+  const MATS = { PB: '몸통(PB)', MD: '마감재(MD)' };
+
+  // ── 같은 입력이면 같은 결과가 나오게: 입력으로 정해지는 난수 ──
+  function rng(seed) { let a = seed >>> 0 || 1; return () => { a ^= a << 13; a >>>= 0; a ^= a >> 17; a ^= a << 5; a >>>= 0; return a / 4294967296; }; }
+  function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+  // ── 한 장에 넣기(길로틴) ──
+  const CHOICE = ['baf', 'bssf', 'blsf'];
+  const SPLIT = ['slas', 'llas', 'sas', 'las', 'maxa', 'mina', 'h', 'v'];
+  let useMerge = true;
+  function newSheet(BW, BH) { return { free: [{ x: 0, y: 0, w: BW, h: BH }], placed: [], used: 0 }; }
+  // 그 장에서 가장 잘 맞는 자리 찾기 → {score, r, iw, ih, rot}
+  function findSpot(sh, it, k, choice) {
+    let best = null;
+    const ori = [[it.w, it.h, false]];
+    if (it.rot && it.w !== it.h) ori.push([it.h, it.w, true]);
+    for (const r of sh.free) {
+      for (const [w, h, rot] of ori) {
+        const iw = w + k, ih = h + k;
+        if (iw > r.w + 1e-9 || ih > r.h + 1e-9) continue;
+        const dw = r.w - iw, dh = r.h - ih;
+        const s = choice === 'baf' ? r.w * r.h - iw * ih : choice === 'bssf' ? Math.min(dw, dh) : Math.max(dw, dh);
+        const t = r.y * 10000 + r.x;   // 같으면 아래·왼쪽부터
+        if (!best || s < best.s - 1e-9 || (Math.abs(s - best.s) < 1e-9 && t < best.t)) best = { s, t, r, w, h, iw, ih, rot };
+      }
+    }
+    return best;
+  }
+  function place(sh, it, sp, split) {
+    const { r, iw, ih } = sp;
+    sh.free.splice(sh.free.indexOf(r), 1);
+    sh.placed.push({ it, x: r.x, y: r.y, w: sp.w, h: sp.h, rot: sp.rot });
+    sh.used += it.w * it.h;
+    const wR = r.w - iw, hT = r.h - ih;
+    let horiz;
+    switch (split) {
+      case 'slas': horiz = wR <= hT; break;
+      case 'llas': horiz = wR > hT; break;
+      case 'sas': horiz = r.w <= r.h; break;
+      case 'las': horiz = r.w > r.h; break;
+      case 'maxa': horiz = wR * ih <= iw * hT; break;
+      case 'mina': horiz = wR * ih > iw * hT; break;
+      case 'h': horiz = true; break;
+      default: horiz = false;
+    }
+    const a = horiz ? { x: r.x, y: r.y + ih, w: r.w, h: hT } : { x: r.x, y: r.y + ih, w: iw, h: hT };
+    const b = horiz ? { x: r.x + iw, y: r.y, w: wR, h: ih } : { x: r.x + iw, y: r.y, w: wR, h: r.h };
+    if (a.w > 1e-9 && a.h > 1e-9) sh.free.push(a);
+    if (b.w > 1e-9 && b.h > 1e-9) sh.free.push(b);
+    if (useMerge) merge(sh.free);
+  }
+  // 나란히 붙은 같은 폭(높이) 빈자리는 하나로(한 번 곧게 잘라 나오는 자리라 길로틴 그대로)
+  function merge(F) {
+    for (let again = true; again;) {
+      again = false;
+      for (let i = 0; i < F.length && !again; i++) for (let j = i + 1; j < F.length && !again; j++) {
+        const a = F[i], b = F[j];
+        if (a.x === b.x && a.w === b.w && (a.y + a.h === b.y || b.y + b.h === a.y)) { a.y = Math.min(a.y, b.y); a.h += b.h; F.splice(j, 1); again = true; }
+        else if (a.y === b.y && a.h === b.h && (a.x + a.w === b.x || b.x + b.w === a.x)) { a.x = Math.min(a.x, b.x); a.w += b.w; F.splice(j, 1); again = true; }
+      }
+    }
+  }
+
+  // 방법 1: 순서대로, 앞 장부터 들어가는 곳에(없으면 새 장)
+  function packAll(items, BW, BH, k, choice, split) {
+    const sheets = [];
+    for (const it of items) {
+      let done = false;
+      for (const sh of sheets) { const sp = findSpot(sh, it, k, choice); if (sp) { place(sh, it, sp, split); done = true; break; } }
+      if (!done) { const sh = newSheet(BW, BH); const sp = findSpot(sh, it, k, choice); place(sh, it, sp, split); sheets.push(sh); }
+    }
+    return sheets;
+  }
+  // 방법 2: 한 장씩, 남은 조각으로 그 장을 가장 꽉 채우는 배치를 골라 확정
+  function packOne(items, BW, BH, k, choice, split) {
+    const sh = newSheet(BW, BH);
+    for (const it of items) { const sp = findSpot(sh, it, k, choice); if (sp) place(sh, it, sp, split); }
+    return sh;
+  }
+
+  const ORDERS = [
+    (a, b) => b.w * b.h - a.w * a.h,
+    (a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h) || b.w * b.h - a.w * a.h,
+    (a, b) => Math.min(b.w, b.h) - Math.min(a.w, a.h) || b.w * b.h - a.w * a.h,
+    (a, b) => b.w + b.h - (a.w + a.h),
+    (a, b) => b.h - a.h || b.w - a.w,
+    (a, b) => b.w - a.w || b.h - a.h,
+  ];
+  // 판넬쏘로 끝에서 끝까지 곧게 잘라 나눌 수 있는지 확인(톱날 몫 포함)
+  function guill(rs) {
+    if (rs.length <= 1) return true;
+    for (const [a, l] of [['x', 'w'], ['y', 'h']]) {
+      const cs = [...new Set(rs.map((r) => r[a] + r[l]))];
+      for (const c of cs) {
+        const A = [], B = [];
+        for (const r of rs) { if (r[a] + r[l] <= c + 1e-6) A.push(r); else if (r[a] >= c - 1e-6) B.push(r); else break; }
+        if (A.length && B.length && A.length + B.length === rs.length) return guill(A) && guill(B);
+      }
+    }
+    return false;
+  }
+  const okSheets = (sheets, k) => sheets.every((sh) => guill(sh.placed.map((q) => ({ x: q.x, y: q.y, w: q.w + k, h: q.h + k }))));
+  // 결과 비교: 장 수 적은 것 → 앞 장을 꽉 채워 마지막 장(남는 판)을 크게 → 마지막 장의 가장 큰 빈자리가 큰 것
+  function score(sheets) {
+    let sq = 0; for (const s of sheets) sq += s.used * s.used;
+    const last = sheets[sheets.length - 1];
+    let big = 0; if (last) for (const f of last.free) big = Math.max(big, f.w * f.h);
+    return { n: sheets.length, sq, big };
+  }
+  const better = (a, b) => !b || a.n < b.n || (a.n === b.n && (a.sq > b.sq * (1 + 1e-9) || (Math.abs(a.sq - b.sq) <= b.sq * 1e-9 && a.big > b.big)));
+
+  function optimizeGroup(items, BW, BH, k, R, iters) {
+    let best = null, bestS = null;
+    const consider = (sheets) => { const s = score(sheets); if (better(s, bestS) && okSheets(sheets, k)) { best = sheets; bestS = s; } };
+    const area = BW * BH; let tot = 0; for (const it of items) tot += (it.w + k) * (it.h + k);
+    const lower = Math.max(1, Math.ceil(tot / area - 1e-9));
+    // 정해진 순서·방법 전부
+    for (const mg of [true, false]) {
+      useMerge = mg;
+      for (const ord of ORDERS) {
+        const sorted = items.slice().sort(ord);
+        for (const c of CHOICE) for (const sp of SPLIT) consider(packAll(sorted, BW, BH, k, c, sp));
+      }
+    }
+    useMerge = true;
+    // 한 장씩 꽉 채우기
+    const greedy = (pick) => {
+      let rest = items.slice(); const out = [];
+      while (rest.length) {
+        let bestSh = null;
+        for (const v of pick()) { const sh = packOne(v.items(rest), BW, BH, k, v.c, v.s); if (!bestSh || sh.used > bestSh.used) bestSh = sh; }
+        out.push(bestSh);
+        const used = new Set(bestSh.placed.map((p) => p.it));
+        rest = rest.filter((it) => !used.has(it));
+      }
+      return out;
+    };
+    const allV = [];
+    for (const ord of ORDERS) for (const c of CHOICE) for (const s of ['slas', 'maxa', 'h', 'v']) allV.push({ items: (r) => r.slice().sort(ord), c, s });
+    consider(greedy(() => allV));
+    // 순서를 조금씩 흔들어 더 찾기
+    const t0 = Date.now();
+    for (let i = 0; i < iters; i++) {
+      if (Date.now() - t0 > 2500) break;
+      const ord = ORDERS[(R() * ORDERS.length) | 0];
+      const noise = 0.05 + R() * 0.35;
+      const base = items.slice().sort(ord);
+      const sorted = base.map((it, i) => ({ it, k: i + (R() - 0.5) * noise * base.length })).sort((a, b) => a.k - b.k).map((x) => x.it);
+      // 이웃 몇 개를 바꿔 섞음
+      if (sorted.length > 1) for (let j = 0; j < sorted.length * noise; j++) { const p = (R() * (sorted.length - 1)) | 0; const t = sorted[p]; sorted[p] = sorted[p + 1]; sorted[p + 1] = t; }
+      const c = CHOICE[(R() * CHOICE.length) | 0], sp = SPLIT[(R() * SPLIT.length) | 0];
+      useMerge = R() < 0.7;
+      if (R() < 0.75) consider(packAll(sorted, BW, BH, k, c, sp));
+      else { const sub = allV.filter(() => R() < 0.12); consider(greedy(() => [{ items: (r) => { const set = new Set(r); return sorted.filter((x) => set.has(x)); }, c, s: sp }, ...sub])); }
+      if (bestS.n === lower && i > iters / 3 && R() < 0.002) break;
+    }
+    useMerge = true;
+    // 꽉 찬 장부터
+    best.sort((a, b) => b.used - a.used);
+    return best;
+  }
+
+  const num = (v) => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : NaN; };
+
+  /**
+   * input: { sheetW, sheetH, top, right, kerf, rotate, pieces:[{w,h,n,t,mat,fix}] }
+   *   t: 두께(15, 18 …), mat: 'PB'(몸통) | 'MD'(마감재), fix: true면 돌리지 않음(결 방향)
+   */
+  function optimize(input) {
+    const o = Object.assign({}, DEFAULTS, input || {});
+    const W = num(o.sheetW), H = num(o.sheetH), top = Math.max(0, num(o.top) || 0), right = Math.max(0, num(o.right) || 0), k = Math.max(0, num(o.kerf) || 0);
+    const UW = W - right, UH = H - top, BW = UW + k, BH = UH + k;
+    const warn = [];
+    const groups = new Map();
+    const pieces = (o.pieces || []).map((p, i) => ({ no: i + 1, w: num(p.w), h: num(p.h), n: Math.max(0, Math.round(num(p.n) || 0)), t: String(p.t || '18'), mat: p.mat === 'MD' ? 'MD' : 'PB', fix: !!p.fix }));
+    const unplaced = [];
+    for (const p of pieces) {
+      if (!(p.w > 0 && p.h > 0) || !p.n) continue;
+      const rot = o.rotate !== false && !p.fix;
+      const fits = (p.w <= UW && p.h <= UH) || (rot && p.h <= UW && p.w <= UH);
+      if (!fits) { unplaced.push(p); warn.push(`${p.no}번 ${fmt(p.w)} × ${fmt(p.h)}은(는) 여유공간을 뺀 원판(${fmt(UW)} × ${fmt(UH)})보다 커서 넣지 못했어요${!rot && p.h <= UW && p.w <= UH ? ' (돌리면 들어가요)' : ''}.`); continue; }
+      const key = p.t + '|' + p.mat;
+      if (!groups.has(key)) groups.set(key, []);
+      const g = groups.get(key);
+      for (let i = 0; i < p.n; i++) g.push({ p, w: p.w, h: p.h, rot, id: p.no + '-' + (i + 1) });
+    }
+    const sheets = [];
+    const keys = [...groups.keys()].sort((a, b) => { const [ta, ma] = a.split('|'), [tb, mb] = b.split('|'); return ma.localeCompare(mb) || num(tb) - num(ta); });
+    for (const key of keys) {
+      const items = groups.get(key);
+      const [t, mat] = key.split('|');
+      const R = rng(hash(JSON.stringify([W, H, top, right, k, items.map((x) => [x.w, x.h, x.rot])])));
+      const iters = Math.max(60, Math.min(1500, Math.round(60000 / Math.max(1, items.length))));
+      const res = optimizeGroup(items, BW, BH, k, R, iters);
+      res.forEach((sh, gi) => {
+        const placed = sh.placed.map((q) => ({ no: q.it.p.no, x: q.x, y: q.y, w: q.w, h: q.h, rot: q.rot }));
+        placed.sort((a, b) => a.y - b.y || a.x - b.x);
+        // 남는 판(실제 크기: 톱날 몫을 뺌, 끝에 닿으면 끝까지)
+        const left = sh.free.map((f) => {
+          const w = f.x + f.w >= BW - 1e-6 ? UW - f.x : f.w - k, h = f.y + f.h >= BH - 1e-6 ? UH - f.y : f.h - k;
+          return { x: f.x, y: f.y, w, h };
+        }).filter((f) => f.w > 0.5 && f.h > 0.5);
+        sheets.push({ t, mat, gi: gi + 1, gn: res.length, placed, left, used: sh.used });
+      });
+    }
+    let used = 0; for (const s of sheets) used += s.used;
+    return { W, H, top, right, kerf: k, UW, UH, rotate: o.rotate !== false, pieces, sheets, unplaced, warn, used, rate: sheets.length ? used / (sheets.length * W * H) : 0, title: o.title || '' };
+  }
+
+  // ───────── 그림 ─────────
+  const fmt = (n) => { const r = Math.round(n * 10) / 10; return r.toLocaleString('en-US', { maximumFractionDigits: 1 }); };
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const PAL = ['#e8f0fb', '#fdeedd', '#e6f4e6', '#f1e8fa', '#fff5cc', '#ddf2f3', '#fbe6ec', '#efefe6', '#e4ecf6', '#f6efe0'];
+  const FONT = "-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',Pretendard,'Malgun Gothic','Noto Sans KR','Noto Sans CJK KR',sans-serif";
+  // 글자 폭 어림(em): 숫자 0.6, 한글 1, 쉼표·마침표 0.32, 공백 0.3
+  function textW(s, f) { let e = 0; for (const ch of String(s)) e += /[0-9]/.test(ch) ? 0.6 : /[,.]/.test(ch) ? 0.32 : ch === ' ' ? 0.3 : ch === '×' ? 0.62 : /[\u3131-\uD79D]/.test(ch) ? 1.0 : /[A-Z(]/.test(ch) ? 0.68 : 0.58; return e * f; }
+  const T = (x, y, s, f, o = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${f.toFixed(1)}"${o.anchor ? ` text-anchor="${o.anchor}"` : ''}${o.w ? ` font-weight="${o.w}"` : ''}${o.fill ? ` fill="${o.fill}"` : ''}${o.rot ? ` transform="rotate(${o.rot} ${x.toFixed(1)} ${y.toFixed(1)})"` : ''} dominant-baseline="central">${esc(s)}</text>`;
+  const groupName = (s) => `${s.t}T ${MATS[s.mat]}`;
+  // 글자를 칸 안에만(넘치면 줄이거나 세우거나 뺌 → 글자끼리 절대 안 겹침)
+  function fitLabel(x, y, w, h, lines, maxF, minF, color) {
+    const pad = Math.min(w, h) * 0.08 + 4;
+    const iw = w - 2 * pad, ih = h - 2 * pad;
+    if (iw <= 0 || ih <= 0) return '';
+    for (const L of lines) {
+      const n = L.length, lh = 1.22;
+      const wide = Math.max(...L.map((s, i) => textW(s, i ? 0.72 : 1)));
+      // 가로로
+      let f = Math.min(maxF, iw / wide, ih / (n * lh));
+      if (f >= minF) return L.map((s, i) => T(x + w / 2, y + h / 2 + (i - (n - 1) / 2) * f * lh * (i ? 0.9 : 1), s, i ? f * 0.72 : f, { anchor: 'middle', w: i ? 400 : 700, fill: i ? '#6e6e73' : color })).join('');
+      // 세로로(좁고 긴 조각)
+      f = Math.min(maxF, ih / wide, iw / (n * lh));
+      if (f >= minF) return L.map((s, i) => T(x + w / 2 + (i - (n - 1) / 2) * f * lh * (i ? 0.9 : 1), y + h / 2, s, i ? f * 0.72 : f, { anchor: 'middle', w: i ? 400 : 700, fill: i ? '#6e6e73' : color, rot: -90 })).join('');
+    }
+    return '';
+  }
+
+  function sheetLayout(res) {
+    const W = res.W, H = res.H;
+    const F = Math.max(W, H * 2) / 2440;   // 원판 크기에 맞춘 글자 배율
+    return { F, pad: 70 * F, head: 150 * F, dim: 150 * F, side: 150 * F, rightPad: (res.right > 0 ? 130 : 60) * F };
+  }
+  // 한 장 그림(조각·남는 판·여유공간·치수·조각 목록)
+  function sheetBody(res, s, si, ox, oy) {
+    const { W, H } = res; const L = sheetLayout(res), F = L.F;
+    const out = [];
+    const sx = ox + L.side, sy = oy + L.head + L.dim;   // 원판 왼쪽 위
+    const Y = (y, h) => sy + (H - y - h);                // 원판 좌표(아래가 0) → 그림 좌표
+    // 머리말
+    const title = `${si + 1}장 · ${groupName(s)} ${s.gi}/${s.gn}`;
+    out.push(T(sx, oy + 50 * F, title, 62 * F, { w: 800, fill: '#1d1d1f' }));
+    const rate = s.used / (W * H) * 100;
+    const info = `조각 ${s.placed.length}개 · 사용률 ${rate.toFixed(1)}%`;
+    out.push(T(sx + W, oy + 50 * F, info, 44 * F, { anchor: 'end', fill: '#3a3a3c' }));
+    if (textW(title, 62 * F) + textW(info, 44 * F) + 60 * F > W) { out.pop(); out.push(T(sx + W, oy + 112 * F, info, 40 * F, { anchor: 'end', fill: '#3a3a3c' })); }
+    // 가로 치수
+    const dy = sy - 70 * F;
+    out.push(`<line x1="${sx}" y1="${dy}" x2="${sx + W}" y2="${dy}" stroke="#1d1d1f" stroke-width="${2.5 * F}" marker-start="url(#ar)" marker-end="url(#ar)"/>`);
+    out.push(`<line x1="${sx}" y1="${dy - 25 * F}" x2="${sx}" y2="${sy - 8 * F}" stroke="#1d1d1f" stroke-width="${2 * F}"/><line x1="${sx + W}" y1="${dy - 25 * F}" x2="${sx + W}" y2="${sy - 8 * F}" stroke="#1d1d1f" stroke-width="${2 * F}"/>`);
+    out.push(`<rect x="${sx + W / 2 - textW(fmt(W), 46 * F) / 2 - 12 * F}" y="${dy - 26 * F}" width="${textW(fmt(W), 46 * F) + 24 * F}" height="${52 * F}" fill="#fff"/>`);
+    out.push(T(sx + W / 2, dy, fmt(W), 46 * F, { anchor: 'middle', w: 700 }));
+    // 세로 치수
+    const dx = sx - 70 * F;
+    out.push(`<line x1="${dx}" y1="${sy}" x2="${dx}" y2="${sy + H}" stroke="#1d1d1f" stroke-width="${2.5 * F}" marker-start="url(#ar)" marker-end="url(#ar)"/>`);
+    out.push(`<line x1="${dx - 25 * F}" y1="${sy}" x2="${sx - 8 * F}" y2="${sy}" stroke="#1d1d1f" stroke-width="${2 * F}"/><line x1="${dx - 25 * F}" y1="${sy + H}" x2="${sx - 8 * F}" y2="${sy + H}" stroke="#1d1d1f" stroke-width="${2 * F}"/>`);
+    out.push(`<rect x="${dx - 26 * F}" y="${sy + H / 2 - textW(fmt(H), 46 * F) / 2 - 12 * F}" width="${52 * F}" height="${textW(fmt(H), 46 * F) + 24 * F}" fill="#fff"/>`);
+    out.push(T(dx, sy + H / 2, fmt(H), 46 * F, { anchor: 'middle', w: 700, rot: -90 }));
+    // 원판
+    out.push(`<rect x="${sx}" y="${sy}" width="${W}" height="${H}" fill="#fff" stroke="none"/>`);
+    // 여유공간(빗금)
+    if (res.top > 0) out.push(`<rect x="${sx}" y="${sy}" width="${W}" height="${res.top}" fill="url(#hatch)" stroke="#8e8e93" stroke-width="${1.5 * F}"/>`);
+    if (res.right > 0) out.push(`<rect x="${sx + W - res.right}" y="${sy + res.top}" width="${res.right}" height="${H - res.top}" fill="url(#hatch)" stroke="#8e8e93" stroke-width="${1.5 * F}"/>`);
+    if (res.top > 0) out.push(T(sx, sy - 22 * F, `위 여유 ${fmt(res.top)}`, 32 * F, { fill: '#6e6e73' }));
+    if (res.right > 0) out.push(T(sx + W + 38 * F, sy + H / 2, `오른쪽 여유 ${fmt(res.right)}`, 32 * F, { anchor: 'middle', fill: '#6e6e73', rot: 90 }));
+    // 남는 판
+    for (const f of s.left) {
+      const x = sx + f.x, y = Y(f.y, f.h);
+      out.push(`<rect x="${x}" y="${y}" width="${f.w}" height="${f.h}" fill="#f6f5f2" stroke="#b9b7b2" stroke-width="${1.5 * F}" stroke-dasharray="${10 * F} ${7 * F}"/>`);
+      if (f.w >= 60 && f.h >= 60) out.push(fitLabel(x, y, f.w, f.h, [[`남음 ${fmt(f.w)}×${fmt(f.h)}`], [`${fmt(f.w)}×${fmt(f.h)}`]], 34 * F, 20 * F, '#8e8e93'));
+    }
+    // 조각
+    for (const p of s.placed) {
+      const x = sx + p.x, y = Y(p.y, p.h);
+      out.push(`<rect x="${x}" y="${y}" width="${p.w}" height="${p.h}" fill="${PAL[(p.no - 1) % PAL.length]}" stroke="#1d1d1f" stroke-width="${2.5 * F}"/>`);
+      const d = `${fmt(p.w)}×${fmt(p.h)}`, tag = `${p.no}번${p.rot ? ' (돌림)' : ''}`;
+      out.push(fitLabel(x, y, p.w, p.h, [[d, tag], [d], [`${p.no}번`]], 58 * F, 22 * F, '#1d1d1f'));
+    }
+    // 원판 테두리(맨 위)
+    out.push(`<rect x="${sx}" y="${sy}" width="${W}" height="${H}" fill="none" stroke="#1d1d1f" stroke-width="${5 * F}"/>`);
+    // 조각 목록(이 장)
+    const cnt = new Map();
+    for (const p of s.placed) cnt.set(p.no, (cnt.get(p.no) || 0) + 1);
+    const items = [...cnt.entries()].sort((a, b) => a[0] - b[0]).map(([no, c]) => { const q = res.pieces[no - 1]; return `${no}번 ${fmt(q.w)}×${fmt(q.h)} × ${c}`; });
+    const lf = 36 * F, gap = 50 * F, lines = [];
+    let cur = [], cw = 0;
+    for (const t of items) { const tw = textW(t, lf) + lf * 1.1; if (cur.length && cw + gap + tw > W + L.side) { lines.push(cur); cur = []; cw = 0; } cur.push(t); cw += (cur.length > 1 ? gap : 0) + tw; }
+    if (cur.length) lines.push(cur);
+    let ly = sy + H + 60 * F;
+    for (const ln of lines) {
+      let lx = sx;
+      for (const t of ln) {
+        const no = Number(t.split('번')[0]);
+        out.push(`<rect x="${lx}" y="${ly - lf * 0.4}" width="${lf * 0.8}" height="${lf * 0.8}" fill="${PAL[(no - 1) % PAL.length]}" stroke="#1d1d1f" stroke-width="${1.5 * F}"/>`);
+        out.push(T(lx + lf * 1.1, ly, t, lf, { fill: '#1d1d1f' }));
+        lx += lf * 1.1 + textW(t, lf) + gap;
+      }
+      ly += lf * 1.5;
+    }
+    return { svg: out.join(''), h: ly - oy + 10 * F };
+  }
+  function defs(F) {
+    return `<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="${6}" markerHeight="${6}" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#1d1d1f"/></marker>` +
+      `<pattern id="hatch" patternUnits="userSpaceOnUse" width="${24 * F}" height="${24 * F}"><rect width="${24 * F}" height="${24 * F}" fill="#ecebe7"/><path d="M0,${24 * F} L${24 * F},0" stroke="#a1a1a6" stroke-width="${2 * F}"/></pattern></defs>`;
+  }
+  function pageW(res) { const L = sheetLayout(res); return L.side + res.W + L.rightPad + L.pad; }
+  function toSheetSVG(res, i) {
+    const L = sheetLayout(res);
+    const b = sheetBody(res, res.sheets[i], i, L.pad, L.pad * 0.6);
+    const w = pageW(res) + L.pad, h = b.h + L.pad;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}" font-family="${FONT}">${defs(L.F)}<rect width="100%" height="100%" fill="#fff"/>${b.svg}</svg>`;
+  }
+  // 모든 장을 한 그림으로(사진 저장용): 맨 위에 제목·합계
+  function toSVG(res) {
+    const L = sheetLayout(res), F = L.F;
+    let y = L.pad * 0.6; const parts = [];
+    const head = [res.title || '합판 재단 도면', `원판 ${fmt(res.W)} × ${fmt(res.H)} · 총 ${res.sheets.length}장 · 사용률 ${(res.rate * 100).toFixed(1)}% · 톱날 ${fmt(res.kerf)}`];
+    parts.push(T(L.pad + L.side, y + 50 * F, head[0], 74 * F, { w: 800 }));
+    parts.push(T(L.pad + L.side, y + 130 * F, head[1], 40 * F, { fill: '#3a3a3c' }));
+    y += 190 * F;
+    res.sheets.forEach((s, i) => {
+      parts.push(`<line x1="${L.pad}" y1="${y}" x2="${pageW(res)}" y2="${y}" stroke="#e2e0db" stroke-width="${3 * F}"/>`);
+      const b = sheetBody(res, s, i, L.pad, y + 30 * F); parts.push(b.svg); y += 30 * F + b.h;
+    });
+    const w = pageW(res) + L.pad, h = y + L.pad * 0.5;
+    return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}" font-family="${FONT}">${defs(F)}<rect width="100%" height="100%" fill="#fff"/>${parts.join('')}</svg>`, w, h };
+  }
+
+  // ───────── 엑셀 ─────────
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  function zip(files) {
+    const enc = new TextEncoder(); const parts = []; const cen = []; let off = 0;
+    for (const [name, text] of files) {
+      const nb = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+      const lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+      lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true);
+      lh.setUint32(22, data.length, true); lh.setUint16(26, nb.length, true); lh.setUint16(28, 0, true);
+      parts.push(new Uint8Array(lh.buffer), nb, data);
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+      ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true); ch.setUint32(16, crc, true);
+      ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nb.length, true);
+      ch.setUint32(42, off, true);
+      cen.push(new Uint8Array(ch.buffer), nb);
+      off += 30 + nb.length + data.length;
+    }
+    let clen = 0; for (const c of cen) clen += c.length;
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+    end.setUint32(12, clen, true); end.setUint32(16, off, true);
+    const all = [...parts, ...cen, new Uint8Array(end.buffer)];
+    let n = 0; for (const a of all) n += a.length;
+    const out = new Uint8Array(n); let p = 0; for (const a of all) { out.set(a, p); p += a.length; }
+    return out;
+  }
+  function sheetXml(rows, widths) {
+    const col = (i) => String.fromCharCode(65 + i);
+    const cell = (v, r, c, s) => typeof v === 'number' ? `<c r="${col(c)}${r}"${s ? ` s="${s}"` : ''}><v>${v}</v></c>` : `<c r="${col(c)}${r}" t="inlineStr"${s ? ` s="${s}"` : ''}><is><t>${esc(v ?? '')}</t></is></c>`;
+    const body = rows.map((row, i) => `<row r="${i + 1}">${row.cells.map((v, c) => cell(v, i + 1, c, row.s)).join('')}</row>`).join('');
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData></worksheet>`;
+  }
+  function toXLSX(res) {
+    const a = [];
+    a.push({ cells: [res.title || '합판 재단 도면'], s: 1 });
+    a.push({ cells: [`원판 ${res.W} × ${res.H}`, `위 여유 ${res.top}`, `오른쪽 여유 ${res.right}`, `톱날 ${res.kerf}`, `총 ${res.sheets.length}장`, `사용률 ${(res.rate * 100).toFixed(1)}%`] });
+    a.push({ cells: [] });
+    a.push({ cells: ['번호', '가로', '세로', '수량', '두께', '재질', '돌리기'], s: 1 });
+    for (const p of res.pieces) if (p.n) a.push({ cells: [p.no, p.w, p.h, p.n, p.t + 'T', MATS[p.mat], p.fix || !res.rotate ? '안 함' : '허용'] });
+    const b = [{ cells: ['장', '두께·재질', '번호', '가로', '세로', '돌림', '왼쪽에서(X)', '아래에서(Y)'], s: 1 }];
+    res.sheets.forEach((s, i) => { for (const p of s.placed) b.push({ cells: [i + 1, groupName(s), p.no, p.w, p.h, p.rot ? '돌림' : '', p.x, p.y] }); });
+    const c = [{ cells: ['장', '두께·재질', '남는 판 가로', '남는 판 세로', '왼쪽에서(X)', '아래에서(Y)'], s: 1 }];
+    res.sheets.forEach((s, i) => { for (const f of s.left) if (f.w >= 50 && f.h >= 50) c.push({ cells: [i + 1, groupName(s), Math.round(f.w * 10) / 10, Math.round(f.h * 10) / 10, f.x, f.y] }); });
+    const names = ['재단 칫수', '장별 배치', '남는 판'];
+    return zip([
+      ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${names.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+      ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+      ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n, i) => `<sheet name="${n}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+      ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+      ['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+      ['xl/worksheets/sheet1.xml', sheetXml(a, [16, 12, 14, 10, 10, 14, 10])],
+      ['xl/worksheets/sheet2.xml', sheetXml(b, [6, 16, 8, 10, 10, 8, 14, 14])],
+      ['xl/worksheets/sheet3.xml', sheetXml(c, [6, 16, 14, 14, 14, 14])],
+    ]);
+  }
+
+  // 붙여넣기: 한 줄에 "가로 * 세로 수량" (예: 600*400*2, 2,440 * 720 1EA, 600 x 400 3개)
+  function parseList(text) {
+    const out = [];
+    for (const line of String(text || '').split(/\n|;/)) {
+      const m = line.replace(/(\d),(\d{3})/g, '$1$2').match(/(\d+(?:\.\d+)?)\s*[*xX×]\s*(\d+(?:\.\d+)?)(?:\s*[*xX×]?\s*(\d+)\s*(?:EA|ea|장|개|매|pcs)?)?/);
+      if (m) out.push({ w: Number(m[1]), h: Number(m[2]), n: m[3] ? Number(m[3]) : 1 });
+    }
+    return out;
+  }
+
+  const api = { DEFAULTS, MATS, optimize, toSheetSVG, toSVG, toXLSX, parseList, fmt };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CutGen = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+{
+  const G = window.CutGen;
+  const $ = (id) => document.getElementById(id);
+  const KEY = 'plywood-cut-v1';
+  const PAL = ['#e8f0fb', '#fdeedd', '#e6f4e6', '#f1e8fa', '#fff5cc', '#ddf2f3', '#fbe6ec', '#efefe6', '#e4ecf6', '#f6efe0'];
+  const start = () => ({ sheetW: '2440', sheetH: '1220', top: '10', right: '10', kerf: '4', rotate: true, t: '18', tOther: '', mat: 'PB', title: '', pieces: [] });
+  let state = start(), res = null, stale = false, dl = null;
+  const NUMS = ['sheetW', 'sheetH', 'top', 'right', 'kerf'];
+  const num = (v) => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : NaN; };
+  const cap5 = (v) => String(v).replace(/\d{6,}/g, (m) => m.slice(0, 5));
+  const fmt = (n) => G.fmt(n);
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+  // 칫수는 5자리까지만
+  for (const el of document.querySelectorAll('input[inputmode]')) el.maxLength = 6;
+  document.addEventListener('input', (e) => { const el = e.target; if (el.tagName === 'INPUT' && el.inputMode && /\d{6,}/.test(el.value)) el.value = cap5(el.value); }, true);
+
+  const curT = () => state.t === 'etc' ? String(num(state.tOther) || '') : state.t;
+  function toForm() {
+    for (const k of NUMS) $(k).value = state[k] ?? '';
+    $('title').value = state.title || '';
+    $('tSel').value = state.t; $('tOther').value = state.tOther || ''; $('tOther').classList.toggle('on', state.t === 'etc');
+    for (const b of $('matSeg').children) b.setAttribute('aria-pressed', String(b.dataset.v === state.mat));
+    for (const b of $('rotSeg').children) b.setAttribute('aria-pressed', String((b.dataset.v === '1') === (state.rotate !== false)));
+    drawList();
+  }
+  function drawList() {
+    const L = $('list');
+    L.innerHTML = state.pieces.map((p, i) => `<li data-i="${i}"><span class="no">${i + 1}</span><span class="sz"><span class="sw" style="background:${PAL[i % PAL.length]}"></span>${fmt(p.w)} × ${fmt(p.h)}<small>${p.t}T ${G.MATS[p.mat]}</small></span><input class="qn" inputmode="numeric" maxlength="3" value="${p.n}" aria-label="${i + 1}번 수량"><label class="fx"><input type="checkbox" class="fix"${p.fix ? ' checked' : ''}>돌리지<br>않기</label><button type="button" class="del">빼기</button></li>`).join('');
+    $('empty').hidden = state.pieces.length > 0;
+    $('clearAll').hidden = state.pieces.length === 0;
+  }
+  const markStale = () => {
+    save();
+    if (res) { stale = true; $('paper').classList.add('stale'); $('msg').textContent = '칫수나 설정이 바뀌었어요. 도면 생성을 누르면 새로 계산해요.'; }
+  };
+  function addPiece(w, h, n, quiet) {
+    const t = curT();
+    if (!(w > 0 && h > 0)) { $('msg').textContent = '가로와 세로 칫수를 넣어 주세요.'; return false; }
+    if (!(num(t) > 0)) { $('msg').textContent = '두께를 넣어 주세요.'; return false; }
+    n = Math.max(1, Math.min(999, Math.round(n) || 1));
+    const fix = $('inFix').checked;
+    const same = state.pieces.find((p) => p.w === w && p.h === h && p.t === t && p.mat === state.mat && !!p.fix === fix);
+    if (same) { same.n = Math.min(999, same.n + n); if (!quiet) $('msg').textContent = `같은 칫수(${fmt(w)} × ${fmt(h)})가 있어 수량을 더했어요: ${same.n}개`; }
+    else { state.pieces.push({ w, h, n, t, mat: state.mat, fix }); if (!quiet) $('msg').textContent = `등록했어요: ${fmt(w)} × ${fmt(h)} × ${n}개 (${t}T ${G.MATS[state.mat]})`; }
+    drawList(); markStale();
+    return true;
+  }
+  $('addBtn').addEventListener('click', () => {
+    if (addPiece(num($('inW').value), num($('inH').value), num($('inN').value) || 1)) { $('inW').value = ''; $('inH').value = ''; $('inN').value = ''; $('inW').focus(); }
+  });
+  for (const id of ['inW', 'inH', 'inN']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (id === 'inW') $('inH').focus(); else $('addBtn').click(); } });
+  $('pasteBtn').addEventListener('click', () => {
+    const items = G.parseList($('paste').value);
+    if (!items.length) { $('msg').textContent = '읽을 수 있는 칫수 줄이 없어요. 예: 600*400*2'; return; }
+    let k = 0; for (const it of items) if (addPiece(it.w, it.h, it.n, true)) k++;
+    $('paste').value = ''; $('msg').textContent = `${k}줄을 등록했어요.`;
+  });
+  $('list').addEventListener('click', (e) => {
+    const li = e.target.closest('li'); if (!li) return; const i = Number(li.dataset.i);
+    if (e.target.classList.contains('del')) { const p = state.pieces[i]; state.pieces.splice(i, 1); drawList(); markStale(); $('msg').textContent = `뺐어요: ${fmt(p.w)} × ${fmt(p.h)}`; }
+  });
+  $('list').addEventListener('change', (e) => {
+    const li = e.target.closest('li'); if (!li) return; const p = state.pieces[Number(li.dataset.i)];
+    if (e.target.classList.contains('qn')) { const n = Math.round(num(e.target.value)); if (n > 0) p.n = Math.min(999, n); e.target.value = p.n; markStale(); }
+    if (e.target.classList.contains('fix')) { p.fix = e.target.checked; markStale(); }
+  });
+  // 두 번 눌러 확인(앱 안에서는 확인 창이 안 떠서)
+  const twice = (btn, ask, run) => { let t = 0; const txt = btn.textContent; btn.addEventListener('click', () => { if (!t) { btn.textContent = ask; t = setTimeout(() => { t = 0; btn.textContent = txt; }, 4000); return; } clearTimeout(t); t = 0; btn.textContent = txt; run(); }); };
+  twice($('clearAll'), '정말 모두 지울까요? 한 번 더 누르면 지워요', () => { state.pieces = []; drawList(); markStale(); $('msg').textContent = '등록한 칫수를 모두 지웠어요.'; });
+  $('tSel').addEventListener('change', () => { state.t = $('tSel').value; $('tOther').classList.toggle('on', state.t === 'etc'); if (state.t === 'etc') $('tOther').focus(); save(); });
+  $('tOther').addEventListener('input', () => { state.tOther = $('tOther').value; save(); });
+  $('matSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.mat = b.dataset.v; toForm(); save(); });
+  $('rotSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.rotate = b.dataset.v === '1'; toForm(); markStale(); });
+  for (const k of NUMS) $(k).addEventListener('input', () => { state[k] = $(k).value; markStale(); });
+  $('title').addEventListener('input', () => { state.title = $('title').value; save(); if (res) { res.title = state.title; } });
+  twice($('reset'), '등록한 칫수도 지워져요. 한 번 더 누르면 되돌려요', () => { state = start(); res = null; toForm(); save(); render(); $('msg').textContent = '처음 값으로 되돌렸어요.'; });
+
+  function render() {
+    const P = $('paper'); P.classList.remove('stale'); stale = false;
+    $('warn').innerHTML = '';
+    if (!res) { P.innerHTML = '<div class="ph">재단 칫수를 등록하고 <b>도면 생성</b>을 눌러 주세요.</div>'; $('total').innerHTML = `0장<span>원판 ${fmt(num(state.sheetW) || 2440)} × ${fmt(num(state.sheetH) || 1220)}</span>`; return; }
+    P.innerHTML = res.sheets.map((_, i) => G.toSheetSVG(res, i)).join('') || '<div class="ph">배치할 조각이 없어요.</div>';
+    const groups = new Map(); for (const s of res.sheets) { const k = `${s.t}T ${G.MATS[s.mat]}`; groups.set(k, (groups.get(k) || 0) + 1); }
+    $('total').innerHTML = `${res.sheets.length}장<span>${[...groups].map(([k, n]) => `${k} ${n}장`).join(' · ')}${res.sheets.length ? ` · 사용률 ${(res.rate * 100).toFixed(1)}%` : ''}</span>`;
+    $('warn').innerHTML = res.warn.map((w) => `<li>${w.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</li>`).join('');
+  }
+  function generate() {
+    const W = num(state.sheetW), H = num(state.sheetH), top = num(state.top) || 0, right = num(state.right) || 0;
+    if (!(W > 0 && H > 0)) { $('msg').textContent = '원판 가로·세로를 넣어 주세요.'; return; }
+    if (top >= H || right >= W) { $('msg').textContent = '여유공간이 원판보다 커요. 여유공간을 줄여 주세요.'; return; }
+    if (!state.pieces.length) { $('msg').textContent = '먼저 재단 칫수를 등록해 주세요.'; return; }
+    $('msg').textContent = '가장 효율 좋은 배치를 계산하는 중이에요…';
+    for (const b of [$('genBtn'), $('genBtn2')]) b.disabled = true;
+    setTimeout(() => {
+      try {
+        res = G.optimize({ sheetW: W, sheetH: H, top, right, kerf: num(state.kerf) || 0, rotate: state.rotate !== false, pieces: state.pieces, title: state.title });
+        render();
+        const n = res.sheets.reduce((a, s) => a + s.placed.length, 0);
+        $('msg').textContent = res.sheets.length ? `조각 ${n}개를 원판 ${res.sheets.length}장에 배치했어요. 사용률 ${(res.rate * 100).toFixed(1)}%` : '배치할 수 있는 조각이 없어요.';
+        if (window.matchMedia('(max-width:860px)').matches) $('paper').scrollTop = 0;
+      } catch (e) { $('msg').textContent = '계산하지 못했어요 (' + e.message + ').'; }
+      for (const b of [$('genBtn'), $('genBtn2')]) b.disabled = false;
+    }, 30);
+  }
+  $('genBtn').addEventListener('click', generate);
+  $('genBtn2').addEventListener('click', () => { generate(); if (window.matchMedia('(max-width:860px)').matches) $('view').scrollIntoView({ block: 'start' }); });
+  $('zoomBtn').addEventListener('click', () => { const on = !$('paper').classList.contains('zoom'); $('paper').classList.toggle('zoom', on); $('zoomBtn').setAttribute('aria-pressed', String(on)); });
+
+  // 파일 저장(씽크대 도면 생성기와 같은 방식): claude.ai 안이면 다운로드, 갤럭시 앱이면 앱 저장, 아이폰이면 공유 창
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const baseName = () => ((state.title || '합판재단') + '_' + (res ? res.sheets.length + '장' : '')).replace(/[\\/:*?"<>|]/g, '');
+  async function saveFile(name, data, type, kind) {
+    const msg = $('msg');
+    if (!dl && window.AndroidApp && AndroidApp.save) {
+      let bin = ''; for (let i = 0; i < data.length; i += 0x8000) bin += String.fromCharCode.apply(null, data.subarray(i, i + 0x8000));
+      try { msg.textContent = AndroidApp.save(name, type, btoa(bin)); } catch (e) { msg.textContent = '저장하지 못했어요 (' + e.message + ').'; }
+      return;
+    }
+    if (!dl) {
+      if (ios && navigator.canShare) {
+        const file = new File([data], name, { type });
+        if (navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file] }); msg.textContent = kind === 'jpg' ? '보냈어요: ' + name + ' ("이미지 저장"을 눌렀다면 사진첩에 있어요)' : '보냈어요: ' + name; }
+          catch (e) { msg.textContent = e && e.name === 'AbortError' ? '저장을 취소했어요.' : (kind === 'jpg' ? '사진이 준비됐어요. "사진(JPG)으로 저장"을 한 번 더 눌러 주세요.' : '저장하지 못했어요 (' + ((e && e.name) || '오류') + ').'); }
+          return;
+        }
+      }
+      const url = URL.createObjectURL(new Blob([data], { type }));
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      msg.textContent = '저장했어요: ' + name + (kind === 'jpg' ? ' (갤럭시는 갤러리의 "Download" 앨범, 컴퓨터는 다운로드 폴더)' : ' (다운로드 폴더를 확인해 주세요)');
+      return;
+    }
+    try { await dl.save({ filename: name, data }); msg.textContent = '저장했어요: ' + name; }
+    catch (e) { msg.textContent = e && e.code === 'declined' ? '저장을 취소했어요.' : '저장하지 못했어요 (' + ((e && e.code) || '오류') + ').'; }
+  }
+  const ready = () => { if (!res || !res.sheets.length) { $('msg').textContent = '먼저 도면 생성을 눌러 주세요.'; return false; } if (stale) { $('msg').textContent = '바뀐 칫수가 아직 도면에 없어요. 도면 생성을 먼저 눌러 주세요.'; return false; } return true; };
+  $('save').addEventListener('click', () => { if (ready()) saveFile(baseName() + '.xlsx', G.toXLSX(Object.assign(res, { title: state.title })), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'xlsx'); });
+  // 사진: 모든 장을 한 장의 JPG로(글씨가 잘 보이게 크게, 휴대폰 한도 안에서)
+  async function drawingJpg() {
+    const d = G.toSVG(Object.assign(res, { title: state.title }));
+    const k = Math.min(1.4, Math.sqrt(15e6 / (d.w * d.h)));
+    const W = Math.round(d.w * k), H = Math.round(d.h * k);
+    const svg = d.svg.replace('<svg ', `<svg width="${W}" height="${H}" `);
+    const img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('그림')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H);
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.92));
+    return new Uint8Array(await blob.arrayBuffer());
+  }
+  let jpg = { res: null, data: null, job: null };
+  function prepJpg() {
+    if (jpg.res === res && (jpg.data || jpg.job)) return jpg.job || Promise.resolve(jpg.data);
+    const cur = jpg = { res, data: null, job: null };
+    cur.job = drawingJpg().then((d) => { cur.data = d; cur.job = null; return d; }, (e) => { cur.job = null; cur.res = null; throw e; });
+    return cur.job;
+  }
+  $('saveJpg').addEventListener('pointerdown', () => { if (res && !stale && res.sheets.length) prepJpg().catch(() => {}); });
+  $('saveJpg').addEventListener('click', async () => {
+    if (!ready()) return;
+    const name = baseName() + '.jpg';
+    if (jpg.res === res && jpg.data) { saveFile(name, jpg.data, 'image/jpeg', 'jpg'); return; }
+    $('msg').textContent = '사진을 만드는 중이에요…';
+    let data; try { data = await prepJpg(); } catch (e) { $('msg').textContent = '사진을 만들지 못했어요 (' + e.message + ').'; return; }
+    saveFile(name, data, 'image/jpeg', 'jpg');
+  });
+
+  const boot = (saved) => {
+    let s = saved && saved.state;
+    if (!s) { try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
+    if (s) state = Object.assign(start(), s);
+    toForm();
+    if (saved && saved.hadRes && state.pieces.length) generate(); else render();
+  };
+  window.claude?.hot?.snapshot?.(() => ({ state, hadRes: !!res }));
+  if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
+  window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
+}
+</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=feffb27994');</script>
+</body>
+</html>
