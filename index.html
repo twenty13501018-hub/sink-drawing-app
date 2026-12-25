@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-25 z17</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-25 z18</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -6228,8 +6228,20 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     // 예전 저장값은 냉장고장 폭이 마감재 20×2를 포함한 값(990) → 지금은 냉장고 폭(950)으로 적으므로 40을 뺌
     if (s && !s.fridgeNet) { for (const k of ['tallL', 'tallR', 'tallS', 'tallS2']) if (s[k]) s[k] = String(s[k]).replace(/(\d[\d,]*)(\s*냉장고장)/g, (a, n, b) => `${Math.max(Number(n.replace(/,/g, '')) - 40, 100)}${b}`); s.fridgeNet = 1; }
     if (s) { const info = new Set(INFO.map(([k]) => k)); for (const k of Object.keys(s)) if (!info.has(k) && (typeof s[k] === 'string' || typeof s[k] === 'number') && /\d{5,}/.test(String(s[k]))) s[k] = cap5(s[k]); }   // 저장된 값이 너무 커도 멈추지 않게(5자리 이상은 앞 4자리로, 앱을 다시 켜면 화면이 돌아옴)
+    // 지난번에 켤 때 도면을 다 그리기 전에 멈췄으면(그리기 시작 표시가 남아 있음) 거래처 정보만 남기고 처음 값으로 엶(2026-12-25 z18, 사용자: "아직 안 나와")
+    const BOOTING = KEY + '-booting';
+    let stuck = false; try { stuck = localStorage.getItem(BOOTING) === '1'; } catch (e) {}
+    if (stuck && s) {
+      try { localStorage.setItem(KEY + '-stuck', JSON.stringify(s)); } catch (e) {}
+      const info = new Set(INFO.map(([k]) => k)), keep = { fridgeNet: 1 };
+      for (const k of Object.keys(s)) if (info.has(k)) keep[k] = s[k];
+      s = keep;
+    }
     if (s) state = Object.assign(start(), s);
+    try { localStorage.setItem(BOOTING, '1'); } catch (e) {}
     toForm(); render();
+    try { localStorage.removeItem(BOOTING); } catch (e) {}
+    if (stuck) $('msg').textContent = '지난번에 도면을 그리다 멈춰서 치수와 장 구성을 처음 값으로 되돌렸어요. 거래처 정보는 그대로예요.';
     if (saved && saved.v3) set3(true);
   };
   window.claude?.hot?.snapshot?.(() => ({ state, v3 }));
@@ -6237,6 +6249,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=31cf53f897');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=2b9c745b98');</script>
 </body>
 </html>
