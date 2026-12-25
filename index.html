@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-25 z19</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-25 z20</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -4304,9 +4304,15 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const midNarrow = (m.tx === 'SM' || m.tx === 'S2M') && w < 44;
       const sideLb2 = (kind, num) => { text(lx, y + w / 2 - (fin ? 5 : 0), `${kind} ${num}`, { size: 8, align: al }); if (fin) text(lx, y + w / 2 + 8, `(마감재${fin})`, { size: 7, bold: false, align: al }); };
       if (!fr) {
-        // 다른 키큰장: 정면 그림과 같은 칸(위→아래), 다리 자리는 비움
+        // 다른 키큰장: 정면 그림과 같은 칸(위→아래). 다리 자리에는 걸레(기둥 EP 사이, 자재 목록의 키큰장 걸레와 같은 길이)를 그림(2026-12-25 z20, 사용자: "키 큰 장에도 걸레바지가 들어가야 되는데 걸레바지가 안 들어간 것 같아")
         const bx1 = Math.min(xTop, xBot), bx2 = Math.max(xTop, xBot), k = (bx2 - bx1) / body;
         rect(bx1, y0, bx2 - bx1, iw, { lw: 1.25 });
+        if (!o.noLower && legh > 0) {
+          const gx = Math.min(xBot, xFloor), gw = Math.abs(xFloor - xBot);
+          rect(gx, y0, gw, iw, { lw: 0.75 });
+          const kl = fmt(m.net ?? m.w), kt = [`걸레 ${kl}`, kl].find((t) => textW(t) * 0.6 + 4 <= iw);
+          if (kt && gw >= 7) text(gx + gw / 2, y0 + iw / 2, kt, { size: 7, bold: false, rot: 270 });
+        }
         let xx = xTop;
         for (const c of cs) {
           const hh = c.h * k, a = Math.min(xx, xx + dir * hh), ap = APPL.test(c.name);
@@ -6283,6 +6289,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=2037f2dea0');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=84b5dce1de');</script>
 </body>
 </html>
