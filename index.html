@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-24 z14</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-25 z15</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -6017,7 +6017,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       $('szType').style.display = low && ['door1', 'door2', 'open', 'drawer', 'sink', 'dw', 'mang', 'appl'].includes(it.t) ? '' : 'none';
       $('szTall').style.display = 'none';
       // 상부장은 냉장고장으로 바꾸기(냉장고장 = 상부장 + 아래 냉장고 자리 + 양쪽 마감재)
-      $('szFridge').style.display = !low && !isC && it.t !== 'hood' ? '' : 'none';
+      $('szFridge').style.display = 'none';   // 일반장 창에는 냉장고장으로를 안 보임(2026-12-25 z15, 사용자: "일반장 눌렀을 때, 냉장고장으로 는 없어도 될 것 같아". 냉장고장은 키큰장 버튼 → 냉장고 → 자리 누르기로 넣음)
       setKind(kindOf(it.t));
       if (isC) { $('szBl').textContent = `막힌 ${it.bl}`; $('szDoor').value = it.mw - it.bl; setDoors(it.doors); }
       else $('szIn').value = it.mw;
@@ -6232,6 +6232,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=d18dd8b03a');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=e49ae35761');</script>
 </body>
 </html>
