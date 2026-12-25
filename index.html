@@ -276,6 +276,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <legend>치수·옵션</legend>
     <div class="row">
       <label>상부장고<input id="upperH" inputmode="numeric"></label>
+      <label>하부장고<input id="lowerH" inputmode="numeric" placeholder="비우면 EP 850"></label>
       <label>상부몰딩<input id="molding" inputmode="numeric"></label>
       <label>씽크다리<input id="leg" inputmode="numeric"></label>
       <label>키큰장 총고<input id="tallH" inputmode="numeric"></label>
@@ -284,6 +285,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       <label>후드<select id="hood"><option>한샘매입후드</option><option>슬라이드후드</option><option>시리우스매입후드</option><option>없음</option></select></label>
       <label class="chk full"><input type="checkbox" id="dishwasher"> 식세기(600) 넣기</label>
     </div>
+    <p class="hint" id="lowerHint" hidden></p>
   </fieldset>
   <fieldset>
     <legend>도면에서 바로 고치기</legend>
@@ -305,7 +307,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-25 z20</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-25 z21</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -1511,7 +1513,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   'use strict';
 
   const CEIL = 2300;        // 층고(상부몰딩 위 끝)
-  const TOP = 850;          // 상판 윗면 높이
+  let TOP = 850;            // 상판 윗면 높이(하부장고를 넣으면 하부장고 + 씽크다리 + 상판 30, z21)
   const CT = 30;            // 상판 두께
   const CT_D = 650;         // 상판 깊이
   const LD = 600;           // 하부 깊이(문 포함)
@@ -1749,6 +1751,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const both = isU || mixU;                 // 양쪽에 측면(하부나 상부)
       const W = o.W, Wu = plan.Wu;
       const legH = o.leg, upperH = o.upperH;
+      TOP = o.lowerH > 0 ? o.lowerH + o.leg + 30 : 850;
       const upperTop = CEIL - o.molding, upperBot = upperTop - upperH;
       const fin = finishes(opts, o.info);
       const LOW = finishMat(fin.low), UP = finishMat(fin.up);
@@ -2151,6 +2154,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     upperCornerDoor: 380,    // 상부 멍장 도어 폭 (원도어 380 → 700)
     upperCornerDoors: 1,     // 상부 멍장 도어 수 1(원도어) | 2(투도어)
     upperH: 700,             // 상부장고
+    lowerH: 0,               // 하부장고(몸통). 0 = 비움: 하부 EP 850 그대로. 넣으면 총 높이 = 하부장고 + 씽크다리, 하부 EP = 총 높이 + 50(2026-12-25 z21)
     molding: 70,             // 상부몰딩
     leg: 170,                // 씽크다리(걸레)
     gap: 50,                 // 띄우기(도면 화살표 글자)
@@ -2185,6 +2189,8 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   };
 
   const LOWER_EP = [660, 850];   // 오픈 끝 하부 측판
+  // 하부 EP·벽 몰딩 길이: 하부장고를 넣었으면 하부장고 + 씽크다리(걸레받이) + 50(사용자: "하부장고 넣는칸에 입력하면 걸레받이 계산해서 총 고도 계산하고 그에 맞게 50정도 높게 EP자재를 넣어줘"), 비우면 850
+  const lowerEpH = (o) => (o.lowerH > 0 ? o.lowerH + o.leg + 50 : LOWER_EP[1]);
   const MOLD_EP_W = 160;         // 벽쪽 몰딩 재단 폭
   const UPPER_EP_D = 330;        // 오픈 끝 상부 측판 깊이
   const UPPER_EP_ADD = 200;      // 상부 측판·벽 몰딩 길이 = 상부장고 + 이 값
@@ -2204,7 +2210,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const o = Object.assign({}, DEFAULTS, input || {});
     o.info = Object.assign({}, DEFAULTS.info, (input && input.info) || {});
     if (!(input && input.info && input.info.후드) && o.hood) o.info.후드 = o.hood;
-    for (const k of ['W', 'Wu', 'side', 'sideUpper', 'cornerW', 'cornerDoor', 'blindDoor', 'upperCornerDoor', 'upperH', 'molding', 'leg', 'gap', 'offMain', 'offSide', 'sinkW', 'cookAt', 'sideCookAt', 'sinkAt', 'sideSinkAt',
+    for (const k of ['W', 'Wu', 'side', 'sideUpper', 'cornerW', 'cornerDoor', 'blindDoor', 'upperCornerDoor', 'upperH', 'lowerH', 'molding', 'leg', 'gap', 'offMain', 'offSide', 'sinkW', 'cookAt', 'sideCookAt', 'sinkAt', 'sideSinkAt',
       'side2', 'side2Upper', 'offSide2', 'side2CookAt', 'side2SinkAt', 'tallH'])
       o[k] = num(o[k], DEFAULTS[k]);
     for (const k of ['side2Mods', 'side2UpperMods', 'tallL', 'tallR', 'tallS', 'tallS2', 'tallM', 'tallSM', 'tallS2M']) o[k] = String(o[k] || '');
@@ -3310,7 +3316,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const openUpper = uruns.flat().filter((m) => m.t === 'end' && !m.wall && m.w > 0).length;
     const ep = new Map();
     const add = (k) => ep.set(k, (ep.get(k) || 0) + 1);
-    for (const m of runs.flat()) if (m.t === 'end' && m.w > 0 && !m.tallEnd) add(m.wall ? `${MOLD_EP_W} * ${LOWER_EP[1]}` : `${LOWER_EP[0]} * ${LOWER_EP[1]}`);
+    for (const m of runs.flat()) if (m.t === 'end' && m.w > 0 && !m.tallEnd) add(m.wall ? `${MOLD_EP_W} * ${fmt(lowerEpH(o))}` : `${LOWER_EP[0]} * ${fmt(lowerEpH(o))}`);
     for (const m of uruns.flat()) if (m.t === 'end' && m.w > 0 && !m.tallEnd) add(m.wall ? `${MOLD_EP_W} * ${fmt(o.upperH + UPPER_EP_ADD)}` : `${UPPER_EP_D} * ${fmt(o.upperH + UPPER_EP_ADD)}`);
     // 키큰장: 바깥 끝 측판(오픈 = EP 600, 벽 = 몰딩 160) × 총고. 냉장고장 양쪽 마감재는 따로(2,440 × 700, 2,440 × 720)
     const frames = new Map(), mang = new Map(), fin = new Map();
@@ -3552,7 +3558,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     const K = plan.K;
     const runW = Math.max(o.W, plan.Wu);
     const uhOf = (s) => clamp(o.upperH * s * 0.95, 60, 140);
-    const lhOf = (s) => clamp(650 * s * 0.95, 55, 125);
+    const lhOf = (s) => clamp((o.lowerH > 0 ? o.lowerH : 650) * s * 0.95, 55, 125);
     const leghOf = (s) => clamp(o.leg * s, 12, 28);
     const band = isL ? 105 : 125;
     const yDim = AREA.y + (isL ? 75 : 95);
@@ -4926,7 +4932,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   const G = window.SinkGen;
   const $ = (id) => document.getElementById(id);
   const INFO = [['title','제목'],['no','번호'],['company','회사명'],['거래선','거래선'],['납기','납기'],['담당자','담당자'],['hp','연락처'],['시공주소','시공주소',1],['도어','도어'],['몸통','몸통'],['손잡이','손잡이'],['상판','상판'],['색상','색상'],['뒤선반','뒤선반'],['렌지','렌지'],['수전','수전'],['씽크볼','씽크볼'],['액세서리','액세서리',1],['후드정보','후드(정보란)']];
-  const NUMS = ['W','Wu','side','sideUpper','cornerDoor','blindDoor','upperCornerDoor','upperH','molding','leg','gap','sinkW','cookAt','sideCookAt','sinkAt','sideSinkAt','leftFin','rightFin','sideFin','leftFinU','rightFinU','sideFinU','offMain','offSide',
+  const NUMS = ['W','Wu','side','sideUpper','cornerDoor','blindDoor','upperCornerDoor','upperH','lowerH','molding','leg','gap','sinkW','cookAt','sideCookAt','sinkAt','sideSinkAt','leftFin','rightFin','sideFin','leftFinU','rightFinU','sideFinU','offMain','offSide',
     'side2','side2Upper','side2Fin','side2FinU','offSide2','side2CookAt','side2SinkAt','tallH'];
   const SELS = ['leftEnd','rightEnd','corner','cornerIn','cornerDoors','blindDoors','upperCornerIn','upperCornerDoors','sideEnd','hood','cooktopS','cooktopL','side2End','cornerIn2','upperCornerIn2'];
   const MODS = ['lowerMods','upperMods','sideMods','sideUpperMods','side2Mods','side2UpperMods'];
@@ -4944,7 +4950,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   const start = () => ({
     fridgeNet: 1, layout: '일자', upperLayout: '일자', only: '', W: '2700', Wu: '', leftEnd: '벽', rightEnd: '오픈', cooktopS: 'L', cooktopL: 'main', corner: 'R', cornerIn: 'main',
     cookAt: '', sideCookAt: '', sinkAt: '', sideSinkAt: '', leftFin: '', rightFin: '', sideFin: '', leftFinU: '', rightFinU: '', sideFinU: '', offMain: '', offSide: '',
-    side: '1700', sideEnd: '오픈', sideUpper: '', cornerDoor: '900', cornerDoors: '2', blindDoor: '450', blindDoors: '1', upperCornerIn: 'main', upperCornerDoor: '380', upperCornerDoors: '1', upperH: '700', molding: '70', leg: '170', gap: '50', sinkW: '900',
+    side: '1700', sideEnd: '오픈', sideUpper: '', cornerDoor: '900', cornerDoors: '2', blindDoor: '450', blindDoors: '1', upperCornerIn: 'main', upperCornerDoor: '380', upperCornerDoors: '1', upperH: '700', lowerH: '', molding: '70', leg: '170', gap: '50', sinkW: '900',
     side2: '1700', side2End: '오픈', side2Upper: '', side2Fin: '', side2FinU: '', offSide2: '', side2CookAt: '', side2SinkAt: '', cornerIn2: 'main', upperCornerIn2: 'main',
     tallL: '', tallR: '', tallS: '', tallS2: '', tallM: '', tallMAt: '', tallSM: '', tallSMAt: '', tallS2M: '', tallS2MAt: '', tallH: '2300',
     hood: '한샘매입후드', dishwasher: false, lowerMods: '', upperMods: '', sideMods: '', sideUpperMods: '', side2Mods: '', side2UpperMods: '',
@@ -5260,6 +5266,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       markLocks();
       if (v3 && viewer) viewer.update(model);
       const n = (v) => Number(v).toLocaleString('en-US');
+      { const lo = model.o, on = lo.lowerH > 0; $('lowerHint').hidden = !on; if (on) $('lowerHint').textContent = `하부 총 높이 ${n(lo.lowerH + lo.leg)} (하부장고 ${n(lo.lowerH)} + 씽크다리 ${n(lo.leg)}), 하부 EP ${n(lo.lowerH + lo.leg + 50)}`; }   // 하부장고(z21)
       $('total').firstChild.nodeValue = n(model.o.W) + (model.o.layout === 'ㄱ자' ? ' × ' + n(model.o.side) : model.o.layout === 'ㄷ자' ? ' × ' + n(model.o.side2) + ' × ' + n(model.o.side) : '');
       const w = $('warn'); w.textContent = '';
       for (const t of model.warn) { const li = document.createElement('li'); li.textContent = t; if ((model.over || []).includes(t)) li.className = 'over'; w.append(li); }
@@ -6289,6 +6296,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=84b5dce1de');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=dfdbce35c2');</script>
 </body>
 </html>
