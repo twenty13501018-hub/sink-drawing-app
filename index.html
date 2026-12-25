@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-25 z16</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-25 z17</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -4952,11 +4952,11 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   $('infoRow').innerHTML = INFO.map(([k, l, full]) => `<label${full ? ' class="full"' : ''}>${l}<input id="i_${k}"></label>`).join('');
 
   const fields = () => [...NUMS, ...SELS, ...MODS, 'dishwasher', ...INFO.map(([k]) => 'i_' + k)];
-  // 치수는 5자리까지만(잘못 넣은 1700350 같은 값으로 장이 수없이 그려져 멈추지 않게, 2026-12-23 z7). 거래처 정보 칸은 그대로
-  const cap5 = (v) => String(v).replace(/\d{6,}/g, (m) => m.slice(0, 5));
+  // 치수는 4자리까지만(잘못 넣은 1700350 같은 값으로 장이 수없이 그려져 멈추지 않게, 2026-12-23 z7. 5자리(27000 등)도 갤럭시 앱이 멈추고 다시 켜도 빈 화면이라 4자리로, 2026-12-25 z17). 거래처 정보 칸은 그대로
+  const cap5 = (v) => String(v).replace(/\d{5,}/g, (m) => m.slice(0, 4));
   const capField = (el) => el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && !/^i_/.test(el.id) && el.type !== 'checkbox' && el.type !== 'radio';
-  document.addEventListener('input', (e) => { const el = e.target; if (capField(el) && /\d{6,}/.test(el.value)) el.value = cap5(el.value); }, true);
-  for (const el of document.querySelectorAll('input[inputmode="numeric"]')) if (el.type !== 'number' && !/^i_/.test(el.id)) el.maxLength = 5;
+  document.addEventListener('input', (e) => { const el = e.target; if (capField(el) && /\d{5,}/.test(el.value)) el.value = cap5(el.value); }, true);
+  for (const el of document.querySelectorAll('input[inputmode="numeric"]')) if (el.type !== 'number' && !/^i_/.test(el.id)) el.maxLength = 4;
   function toForm() {
     for (const id of fields()) {
       const el = $(id); const k = id.replace(/^i_/, '');
@@ -6227,7 +6227,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     if (!s) { try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
     // 예전 저장값은 냉장고장 폭이 마감재 20×2를 포함한 값(990) → 지금은 냉장고 폭(950)으로 적으므로 40을 뺌
     if (s && !s.fridgeNet) { for (const k of ['tallL', 'tallR', 'tallS', 'tallS2']) if (s[k]) s[k] = String(s[k]).replace(/(\d[\d,]*)(\s*냉장고장)/g, (a, n, b) => `${Math.max(Number(n.replace(/,/g, '')) - 40, 100)}${b}`); s.fridgeNet = 1; }
-    if (s) { const info = new Set(INFO.map(([k]) => k)); for (const k of Object.keys(s)) if (!info.has(k) && (typeof s[k] === 'string' || typeof s[k] === 'number') && /\d{6,}/.test(String(s[k]))) s[k] = cap5(s[k]); }   // 저장된 값이 너무 커도 멈추지 않게
+    if (s) { const info = new Set(INFO.map(([k]) => k)); for (const k of Object.keys(s)) if (!info.has(k) && (typeof s[k] === 'string' || typeof s[k] === 'number') && /\d{5,}/.test(String(s[k]))) s[k] = cap5(s[k]); }   // 저장된 값이 너무 커도 멈추지 않게(5자리 이상은 앞 4자리로, 앱을 다시 켜면 화면이 돌아옴)
     if (s) state = Object.assign(start(), s);
     toForm(); render();
     if (saved && saved.v3) set3(true);
@@ -6237,6 +6237,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=570e16823b');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=31cf53f897');</script>
 </body>
 </html>
