@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-25 z18</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-25 z19</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -5022,6 +5022,40 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     if (p.side2UpperRun) chk('uside2', (p.side2UpperStart ?? 320) + sm(p.side2UpperRun) - o.side2Upper);
     return out;
   }
+  // 직접 고친 런인데 장 합이 총 사이즈보다 모자라고 받을 몰딩이 없는 런과 모자란 길이(2026-12-25 z19, 사용자: "자동분배가 안된다")
+  function shortRuns() {
+    const p = model.plan, o = model.o, sm = (r) => (r || []).reduce((a, m) => a + m.w, 0), out = {};
+    const chk = (run, v) => { if (v < 0 && String(state[RUNKEY[run]] || '').trim()) out[run] = -v; };
+    chk('lower', sm(p.lowerRun) - o.W);
+    chk('upper', sm(p.upperRun) - p.Wu);
+    if (p.sideRun) chk('side', (p.sideStart ?? 600) + sm(p.sideRun) - o.side);
+    if (p.sideUpperRun) chk('uside', (p.sideUpperStart ?? 320) + sm(p.sideUpperRun) - o.sideUpper);
+    if (p.side2Run) chk('side2', (p.side2Start ?? 600) + sm(p.side2Run) - o.side2);
+    if (p.side2UpperRun) chk('uside2', (p.side2UpperStart ?? 320) + sm(p.side2UpperRun) - o.side2Upper);
+    return out;
+  }
+  // 모자란 런 자동 배분: 확정한 장이 없으면 그 줄(짝 줄도, 후드장이 쿡탑 위에 오게)을 길이에 맞춰 다시 나눔.
+  // 확정한 장이 있으면 확정 안 한 문짝장을 고르게 넓힘(없으면 그대로 두고 알림)
+  function fillShort(sh) {
+    const PAIR = { lower: 'upper', upper: 'lower', side: 'uside', uside: 'side', side2: 'uside2', uside2: 'side2' };
+    const reset = new Set(), out = [];
+    for (const [run, need] of Object.entries(sh)) {
+      const l = G.parseMods(state[RUNKEY[run]] || '');
+      if (!l.some((m) => m.lock)) { reset.add(run); continue; }
+      const idx = l.map((m, i) => i).filter((i) => isDoor(l[i]) && !l[i].lock);
+      if (!idx.length) { out.push(`${RUNNM[run]}는 확정한 장뿐이라 ${mmTxt(need)}mm가 그대로 남아요`); continue; }
+      const n = idx.length, add = Math.floor(need / n / 10) * 10; let rem = need;
+      idx.forEach((i, k) => { const a = k === n - 1 ? rem : add; l[i].w += a; rem -= a; });
+      state[RUNKEY[run]] = modStr(l);
+      out.push(`${RUNNM[run]}는 확정 안 한 문짝장을 ${mmTxt(need)}mm 넓혔어요`);
+    }
+    for (const run of [...reset]) { const pk = RUNKEY[PAIR[run]], pm = String(state[pk] || '').trim(); if (pm && !G.parseMods(pm).some((m) => m.lock)) reset.add(PAIR[run]); }
+    for (const run of reset) state[RUNKEY[run]] = '';
+    overSeen = ''; toForm(); render();
+    const nm = ['lower', 'upper', 'side', 'uside', 'side2', 'uside2'].filter((r) => reset.has(r)).map((r) => RUNNM[r]);
+    if (nm.length) out.unshift(`${nm.join('·')}는 장을 길이에 맞춰 다시 나눴어요`);
+    return out.join('. ') + '.';
+  }
   // 휴대폰: 자판이 열린 채로 알림을 띄우면(아이폰) 버튼이 보이는 자리와 눌리는 자리가 어긋나 눌리지 않음.
   // 입력칸을 쓰는 동안은 알림을 미뤘다가 입력이 끝나면(자판이 닫히면) 띄움
   const touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
@@ -5104,7 +5138,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     const runs = overRuns();               // 누른 때의 넘어간 길이로 다시 셈
     $('toast').classList.remove('show'); pending = null;
-    if (!Object.keys(runs).length) { render(); return; }
+    if (!Object.keys(runs).length) { const sh = shortRuns(); if (Object.keys(sh).length) { $('msg').textContent = fillShort(sh); return; } render(); return; }
     const keep = JSON.stringify(state);
     const done = Object.entries(runs).map(([run, over]) => shrinkRun(run, over));
     overSeen = ''; toForm(); render();
@@ -5224,7 +5258,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const w = $('warn'); w.textContent = '';
       for (const t of model.warn) { const li = document.createElement('li'); li.textContent = t; if ((model.over || []).includes(t)) li.className = 'over'; w.append(li); }
       overAlert(model.over || []);
-      $('autoFit').hidden = !Object.keys(overRuns()).length;
+      { const ov = Object.keys(overRuns()).length, sh = Object.keys(shortRuns()).length; $('autoFit').hidden = !(ov || sh); $('autoFit').querySelector('.lg').textContent = ov ? '넘어간 만큼 장 사이즈 ' : '모자란 만큼 장 사이즈 '; }   // 모자랄 때도 자동 배분(z19)
       // 휴대폰: 도면이 멈추면(1.2초) 사진(JPG)을 미리 만들어 둠 → 저장을 누르면 아이폰 공유 창이 바로 열림
       if (touch) { clearTimeout(jpgTimer); jpgTimer = setTimeout(() => { if (model && !typing()) prepJpg().catch(() => {}); }, 1200); }
       const manual = MODS.some((k) => String(state[k] || '').trim());
@@ -6249,6 +6283,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=2b9c745b98');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=2037f2dea0');</script>
 </body>
 </html>
