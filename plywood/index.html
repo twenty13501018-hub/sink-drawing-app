@@ -158,7 +158,7 @@ details{margin-top:10px}summary{cursor:pointer;font-size:14px;font-weight:600;mi
     <div class="row"><label class="full">제목(현장명)<input id="title" placeholder="합판 재단 도면"></label></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-25 c</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-25 d</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -711,6 +711,7 @@ details{margin-top:10px}summary{cursor:pointer;font-size:14px;font-weight:600;mi
         render();
         const n = res.sheets.reduce((a, s) => a + s.placed.length, 0);
         $('msg').textContent = res.sheets.length ? `조각 ${n}개를 원판 ${res.sheets.length}장에 배치했어요. 사용률 ${(res.rate * 100).toFixed(1)}%` : '배치할 수 있는 조각이 없어요.';
+        if (res.sheets.length && iosShare()) setTimeout(() => prepJpg().catch(() => {}), 400);   // 아이폰: 사진 미리 만들기
       } catch (e) { $('msg').textContent = '계산하지 못했어요 (' + e.message + ').'; }
       for (const b of [$('genBtn'), $('genBtn2')]) b.disabled = false;
     }, 30);
@@ -777,21 +778,58 @@ details{margin-top:10px}summary{cursor:pointer;font-size:14px;font-weight:600;mi
     const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.92));
     return new Uint8Array(await blob.arrayBuffer());
   }
-  let jpg = { res: null, data: null, job: null };
+  // 아이폰(공유 창으로 저장): 큰 한 장 그림은 휴대폰이 만들다 멈추거나 오래 걸려 공유 창이 막힘 →
+  // 장마다 작은 사진으로, 도면 생성 직후 미리 만들어 둠(누르면 바로 공유 창). 2026-12-25 d
+  const iosShare = () => ios && !dl && !(window.AndroidApp && AndroidApp.save) && !!navigator.canShare;
+  async function svgJpg(svgStr, w, h, maxPx) {
+    const k = Math.min(1.4, Math.sqrt(maxPx / (w * h)));
+    const W = Math.round(w * k), H = Math.round(h * k);
+    const svg = svgStr.replace('<svg ', `<svg width="${W}" height="${H}" `);
+    const img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('그림')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H);
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.9));
+    if (!blob) throw new Error('사진 크기');
+    c.width = c.height = 1;   // 휴대폰 메모리 바로 풀기
+    return new Uint8Array(await blob.arrayBuffer());
+  }
+  async function sheetJpgs(r) {
+    const out = [];
+    for (let i = 0; i < r.sheets.length; i++) {
+      const svg = G.toSheetSVG(r, i), vb = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+      out.push({ name: `${baseName()}_${i + 1}page.jpg`, data: await svgJpg(svg, +vb[1], +vb[2], 5e6) });
+    }
+    return out;
+  }
+  let jpg = { res: null, data: null, job: null, ios: false };
   function prepJpg() {
-    if (jpg.res === res && (jpg.data || jpg.job)) return jpg.job || Promise.resolve(jpg.data);
-    const cur = jpg = { res, data: null, job: null };
-    cur.job = drawingJpg().then((d) => { cur.data = d; cur.job = null; return d; }, (e) => { cur.job = null; cur.res = null; throw e; });
+    const io = iosShare();
+    if (jpg.res === res && jpg.ios === io && (jpg.data || jpg.job)) return jpg.job || Promise.resolve(jpg.data);
+    const cur = jpg = { res, data: null, job: null, ios: io };
+    cur.job = (io ? sheetJpgs(res) : drawingJpg()).then((d) => { cur.data = d; cur.job = null; return d; }, (e) => { cur.job = null; cur.res = null; throw e; });
     return cur.job;
+  }
+  // 아이폰: 장마다 사진 파일을 한 번에 공유 창으로(이미지 저장 → 사진첩에 장마다 한 장씩)
+  async function shareJpgs(list) {
+    const files = list.map((f) => new File([f.data], f.name, { type: 'image/jpeg' }));
+    let send = files;
+    if (!navigator.canShare({ files: send })) send = files.slice(0, 1);
+    if (!navigator.canShare({ files: send })) { $('msg').textContent = '이 휴대폰에서는 사진 공유 창을 열 수 없어요.'; return; }
+    try {
+      await navigator.share({ files: send });
+      $('msg').textContent = `보냈어요: 사진 ${send.length}장 ("이미지 저장"을 눌렀다면 사진첩에 있어요)` + (send.length < files.length ? ' · 이 휴대폰은 한 번에 1장만 보내져요. 다음 장은 도면을 넘기고 다시 눌러 주세요.' : '');
+    } catch (e) { $('msg').textContent = e && e.name === 'AbortError' ? '저장을 취소했어요.' : '사진이 준비됐어요. "사진 저장"을 한 번 더 눌러 주세요.'; }
   }
   $('saveJpg').addEventListener('pointerdown', () => { if (res && !stale && res.sheets.length) prepJpg().catch(() => {}); });
   $('saveJpg').addEventListener('click', async () => {
     if (!ready()) return;
     const name = baseName() + '.jpg';
-    if (jpg.res === res && jpg.data) { saveFile(name, jpg.data, 'image/jpeg', 'jpg'); return; }
+    const io = iosShare();
+    if (jpg.res === res && jpg.ios === io && jpg.data) { if (io) shareJpgs(jpg.data); else saveFile(name, jpg.data, 'image/jpeg', 'jpg'); return; }
     $('msg').textContent = '사진을 만드는 중이에요…';
     let data; try { data = await prepJpg(); } catch (e) { $('msg').textContent = '사진을 만들지 못했어요 (' + e.message + ').'; return; }
-    saveFile(name, data, 'image/jpeg', 'jpg');
+    if (io) shareJpgs(data); else saveFile(name, data, 'image/jpeg', 'jpg');
   });
 
   const boot = (saved) => {
@@ -806,6 +844,6 @@ details{margin-top:10px}summary{cursor:pointer;font-size:14px;font-weight:600;mi
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=5da3a02a67');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=9d4e6c2af3');</script>
 </body>
 </html>
