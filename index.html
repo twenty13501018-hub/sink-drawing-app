@@ -305,7 +305,7 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
     <div class="row" id="infoRow"></div>
   </fieldset>
   <button type="button" class="link" id="reset">처음 값으로 되돌리기</button>
-  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-25 z15</p>
+  <p class="hint" id="ver" style="margin-top:6px">버전 2026-12-25 z16</p>
 </form>
 <section id="view" aria-label="미리보기">
   <div class="bar">
@@ -3196,8 +3196,13 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
       const head = U.cornerHere ? [upperCorner(o, U.label)] : [];
       let rest = vis - (head.length ? head[0].w - SIDE_UPPER_OVERLAP : 0);
       if (head.length && rest > 0 && rest < 150) { head[0].w += rest; head[0].doors = head[0].w - SIDE_UPPER_OVERLAP < 300 ? 1 : head[0].doors; rest = 0; }
-      const at0 = SIDE_UPPER_OVERLAP + (head.length ? head[0].w - SIDE_UPPER_OVERLAP : 0);   // 나머지가 시작하는 자리(벽 모서리에서)
+      let at0 = SIDE_UPPER_OVERLAP + (head.length ? head[0].w - SIDE_UPPER_OVERLAP : 0);   // 나머지가 시작하는 자리(벽 모서리에서)
       const sd = sideRun ? drawerStart(sideRun) : null;
+      // 상부 멍장이 측면에 있어 후드가 쿡탑 서랍보다 뒤로 밀리면, 멍장 도어를 줄여(300까지) 후드를 쿡탑 서랍 바로 위에 맞춤(2026-12-25 z16, 사용자: "이 상태에서 쿡탑이 위치가 안맞게 되네?")
+      if (!cookMain && hasHood && sd != null && head.length) {
+        const cut = Math.min(at0 - (sideStart + sd), head[0].w - SIDE_UPPER_OVERLAP - 300);
+        if (cut > 0) { head[0].w -= cut; rest += cut; at0 -= cut; }
+      }
       if (!cookMain && hasHood && sd != null) mods = upperWithHood(Math.max(rest, 0), sideStart + sd - at0, o.hood);
       else mods = leaves(Math.max(rest, 0));
       mods = [...head, ...mods];
@@ -6232,6 +6237,6 @@ button.btn.main{background:var(--prim);border-color:var(--prim);color:var(--prim
   window.claude?.use?.('downloads').then((d) => { dl = d; }).catch(() => {});
 }
 </script>
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=e49ae35761');</script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=570e16823b');</script>
 </body>
 </html>
